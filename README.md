@@ -61,3 +61,8 @@ Do not place real secrets in Git. Configure environment variables locally and in
 ## Ownership and data
 
 Spark Stack International Tech Firm owns the reusable Spark RepairDesk platform and its code. Each subscribing business controls its own business records, subject to the service agreement and applicable Kenyan law.
+
+
+## Purchasing and supplier management
+
+Purchase orders, partial goods receiving, discrepancy capture and supplier payable ledger are documented in [docs/PURCHASING.md](docs/PURCHASING.md). Goods receipt updates stock and records supplier liability atomically; supplier payments are separate ledger debits.
