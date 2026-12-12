@@ -142,6 +142,8 @@ select app_user_id, 'owner'
 from private.firebase_identity_map
 where firebase_uid = 'firebase-test-user-001';
 
+set local role authenticated;
+
 select set_config(
   'request.jwt.claims',
   '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"firebase-test-user-001","role":"authenticated","email":"owner@example.test","email_verified":true}',
