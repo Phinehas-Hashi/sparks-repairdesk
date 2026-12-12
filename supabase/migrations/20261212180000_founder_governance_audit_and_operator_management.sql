@@ -2,6 +2,77 @@
 -- Review in PR only. This migration must not be applied to production until the founder portal is approved.
 begin;
 
+-- Platform billing and tenant billing records are owner-only. Support and billing
+-- operators remain alert-only until dedicated, audited workflows are introduced.
+drop policy if exists "Tenant owners and platform operators can view subscriptions" on public.tenant_subscriptions;
+create policy "Tenant owners and founder can view subscriptions"
+on public.tenant_subscriptions for select to authenticated
+using (
+  (select private.is_platform_operator(array['owner']))
+  or exists (
+    select 1 from public.tenant_members tm
+    where tm.tenant_id = tenant_subscriptions.tenant_id
+      and tm.user_id = (select private.current_app_user_id())
+      and tm.status = 'active' and tm.role in ('owner','admin')
+  )
+);
+
+drop policy if exists "Tenant owners and platform operators can view subscription items" on public.tenant_subscription_items;
+create policy "Tenant owners and founder can view subscription items"
+on public.tenant_subscription_items for select to authenticated
+using (
+  (select private.is_platform_operator(array['owner']))
+  or exists (
+    select 1 from public.tenant_subscriptions s
+    join public.tenant_members tm on tm.tenant_id=s.tenant_id
+    where s.id=tenant_subscription_items.subscription_id
+      and tm.user_id=(select private.current_app_user_id())
+      and tm.status='active' and tm.role in ('owner','admin')
+  )
+);
+
+drop policy if exists "Tenant owners and platform operators can view invoices" on public.platform_invoices;
+create policy "Tenant owners and founder can view invoices"
+on public.platform_invoices for select to authenticated
+using (
+  (select private.is_platform_operator(array['owner']))
+  or exists (
+    select 1 from public.tenant_members tm
+    where tm.tenant_id=platform_invoices.tenant_id
+      and tm.user_id=(select private.current_app_user_id())
+      and tm.status='active' and tm.role in ('owner','admin')
+  )
+);
+
+drop policy if exists "Tenant owners and platform operators can view invoice items" on public.platform_invoice_items;
+create policy "Tenant owners and founder can view invoice items"
+on public.platform_invoice_items for select to authenticated
+using (
+  (select private.is_platform_operator(array['owner']))
+  or exists (
+    select 1 from public.platform_invoices i
+    join public.tenant_members tm on tm.tenant_id=i.tenant_id
+    where i.id=platform_invoice_items.invoice_id
+      and tm.user_id=(select private.current_app_user_id())
+      and tm.status='active' and tm.role in ('owner','admin')
+  )
+);
+
+drop policy if exists "Platform operators can view payment attempts" on public.platform_payment_attempts;
+create policy "Founder can view platform payment attempts"
+on public.platform_payment_attempts for select to authenticated
+using ((select private.is_platform_operator(array['owner'])));
+
+drop policy if exists "Platform operators can view payments" on public.platform_payments;
+create policy "Founder can view platform payments"
+on public.platform_payments for select to authenticated
+using ((select private.is_platform_operator(array['owner'])));
+
+drop policy if exists "Platform operators can view usage events" on public.tenant_usage_events;
+create policy "Founder can view platform usage events"
+on public.tenant_usage_events for select to authenticated
+using ((select private.is_platform_operator(array['owner'])));
+
 create table if not exists private.platform_audit_events (
   id uuid primary key default gen_random_uuid(),
   actor_user_id uuid references private.app_users(id) on delete set null,
