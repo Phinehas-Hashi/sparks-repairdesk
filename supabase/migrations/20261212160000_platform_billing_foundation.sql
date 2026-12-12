@@ -4,7 +4,7 @@
 begin;
 
 create table if not exists private.platform_operators (
-  app_user_id uuid primary key,
+  app_user_id uuid primary key references private.app_users(id) on delete cascade,
   operator_role text not null default 'owner' check (operator_role in ('owner','support','billing')),
   created_at timestamptz not null default now()
 );
