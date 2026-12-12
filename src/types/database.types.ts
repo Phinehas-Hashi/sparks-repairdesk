@@ -228,6 +228,7 @@ export type Database = {
           assigned_to: string | null
           branch_id: string
           brand: string | null
+          collected_at: string | null
           created_at: string
           customer_id: string
           device_condition: string | null
@@ -236,6 +237,8 @@ export type Database = {
           estimate_amount: number | null
           id: string
           model: string | null
+          quality_check_notes: string | null
+          quality_check_passed: boolean
           received_by: string
           reported_fault: string
           serial_or_imei: string | null
@@ -252,6 +255,7 @@ export type Database = {
           assigned_to?: string | null
           branch_id: string
           brand?: string | null
+          collected_at?: string | null
           created_at?: string
           customer_id: string
           device_condition?: string | null
@@ -260,6 +264,8 @@ export type Database = {
           estimate_amount?: number | null
           id?: string
           model?: string | null
+          quality_check_notes?: string | null
+          quality_check_passed?: boolean
           received_by: string
           reported_fault: string
           serial_or_imei?: string | null
@@ -275,6 +281,7 @@ export type Database = {
           assigned_to?: string | null
           branch_id?: string
           brand?: string | null
+          collected_at?: string | null
           created_at?: string
           customer_id?: string
           device_condition?: string | null
@@ -283,6 +290,8 @@ export type Database = {
           estimate_amount?: number | null
           id?: string
           model?: string | null
+          quality_check_notes?: string | null
+          quality_check_passed?: boolean
           received_by?: string
           reported_fault?: string
           serial_or_imei?: string | null
