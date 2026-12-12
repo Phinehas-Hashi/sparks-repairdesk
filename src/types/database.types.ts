@@ -102,6 +102,48 @@ export type Database = {
           },
         ]
       }
+      customers: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          notes: string | null
+          phone: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          notes?: string | null
+          phone: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          notes?: string | null
+          phone?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -126,6 +168,160 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      repair_ticket_events: {
+        Row: {
+          branch_id: string
+          changed_by: string
+          created_at: string
+          from_status: string | null
+          id: string
+          note: string | null
+          tenant_id: string
+          ticket_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          changed_by: string
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          tenant_id: string
+          ticket_id: string
+          to_status: string
+        }
+        Update: {
+          branch_id?: string
+          changed_by?: string
+          created_at?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          tenant_id?: string
+          ticket_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_ticket_events_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "repair_ticket_events_tenant_id_ticket_id_fkey"
+            columns: ["tenant_id", "ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      repair_tickets: {
+        Row: {
+          accessories: string | null
+          approved_at: string | null
+          assigned_to: string | null
+          branch_id: string
+          brand: string | null
+          created_at: string
+          customer_id: string
+          device_condition: string | null
+          device_type: string
+          diagnosis: string | null
+          estimate_amount: number | null
+          id: string
+          model: string | null
+          received_by: string
+          reported_fault: string
+          serial_or_imei: string | null
+          status: string
+          tenant_id: string
+          ticket_number: string
+          updated_at: string
+          warranty_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          accessories?: string | null
+          approved_at?: string | null
+          assigned_to?: string | null
+          branch_id: string
+          brand?: string | null
+          created_at?: string
+          customer_id: string
+          device_condition?: string | null
+          device_type: string
+          diagnosis?: string | null
+          estimate_amount?: number | null
+          id?: string
+          model?: string | null
+          received_by: string
+          reported_fault: string
+          serial_or_imei?: string | null
+          status?: string
+          tenant_id: string
+          ticket_number: string
+          updated_at?: string
+          warranty_days?: number
+        }
+        Update: {
+          accessories?: string | null
+          approved_at?: string | null
+          assigned_to?: string | null
+          branch_id?: string
+          brand?: string | null
+          created_at?: string
+          customer_id?: string
+          device_condition?: string | null
+          device_type?: string
+          diagnosis?: string | null
+          estimate_amount?: number | null
+          id?: string
+          model?: string | null
+          received_by?: string
+          reported_fault?: string
+          serial_or_imei?: string | null
+          status?: string
+          tenant_id?: string
+          ticket_number?: string
+          updated_at?: string
+          warranty_days?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_tickets_tenant_id_assigned_to_fkey"
+            columns: ["tenant_id", "assigned_to"]
+            isOneToOne: false
+            referencedRelation: "tenant_members"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+          {
+            foreignKeyName: "repair_tickets_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "repair_tickets_tenant_id_customer_id_fkey"
+            columns: ["tenant_id", "customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "repair_tickets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tenant_members: {
         Row: {
@@ -211,6 +407,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_repair_ticket: {
+        Args: {
+          p_accessories?: string
+          p_branch_id: string
+          p_brand: string
+          p_customer_name: string
+          p_customer_phone: string
+          p_device_condition?: string
+          p_device_type: string
+          p_model: string
+          p_reported_fault: string
+          p_serial_or_imei: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       create_repairdesk_tenant: {
         Args: { p_main_branch_name?: string; p_name: string; p_slug: string }
         Returns: string
