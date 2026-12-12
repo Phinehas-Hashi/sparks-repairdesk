@@ -1336,7 +1336,23 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      supplier_balances: {
+        Row: {
+          outstanding_balance: number | null
+          supplier_id: string | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "supplier_ledger_entries_tenant_id_supplier_id_fkey"
+            columns: ["tenant_id", "supplier_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_suppliers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
     }
     Functions: {
       allocate_repair_part: {
