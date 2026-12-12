@@ -18,7 +18,7 @@ select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/s
 set local role authenticated;
 select is((select count(*)::integer from public.platform_founder_operator_roster()),1,'owner sees the existing platform owner roster');
 select ok(public.platform_founder_set_operator('founder-governance-admin','support'),'owner can appoint an existing Firebase user as support admin');
-select is((select operator_role from private.platform_operators po join private.firebase_identity_map m on m.app_user_id=po.app_user_id where m.firebase_uid='founder-governance-admin'),'support','support role is stored against the internal UUID');
+select is((select operator_role from public.platform_founder_operator_roster() where firebase_uid='founder-governance-admin'),'support','support role is stored against the internal UUID');
 select ok(public.platform_founder_set_operator('founder-governance-admin','billing'),'owner can update an administrator role');
 select is((select count(*)::integer from public.platform_founder_audit_events(20,null) where action_key='platform_operator.role_set'),2,'each operator role change creates an audit event');
 select throws_ok($$select public.platform_founder_set_operator('founder-governance-admin','owner')$$,'22023','Only support or billing operator roles may be assigned here','workflow cannot appoint another owner');
