@@ -2,6 +2,19 @@
 -- Review in PR only. This migration must not be applied to production until the founder portal is approved.
 begin;
 
+-- Scope notification rows at the database layer, not just in the admin UI.
+drop policy if exists "Platform operators read own notifications" on public.platform_notifications;
+create policy "Platform operators read notifications for assigned role"
+on public.platform_notifications for select to authenticated
+using (
+  recipient_user_id = (select private.current_app_user_id())
+  and (
+    (select private.is_platform_operator(array['owner']))
+    or (category = 'support' and (select private.is_platform_operator(array['support'])))
+    or (category = 'billing' and (select private.is_platform_operator(array['billing'])))
+  )
+);
+
 -- Platform billing and tenant billing records are owner-only. Support and billing
 -- operators remain alert-only until dedicated, audited workflows are introduced.
 drop policy if exists "Tenant owners and platform operators can view subscriptions" on public.tenant_subscriptions;
