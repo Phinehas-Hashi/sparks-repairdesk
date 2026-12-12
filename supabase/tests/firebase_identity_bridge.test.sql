@@ -2,11 +2,9 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(8);
+select plan(10);
 
--- Provisioning is tested with Firebase-shaped JWT claims. Supabase local
--- accepts the configured Firebase issuer; the database function validates
--- issuer, audience, role and UID again before mapping the identity.
+-- First user: verified Firebase identity for the configured RepairDesk project.
 select set_config(
   'request.jwt.claims',
   '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"firebase-test-user-001","role":"authenticated","email":"owner@example.test","email_verified":true}',
@@ -35,12 +33,57 @@ select is(
   'provisioning creates the corresponding profile'
 );
 
+-- Seed one tenant owned by the first identity. This is test-only data inside
+-- the disposable local database and is rolled back at the end of this file.
+with created as (
+  insert into public.tenants(name, slug, created_by)
+  select 'RepairDesk Test Shop', 'repairdesk-test-shop', app_user_id
+  from private.firebase_identity_map
+  where firebase_uid = 'firebase-test-user-001'
+  returning id
+)
+insert into public.tenant_members(tenant_id, user_id, role, status, joined_at)
+select created.id, mapping.app_user_id, 'owner', 'active', now()
+from created
+cross join private.firebase_identity_map mapping
+where mapping.firebase_uid = 'firebase-test-user-001';
+
+-- Provision a second, unrelated Firebase user.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"firebase-test-user-002","role":"authenticated","email":"staff@example.test","email_verified":true}',
+  true
+);
 set local role authenticated;
+
+select ok(
+  public.provision_firebase_identity('Unrelated RepairDesk User') is not null,
+  'second Firebase identity is provisioned'
+);
+
+select is(
+  (select count(*)::int from public.tenants),
+  0,
+  'second user cannot read the first user tenant'
+);
+
+-- Switch back to the first user and verify the tenant is visible to its owner.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"firebase-test-user-001","role":"authenticated","email":"owner@example.test","email_verified":true}',
+  true
+);
+
+select is(
+  (select count(*)::int from public.tenants),
+  1,
+  'tenant owner can read their own tenant'
+);
 
 select is(
   private.current_app_user_id(),
-  (select app_user_id from private.firebase_identity_map where firebase_uid = 'firebase-test-user-001'),
-  'JWT subject resolves to the mapped internal UUID'
+  (select id from public.profiles where display_name = 'RepairDesk Test Owner'),
+  'Firebase subject resolves to the correct internal UUID'
 );
 
 select is(
@@ -65,7 +108,7 @@ select throws_ok(
 select is(
   private.current_app_user_id(),
   null::uuid,
-  'unmapped or wrong-project Firebase subject resolves to no internal user'
+  'wrong-project Firebase subject resolves to no internal user'
 );
 
 select * from finish();
