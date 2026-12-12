@@ -18,9 +18,10 @@ export async function createPurchaseOrder(formData:FormData){
 }
 export async function receivePurchase(formData:FormData){
  const {supabase,tenantId}=await ctx();
- let items:unknown;try{items=JSON.parse(String(formData.get("items_json")??"[]"));}catch{redirect("/workspace/purchases?error=receive");}
  const poId=String(formData.get("purchase_order_id")??"");
- if(!poId||!Array.isArray(items)||!items.length)redirect("/workspace/purchases?error=receive");
+ const lineIds=formData.getAll("line_ids").map(String);
+ const items=lineIds.map(id=>({purchase_order_item_id:id,quantity_received:Number(formData.get("qty_"+id)??0),unit_cost:Number(formData.get("cost_"+id)??0),discrepancy_note:String(formData.get("note_"+id)??"").trim() })).filter(item=>item.quantity_received>0);
+ if(!poId||!items.length||items.some(item=>!Number.isFinite(item.quantity_received)||!Number.isFinite(item.unit_cost)))redirect("/workspace/purchases?error=receive");
  const {data,error}=await supabase.rpc("receive_repairdesk_purchase",{p_tenant_id:tenantId,p_purchase_order_id:poId,p_items:items as never,p_supplier_invoice_reference:String(formData.get("invoice_reference")??"")||null,p_notes:String(formData.get("notes")??"")||null});
  if(error||!data)redirect("/workspace/purchases?error=receive");
  revalidatePath("/workspace/purchases");revalidatePath("/workspace/inventory");redirect("/workspace/purchases?created=receipt");
