@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"founder-governance-owner","role":"authenticated","email":"owner@governance.test","email_verified":true}',true);
 set local role authenticated;
@@ -27,5 +27,6 @@ select ok(public.platform_founder_revoke_operator('founder-governance-admin'),'o
 reset role;
 
 select is((select count(*)::integer from private.platform_operators po join private.firebase_identity_map m on m.app_user_id=po.app_user_id where m.firebase_uid='founder-governance-admin'),0,'revoked administrator no longer has platform privileges');
+select is((select count(*)::integer from pg_policies where schemaname='public' and tablename in ('tenant_subscriptions','tenant_subscription_items','platform_invoices','platform_invoice_items','platform_payment_attempts','platform_payments','tenant_usage_events') and coalesce(qual,'') ilike '%owner%'),7,'platform billing and usage records are restricted to founder or tenant owners');
 select * from finish();
 rollback;
