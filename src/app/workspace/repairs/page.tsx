@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, ClipboardCheck, Clock3, FileText, Plus, Printer, Search, ShieldCheck, Smartphone, UserRound, Wrench } from "lucide-react";
 
@@ -44,7 +44,7 @@ export default function RepairsPage() {
     if(stage==="In repair" && selected.stage==="Awaiting approval" && selected.approved!==true) { setNotice("Record customer approval before starting the repair."); return; }
     patch({stage}); setNotice(selected.id+" moved to "+stage+".");
   }
-  function create(e:React.FormEvent<HTMLFormElement>) {
+  function create(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const id = "SR-DEMO-"+String(items.length+1).padStart(3,"0");
     const ticket:Repair={...form,id,technician:"Unassigned",stage:"Received",diagnosis:"",quote:0,approved:null,parts:"",notes:"",received:new Date().toLocaleString("en-KE"),warrantyDays:30,qc:false};
