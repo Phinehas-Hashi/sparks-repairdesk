@@ -1,0 +1,172 @@
+-- Firebase third-party identity bridge for the existing UUID-based RepairDesk schema.
+-- REVIEW ONLY: this migration is committed to the feature branch and is NOT applied to production.
+begin;
+
+create schema if not exists private;
+
+create table if not exists private.firebase_identity_map (
+  firebase_uid text primary key,
+  app_user_id uuid not null unique default gen_random_uuid(),
+  email text,
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  constraint firebase_identity_uid_nonempty check (length(firebase_uid) between 1 and 128)
+);
+
+revoke all on private.firebase_identity_map from public, anon, authenticated;
+alter table private.firebase_identity_map enable row level security;
+alter table private.firebase_identity_map force row level security;
+
+create or replace function private.current_app_user_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.app_user_id
+  from private.firebase_identity_map m
+  where m.firebase_uid = (select auth.jwt() ->> 'sub')
+  limit 1
+$$;
+
+revoke all on function private.current_app_user_id() from public, anon;
+grant execute on function private.current_app_user_id() to authenticated;
+
+-- Provisioning binds the Firebase UID from the verified Supabase third-party JWT.
+-- The caller cannot choose a UID or internal UUID.
+create or replace function public.provision_firebase_identity(p_display_name text default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid text := auth.jwt() ->> 'sub';
+  v_email text := auth.jwt() ->> 'email';
+  v_email_verified boolean := coalesce((auth.jwt() ->> 'email_verified')::boolean, false);
+  v_app_user_id uuid;
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'authenticated'
+     or v_uid is null or length(v_uid) not between 1 and 128 then
+    raise exception 'A valid Firebase identity is required' using errcode = '42501';
+  end if;
+
+  -- Reuse an existing internal UUID when the verified Firebase email matches
+  -- an existing Supabase identity; otherwise create a new independent UUID.
+  if v_email_verified and v_email is not null then
+    select u.id into v_app_user_id
+    from auth.users u
+    where lower(u.email) = lower(v_email)
+    order by u.created_at
+    limit 1;
+  end if;
+
+  insert into private.firebase_identity_map(firebase_uid, app_user_id, email, last_seen_at)
+  values (v_uid, coalesce(v_app_user_id, gen_random_uuid()), case when v_email_verified then v_email else null end, now())
+  on conflict (firebase_uid) do update
+    set email = coalesce(excluded.email, private.firebase_identity_map.email),
+        last_seen_at = now()
+  returning app_user_id into v_app_user_id;
+
+  insert into public.profiles(id, display_name)
+  values (v_app_user_id, nullif(left(trim(coalesce(p_display_name, '')), 100), ''))
+  on conflict (id) do update
+    set display_name = coalesce(public.profiles.display_name, excluded.display_name),
+        updated_at = now();
+
+  return v_app_user_id;
+end;
+$$;
+
+revoke all on function public.provision_firebase_identity(text) from public, anon;
+grant execute on function public.provision_firebase_identity(text) to authenticated;
+
+-- Existing user audit columns remain UUIDs, but no longer depend on Supabase Auth.
+-- Keep their values and all operational rows intact.
+do $$
+declare
+  r record;
+begin
+  for r in
+    select conrelid::regclass as table_name, conname
+    from pg_constraint
+    where contype = 'f'
+      and confrelid = 'auth.users'::regclass
+      and connamespace = 'public'::regnamespace
+  loop
+    execute format('alter table %s drop constraint %I', r.table_name, r.conname);
+  end loop;
+end $$;
+
+-- Replace auth.uid() in all existing application functions with the safe UUID
+-- resolver. Firebase sub is a string and must never be cast directly to UUID.
+do $$
+declare
+  r record;
+  v_definition text;
+begin
+  for r in
+    select p.oid
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private')
+      and p.prosrc like '%auth.uid()%'
+  loop
+    v_definition := pg_get_functiondef(r.oid);
+    v_definition := replace(v_definition, 'auth.uid()', 'private.current_app_user_id()');
+    execute v_definition;
+  end loop;
+end $$;
+
+-- Rebuild every application policy expression that directly calls auth.uid().
+do $$
+declare
+  r record;
+  v_roles text;
+  v_command text;
+  v_sql text;
+begin
+  for r in
+    select schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+    from pg_policies
+    where schemaname = 'public'
+      and (coalesce(qual, '') like '%auth.uid()%'
+        or coalesce(with_check, '') like '%auth.uid()%')
+  loop
+    v_roles := array_to_string(r.roles, ', ');
+    v_command := case r.cmd
+      when 'SELECT' then 'SELECT'
+      when 'INSERT' then 'INSERT'
+      when 'UPDATE' then 'UPDATE'
+      when 'DELETE' then 'DELETE'
+      else 'ALL'
+    end;
+
+    execute format('drop policy %I on %I.%I', r.policyname, r.schemaname, r.tablename);
+
+    v_sql := format(
+      'create policy %I on %I.%I as %s for %s to %s',
+      r.policyname, r.schemaname, r.tablename,
+      lower(r.permissive), v_command, v_roles
+    );
+    if r.qual is not null then
+      v_sql := v_sql || ' using (' || replace(r.qual, 'auth.uid()', 'private.current_app_user_id()') || ')';
+    end if;
+    if r.with_check is not null then
+      v_sql := v_sql || ' with check (' || replace(r.with_check, 'auth.uid()', 'private.current_app_user_id()') || ')';
+    end if;
+    execute v_sql;
+  end loop;
+end $$;
+
+-- A Firebase UID is the trusted external identity; the UUID returned by this
+-- function remains the internal actor ID used by all existing operational tables.
+comment on table private.firebase_identity_map is
+  'Private mapping from verified Firebase UID (text) to RepairDesk internal UUID actor ID.';
+comment on function private.current_app_user_id() is
+  'Resolves the authenticated Firebase JWT sub claim to the internal RepairDesk UUID.';
+comment on function public.provision_firebase_identity(text) is
+  'Creates or resolves the internal UUID mapping for the caller Firebase identity.';
+
+commit;
