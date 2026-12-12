@@ -27,7 +27,8 @@ export default async function TeamPage() {
   const branchAssignments = new Map<string, string[]>();
   for (const assignment of branches ?? []) {
     const names = branchAssignments.get(assignment.user_id) ?? [];
-    const branchName = (assignment.branches as unknown as { name: string } | null)?.name;
+    const relation = assignment.branches as unknown as { name: string } | { name: string }[] | null;
+    const branchName = Array.isArray(relation) ? relation[0]?.name : relation?.name;
     if (branchName) names.push(branchName);
     branchAssignments.set(assignment.user_id, names);
   }
