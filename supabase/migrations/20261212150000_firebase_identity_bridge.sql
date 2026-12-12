@@ -3,6 +3,7 @@
 begin;
 
 create schema if not exists private;
+grant usage on schema private to authenticated;
 
 create table if not exists private.firebase_identity_map (
   firebase_uid text primary key,
@@ -27,6 +28,9 @@ as $$
   select m.app_user_id
   from private.firebase_identity_map m
   where m.firebase_uid = (select auth.jwt() ->> 'sub')
+    and (select auth.jwt() ->> 'iss') = 'https://securetoken.google.com/spark-repairdesk'
+    and (select auth.jwt() ->> 'aud') = 'spark-repairdesk'
+    and (select auth.jwt() ->> 'role') = 'authenticated'
   limit 1
 $$;
 
@@ -48,6 +52,8 @@ declare
   v_app_user_id uuid;
 begin
   if coalesce(auth.jwt() ->> 'role', '') <> 'authenticated'
+     or coalesce(auth.jwt() ->> 'iss', '') <> 'https://securetoken.google.com/spark-repairdesk'
+     or coalesce(auth.jwt() ->> 'aud', '') <> 'spark-repairdesk'
      or v_uid is null or length(v_uid) not between 1 and 128 then
     raise exception 'A valid Firebase identity is required' using errcode = '42501';
   end if;
