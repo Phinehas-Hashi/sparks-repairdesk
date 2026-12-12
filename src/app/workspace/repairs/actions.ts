@@ -59,3 +59,90 @@ export async function createRepairTicket(formData: FormData) {
   revalidatePath("/workspace");
   redirect("/workspace/repairs?created=1");
 }
+
+
+export async function updateRepairTicket(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const ticketId = String(formData.get("ticket_id") ?? "");
+  const action = String(formData.get("action") ?? "");
+  const { data: membership } = await supabase
+    .from("tenant_members").select("tenant_id").eq("user_id", user.id)
+    .eq("status", "active").limit(1).maybeSingle();
+  if (!membership || !ticketId) redirect("/workspace/repairs?error=access");
+
+  const patch: Record<string, string | number | boolean | null> = {};
+  const diagnosis = String(formData.get("diagnosis") ?? "").trim();
+  const estimateRaw = String(formData.get("estimate_amount") ?? "").trim();
+  const note = String(formData.get("note") ?? "").trim();
+
+  switch (action) {
+    case "assign":
+      patch.assigned_to = String(formData.get("assigned_to") ?? "") || null;
+      break;
+    case "begin_diagnosis":
+      patch.status = "diagnosing";
+      break;
+    case "submit_estimate": {
+      const estimate = Number(estimateRaw);
+      if (!Number.isFinite(estimate) || estimate < 0) redirect(`/workspace/repairs/${ticketId}?error=estimate`);
+      if (!diagnosis) redirect(`/workspace/repairs/${ticketId}?error=diagnosis`);
+      patch.diagnosis = diagnosis;
+      patch.estimate_amount = estimate;
+      patch.status = "awaiting_approval";
+      break;
+    }
+    case "approve_start":
+      patch.approved_at = new Date().toISOString();
+      patch.status = formData.get("requires_parts") === "yes" ? "awaiting_parts" : "in_repair";
+      break;
+    case "decline":
+      patch.status = "declined";
+      break;
+    case "parts_received":
+      patch.status = "in_repair";
+      break;
+    case "submit_qc":
+      patch.status = "quality_check";
+      break;
+    case "qc_pass":
+      if (!note) redirect(`/workspace/repairs/${ticketId}?error=qc-notes`);
+      patch.quality_check_passed = true;
+      patch.quality_check_notes = note;
+      patch.status = "ready";
+      break;
+    case "qc_fail":
+      if (!note) redirect(`/workspace/repairs/${ticketId}?error=qc-notes`);
+      patch.quality_check_passed = false;
+      patch.quality_check_notes = note;
+      patch.status = "in_repair";
+      break;
+    case "collect":
+      patch.status = "collected";
+      break;
+    case "cancel":
+      patch.status = "cancelled";
+      break;
+    case "unrepairable":
+      patch.status = "unrepairable";
+      break;
+    case "set_warranty": {
+      const days = Number(formData.get("warranty_days"));
+      if (!Number.isInteger(days) || days < 0 || days > 3650) redirect(`/workspace/repairs/${ticketId}?error=warranty`);
+      patch.warranty_days = days;
+      break;
+    }
+    default:
+      redirect(`/workspace/repairs/${ticketId}?error=action`);
+  }
+
+  const { error } = await supabase.from("repair_tickets").update(patch)
+    .eq("id", ticketId).eq("tenant_id", membership.tenant_id).select("id").single();
+  if (error) redirect(`/workspace/repairs/${ticketId}?error=${error.code === "42501" ? "access" : "transition"}`);
+
+  revalidatePath("/workspace/repairs");
+  revalidatePath(`/workspace/repairs/${ticketId}`);
+  redirect(`/workspace/repairs/${ticketId}?updated=1`);
+}
