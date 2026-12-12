@@ -85,8 +85,15 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     })(),
   ]);
 
-  const sales = (salesResult.data ?? []) as never[];
-  const repairs = (repairsResult.data ?? []) as never[];
+  const sales = (salesResult.data ?? []).map((sale) => ({
+    ...sale,
+    branches: Array.isArray(sale.branches) ? sale.branches[0] ?? null : sale.branches,
+  }));
+  const repairs = (repairsResult.data ?? []).map((ticket) => ({
+    ...ticket,
+    customers: Array.isArray(ticket.customers) ? ticket.customers[0] ?? null : ticket.customers,
+    branches: Array.isArray(ticket.branches) ? ticket.branches[0] ?? null : ticket.branches,
+  }));
   const stock = (stockResult.data ?? []).map((line) => ({
     quantity: line.quantity,
     inventory_products: Array.isArray(line.inventory_products) ? line.inventory_products[0] ?? null : line.inventory_products,
