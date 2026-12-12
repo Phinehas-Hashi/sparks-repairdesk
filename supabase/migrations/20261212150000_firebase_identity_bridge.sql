@@ -128,20 +128,19 @@ declare
   r record;
 begin
   for r in
-    select conrelid::regclass as table_name, conname
-    from pg_constraint
-    where contype = 'f'
-      and confrelid = 'auth.users'::regclass
-      and connamespace = 'public'::regnamespace
+    select c.conrelid::regclass as table_name, c.conname,
+      (select string_agg(quote_ident(a.attname), ', ' order by k.ord)
+       from unnest(c.conkey) with ordinality k(attnum, ord)
+       join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.attnum) as columns_sql
+    from pg_constraint c
+    where c.contype = 'f'
+      and c.confrelid = 'auth.users'::regclass
+      and c.connamespace = 'public'::regnamespace
   loop
     execute format('alter table %s drop constraint %I', r.table_name, r.conname);
     execute format('alter table %s add constraint %I foreign key (%s) references private.app_users(id) not valid',
       r.table_name, left(r.conname || '_app_users_fk', 63),
-      (select string_agg(quote_ident(a.attname), ', ' order by k.ord)
-       from pg_constraint c
-       join unnest(c.conkey) with ordinality k(attnum, ord) on true
-       join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.attnum
-       where c.conrelid=r.table_name::regclass and c.conname=r.conname));
+      r.columns_sql);
     execute format('alter table %s validate constraint %I', r.table_name, left(r.conname || '_app_users_fk', 63));
   end loop;
 end $$;
