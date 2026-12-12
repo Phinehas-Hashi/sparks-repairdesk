@@ -18,7 +18,7 @@ using (
 -- Notification mutation RPCs must enforce the same category boundary as row reads.
 create or replace function public.platform_mark_notification_read(p_notification_id uuid)
 returns boolean language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if not private.is_platform_operator() then
     raise exception 'Platform operator access required' using errcode = '42501';
@@ -34,13 +34,13 @@ begin
     );
   return found;
 end;
-$;
+$$;
 revoke all on function public.platform_mark_notification_read(uuid) from public,anon;
 grant execute on function public.platform_mark_notification_read(uuid) to authenticated;
 
 create or replace function public.platform_mark_all_notifications_read()
 returns integer language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_count integer;
 begin
   if not private.is_platform_operator() then
@@ -58,7 +58,7 @@ begin
   get diagnostics v_count = row_count;
   return v_count;
 end;
-$;
+$$;
 revoke all on function public.platform_mark_all_notifications_read() from public,anon;
 grant execute on function public.platform_mark_all_notifications_read() to authenticated;
 
