@@ -21,18 +21,13 @@ create index if not exists platform_notifications_unread_idx
 alter table public.platform_notifications enable row level security;
 alter table public.platform_notifications force row level security;
 revoke all on public.platform_notifications from public, anon, authenticated;
-grant select, update on public.platform_notifications to authenticated;
+grant select on public.platform_notifications to authenticated;
+drop policy if exists "Platform operators read own notifications" on public.platform_notifications;
+drop policy if exists "Platform operators update own notifications" on public.platform_notifications;
 create policy "Platform operators read own notifications"
 on public.platform_notifications for select to authenticated
 using (recipient_user_id = (select private.current_app_user_id())
   and (select private.is_platform_operator()));
-create policy "Platform operators update own notifications"
-on public.platform_notifications for update to authenticated
-using (recipient_user_id = (select private.current_app_user_id())
-  and (select private.is_platform_operator()))
-with check (recipient_user_id = (select private.current_app_user_id())
-  and (select private.is_platform_operator()));
-
 create or replace function public.current_platform_operator_role()
 returns text language sql stable security definer set search_path = ''
 as $$
@@ -73,8 +68,8 @@ returns table(id uuid,name text,slug text,status text,plan_code text,created_at 
 language plpgsql stable security definer set search_path = ''
 as $$
 begin
-  if not private.is_platform_operator(array['owner','support']) then
-    raise exception 'Platform operator access required' using errcode = '42501';
+  if not private.is_platform_operator(array['owner']) then
+    raise exception 'Founder access required' using errcode = '42501';
   end if;
   return query
     select t.id,t.name,t.slug,t.status,t.plan_code,t.created_at,

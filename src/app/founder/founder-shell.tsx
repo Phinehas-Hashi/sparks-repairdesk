@@ -31,7 +31,7 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
   const [drawerOpen, setDrawerOpen] = useState(false);
   const initials = userName.trim().split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "FO";
 
-  function SidebarContent({ mobile = false }: { mobile?: boolean }) {
+  function renderSidebar(mobile = false) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-white/[.07] px-5">
@@ -83,14 +83,14 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
   return (
     <div className="min-h-screen bg-[#0d0f12] text-[#f5f3ee] lg:flex">
       <aside className="sticky top-0 hidden h-screen w-[272px] shrink-0 border-r border-white/[.08] bg-[#121418] lg:flex">
-        <SidebarContent/>
+        {renderSidebar()}
       </aside>
 
       {drawerOpen && (
         <div className="fixed inset-0 z-[70] lg:hidden" role="presentation">
           <button type="button" aria-label="Close navigation overlay" onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-black/70 backdrop-blur-sm"/>
           <aside role="dialog" aria-modal="true" aria-label="Founder navigation" className="absolute inset-y-0 left-0 flex w-[min(88vw,320px)] flex-col border-r border-white/10 bg-[#121418] shadow-2xl shadow-black/60">
-            <SidebarContent mobile/>
+            {renderSidebar(true)}
           </aside>
         </div>
       )}

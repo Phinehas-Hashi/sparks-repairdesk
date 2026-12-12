@@ -1,0 +1,8 @@
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+import {LifeBuoy,LockKeyhole} from "lucide-react";
+export default async function AdminSupport(){
+ const db=await createClient();const {data:role}=await db.rpc("current_platform_operator_role");if(role!=="support")redirect("/admin");
+ const {count}=await db.from("platform_notifications").select("id",{count:"exact",head:true}).eq("category","support").is("read_at",null).is("archived_at",null);
+ return <div className="space-y-6"><header><p className="text-xs text-white/35">Support administrator workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Support operations</h1><p className="mt-2 text-sm text-white/45">Platform support escalations and service notifications assigned to the support function.</p></header><div className="rounded-2xl border border-white/[.08] bg-[#15181d] p-5"><LifeBuoy size={20} className="text-[#d8ad58]"/><p className="mt-4 text-2xl font-semibold">{count??0}</p><p className="mt-1 text-xs text-white/40">Unread support alerts for this account</p></div><div className="rounded-2xl border border-amber-400/15 bg-amber-400/[.035] p-5"><div className="flex items-center gap-2 text-amber-200"><LockKeyhole size={15}/><h2 className="text-xs font-semibold">Ticket management is not enabled</h2></div><p className="mt-2 text-xs leading-5 text-white/45">The support role currently has access to its assigned alert stream only. Customer ticket intake, assignment, internal notes, SLA timers and tenant data access will be implemented with dedicated case records and scoped permissions. No cross-tenant customer records are exposed here.</p></div></div>;
+}

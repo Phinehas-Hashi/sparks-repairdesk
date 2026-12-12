@@ -1,0 +1,8 @@
+import {redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+import {CreditCard,LockKeyhole} from "lucide-react";
+export default async function AdminBilling(){
+ const db=await createClient();const {data:role}=await db.rpc("current_platform_operator_role");if(role!=="billing")redirect("/admin");
+ const {count}=await db.from("platform_notifications").select("id",{count:"exact",head:true}).eq("category","billing").is("read_at",null).is("archived_at",null);
+ return <div className="space-y-6"><header><p className="text-xs text-white/35">Billing administrator workspace</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Billing operations</h1><p className="mt-2 text-sm text-white/45">Platform billing alerts and subscription operations assigned to the billing function.</p></header><div className="rounded-2xl border border-white/[.08] bg-[#15181d] p-5"><CreditCard size={20} className="text-[#d8ad58]"/><p className="mt-4 text-2xl font-semibold">{count??0}</p><p className="mt-1 text-xs text-white/40">Unread billing alerts for this account</p></div><div className="rounded-2xl border border-amber-400/15 bg-amber-400/[.035] p-5"><div className="flex items-center gap-2 text-amber-200"><LockKeyhole size={15}/><h2 className="text-xs font-semibold">Financial records are read-only and restricted</h2></div><p className="mt-2 text-xs leading-5 text-white/45">The billing role currently has access to its assigned alert stream only. Invoice review, payment reconciliation, plan changes and refunds require dedicated billing RPCs with field-level authorization and immutable financial audit records. No founder-only financial controls are exposed here.</p></div></div>;
+}
