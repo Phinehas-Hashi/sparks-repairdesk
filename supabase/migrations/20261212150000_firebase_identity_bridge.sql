@@ -69,7 +69,7 @@ grant execute on function private.current_app_user_id() to authenticated;
 
 -- Provisioning binds the Firebase UID from the verified Supabase third-party JWT.
 -- The caller cannot choose a UID or internal UUID.
-create or replace function public.provision_firebase_identity(p_display_name text default null)
+create or replace function private.provision_firebase_identity(p_display_name text default null)
 returns uuid
 language plpgsql
 security definer
@@ -125,6 +125,19 @@ begin
   return v_app_user_id;
 end;
 $$;
+
+revoke all on function private.provision_firebase_identity(text) from public, anon;
+grant execute on function private.provision_firebase_identity(text) to authenticated;
+
+-- Exposed RPC is invoker-rights only; privileged writes stay in the private schema.
+create or replace function public.provision_firebase_identity(p_display_name text default null)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.provision_firebase_identity(p_display_name)
+$;
 
 revoke all on function public.provision_firebase_identity(text) from public, anon;
 grant execute on function public.provision_firebase_identity(text) to authenticated;
