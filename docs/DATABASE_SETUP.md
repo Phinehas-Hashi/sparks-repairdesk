@@ -12,7 +12,7 @@ Set these in the RepairDesk deployment environment only:
 
 ## Initial migration
 
-`supabase/migrations/20261212080709_tenant_and_access_foundation.sql` establishes:
+`supabase/migrations/20261212093358_tenant_and_access_foundation.sql` establishes:
 
 - Profiles tied to Supabase Auth users.
 - Tenant/business records with a seven-day trial default.
@@ -32,3 +32,10 @@ The onboarding function is intentionally callable by authenticated users so a si
 - No operational data tables should be added without RLS, least-privilege grants, tenant policies, and branch policies where applicable.
 - Public ticket tracking must use a server endpoint with a short-lived verified token or OTP; do not expose ticket rows to `anon`.
 - Never store device unlock PINs or passwords.
+
+
+## Inventory migrations
+
+- `20261212095841_inventory_catalog_stock_ledger_and_repair_parts.sql` adds the tenant product catalogue, supplier directory, branch stock balances, append-only stock movements, repair part allocations and transactional RPCs.
+- `202612120959xx_inventory_policy_and_foreign_key_index_hardening.sql` is represented in the migration history by the timestamped follow-up migration file in the repository; it consolidates supplier policies and adds foreign-key indexes.
+- Stock balance and ledger writes are revoked from browser roles. Authenticated stock operations use narrowly scoped RPC functions that validate membership, role, branch access, ticket state and available quantities. These functions are intentionally SECURITY DEFINER so they can update protected ledger tables; each validates `auth.uid()`, uses a fixed empty search path and is not executable by `anon`/`PUBLIC`. Supabase's security advisor will report these authenticated SECURITY DEFINER endpoints as warnings, alongside the pre-existing tenant onboarding function. Review the function body and grants whenever these functions change.
