@@ -18,7 +18,7 @@ select id, email, coalesce(created_at, now()) from auth.users
 on conflict (id) do update set email = coalesce(excluded.email, private.app_users.email);
 
 -- Preserve any pre-existing UUID actor references before replacing Auth foreign keys.
-do $
+do $$
 declare r record; v_sql text;
 begin
   for r in
@@ -32,7 +32,7 @@ begin
     v_sql := format('insert into private.app_users(id) select distinct %I from %s where %I is not null on conflict (id) do nothing', r.column_name, r.table_name, r.column_name);
     execute v_sql;
   end loop;
-end $;
+end $$;
 
 create table if not exists private.firebase_identity_map (
   firebase_uid text primary key,
