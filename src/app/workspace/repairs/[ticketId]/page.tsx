@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock3, Smartphone, UserRound, Wrench } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
 
