@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, BarChart3, Boxes, Building2,
-  CheckCircle2, ChevronRight, ClipboardList, Clock3, Layers3, ShieldCheck,
+  CheckCircle2, ChevronRight, Clock3, Layers3, ShieldCheck,
   Smartphone, Users2, Wrench, Zap,
 } from "lucide-react";
 
