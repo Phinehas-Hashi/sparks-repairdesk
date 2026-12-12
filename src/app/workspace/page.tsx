@@ -97,7 +97,7 @@ export default function WorkspacePage() {
           <p className="px-2 text-[10px] font-semibold uppercase tracking-[.18em] text-white/30">Workspace</p>
           <div className="mt-3 space-y-1">
             {nav.map(({ label, icon: Icon, count }) => (
-              <button key={label} onClick={() => { if (label === "Inventory") { window.location.assign("/workspace/inventory"); return; } if (label === "Sales") { window.location.assign("/workspace/sales"); return; } if (label === "Purchasing") { window.location.assign("/workspace/purchases"); return; } setSection(label); setMobileNav(false); }} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${section === label ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}>
+              <button key={label} onClick={() => { if (label === "Inventory") { window.location.assign("/workspace/inventory"); return; } if (label === "Sales") { window.location.assign("/workspace/sales"); return; } if (label === "Purchasing") { window.location.assign("/workspace/purchases"); return; } if (label === "Finance") { window.location.assign("/workspace/finance"); return; } setSection(label); setMobileNav(false); }} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${section === label ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}>
                 <Icon size={17}/><span className="flex-1">{label}</span>{count && <span className="rounded-md bg-white/[.07] px-2 py-0.5 text-[10px]">{count}</span>}
               </button>
             ))}
