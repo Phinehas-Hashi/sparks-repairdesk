@@ -1,9 +1,0 @@
-create index goods_receipt_items_tenant_receipt_idx on public.goods_receipt_items(tenant_id,goods_receipt_id);
-create index goods_receipt_items_tenant_product_idx on public.goods_receipt_items(tenant_id,product_id);
-create index goods_receipts_received_by_idx on public.goods_receipts(received_by);
-create index goods_receipts_tenant_branch_idx on public.goods_receipts(tenant_id,branch_id);
-create index purchase_order_items_tenant_product_idx on public.purchase_order_items(tenant_id,product_id);
-create index purchase_orders_created_by_idx on public.purchase_orders(created_by);
-create index supplier_ledger_created_by_idx on public.supplier_ledger_entries(created_by);
-create index supplier_ledger_tenant_receipt_idx on public.supplier_ledger_entries(tenant_id,goods_receipt_id);
-create index supplier_ledger_tenant_order_idx on public.supplier_ledger_entries(tenant_id,purchase_order_id);
