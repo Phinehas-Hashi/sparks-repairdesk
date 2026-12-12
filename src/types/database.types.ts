@@ -1052,6 +1052,16 @@ export type Database = {
         Args: { p_main_branch_name?: string; p_name: string; p_slug: string }
         Returns: string
       }
+      record_repairdesk_sale_payment: {
+        Args: {
+          p_amount: number
+          p_method: string
+          p_reference?: string
+          p_sale_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       record_repairdesk_sale_return: {
         Args: {
           p_items: Json
