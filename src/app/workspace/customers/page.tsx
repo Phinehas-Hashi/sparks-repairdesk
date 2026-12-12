@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, Search, Users } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+
+type SearchParams = Promise<{ q?: string }>;
+type Customer = {
+  id: string; full_name: string; phone: string; email: string | null; created_at: string;
+};
+
+export default async function CustomersPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const query = (params.q ?? "").trim().slice(0, 80);
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase.from("tenant_members")
+    .select("tenant_id,role").eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
+  if (!membership) redirect("/onboarding");
+
+  let customerQuery = supabase.from("customers")
+    .select("id,full_name,phone,email,created_at")
+    .eq("tenant_id", membership.tenant_id)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (query) customerQuery = customerQuery.or(`full_name.ilike.%${query}%,phone.ilike.%${query}%,email.ilike.%${query}%`);
+  const [{ data: customers, error }, { count: totalCount }, { data: recentTickets }] = await Promise.all([
+    customerQuery,
+    supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id),
+    supabase.from("repair_tickets").select("customer_id,ticket_number,status,created_at")
+      .eq("tenant_id", membership.tenant_id).order("created_at", { ascending: false }).limit(1000),
+  ]);
+  const latestByCustomer = new Map<string, { ticket_number: string; status: string; created_at: string }>();
+  for (const ticket of recentTickets ?? []) if (!latestByCustomer.has(ticket.customer_id)) latestByCustomer.set(ticket.customer_id, ticket);
+  const rows = (customers ?? []) as Customer[];
+  const moneyDate = (value: string) => new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" }).format(new Date(value));
+  const statuses: Record<string, string> = { received: "Received", diagnosing: "Diagnosing", awaiting_approval: "Awaiting approval", awaiting_parts: "Awaiting parts", in_repair: "In repair", quality_check: "Quality check", ready: "Ready", collected: "Collected", declined: "Declined", cancelled: "Cancelled", unrepairable: "Unrepairable" };
+
+  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
+    <header className="border-b border-white/[.08] px-4 py-4 sm:px-7"><div className="mx-auto flex max-w-[1450px] items-center justify-between">
+      <div className="flex items-center gap-3"><Link href="/workspace" className="rounded-lg border border-white/10 p-2 text-white/60"><ArrowLeft size={17}/></Link><div><p className="text-sm font-semibold">Customer directory</p><p className="mt-1 text-[10px] text-white/35">Customer profiles and repair relationship history</p></div></div>
+      <Link href="/workspace/sales" className="rounded-lg bg-[#d8ad58] px-3 py-2.5 text-xs font-semibold text-[#171717]">Open POS</Link>
+    </div></header>
+    <div className="mx-auto max-w-[1450px] space-y-5 p-4 sm:p-7">
+      <section className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Total customers</p><p className="mt-3 text-2xl font-semibold">{totalCount ?? 0}</p></div>
+        <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Profiles in this view</p><p className="mt-3 text-2xl font-semibold">{rows.length}</p></div>
+        <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Repair history records</p><p className="mt-3 text-2xl font-semibold">{recentTickets?.length ?? 0}</p></div>
+      </section>
+      <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
+        <div className="flex flex-col justify-between gap-4 border-b border-white/[.07] p-5 sm:flex-row sm:items-center">
+          <div><div className="flex items-center gap-2"><Users size={17} className="text-[#d8ad58]"/><h1 className="text-base font-semibold">Customers</h1></div><p className="mt-1 text-xs text-white/40">Search customers and review their latest recorded repair.</p></div>
+          <form action="/workspace/customers" method="get" className="flex w-full gap-2 sm:max-w-sm"><label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-white/10 px-3"><Search size={15} className="shrink-0 text-white/35"/><input name="q" defaultValue={query} placeholder="Name, phone or email" className="w-full bg-transparent py-2.5 text-xs outline-none placeholder:text-white/25"/></label><button className="rounded-lg border border-white/10 px-4 text-xs text-white/70">Search</button></form>
+        </div>
+        {error ? <p role="alert" className="p-6 text-sm text-rose-200">Customer records could not be loaded. Refresh and try again.</p> : rows.length === 0 ? <div className="p-10 text-center"><p className="text-sm font-medium">No customers found</p><p className="mt-2 text-xs text-white/40">{query ? "Try a different name, phone number or email." : "Customer profiles will appear here when created through repair intake or POS."}</p></div> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-white/[.025] text-[10px] uppercase tracking-wider text-white/35"><tr><th className="px-5 py-3">Customer</th><th className="px-3 py-3">Phone</th><th className="px-3 py-3">Email</th><th className="px-3 py-3">Latest repair</th><th className="px-5 py-3">Customer since</th></tr></thead><tbody>{rows.map((customer) => { const latest = latestByCustomer.get(customer.id); return <tr key={customer.id} className="border-t border-white/[.06]"><td className="px-5 py-4 font-medium">{customer.full_name}</td><td className="px-3 py-4 text-white/65">{customer.phone}</td><td className="px-3 py-4 text-white/45">{customer.email ?? "—"}</td><td className="px-3 py-4">{latest ? <div><p className="font-medium">{latest.ticket_number}</p><p className="mt-1 text-[10px] text-white/40">{statuses[latest.status] ?? latest.status}</p></div> : <span className="text-white/30">No repair history</span>}</td><td className="px-5 py-4 text-white/45">{moneyDate(customer.created_at)}</td></tr>; })}</tbody></table></div>}
+        <div className="border-t border-white/[.07] px-5 py-3 text-[10px] text-white/30">Showing up to 500 matching customer records. Data is scoped to your active business workspace.</div>
+      </section>
+    </div>
+  </main>;
+}
