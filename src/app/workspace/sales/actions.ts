@@ -26,3 +26,12 @@ export async function recordSaleReturn(formData:FormData){
  if(error||!data)redirect("/workspace/sales/"+saleId+"?error=return");
  revalidatePath("/workspace/sales");redirect("/workspace/sales/"+saleId+"?returned=1");
 }
+
+export async function recordSalePayment(formData:FormData){
+ const {supabase,tenantId}=await context(["owner","admin","branch_manager","receptionist","cashier"]);
+ const saleId=String(formData.get("sale_id")??"");const amount=Number(formData.get("amount"));
+ if(!saleId||!Number.isFinite(amount)||amount<=0)redirect("/workspace/sales/"+saleId+"?error=payment");
+ const {data,error}=await supabase.rpc("record_repairdesk_sale_payment",{p_tenant_id:tenantId,p_sale_id:saleId,p_method:String(formData.get("method")??""),p_amount:amount,p_reference:String(formData.get("reference")??"")||null});
+ if(error||!data)redirect("/workspace/sales/"+saleId+"?error=payment");
+ revalidatePath("/workspace/sales");redirect("/workspace/sales/"+saleId+"?payment=1");
+}
