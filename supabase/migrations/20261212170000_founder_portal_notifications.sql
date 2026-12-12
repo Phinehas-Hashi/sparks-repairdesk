@@ -21,18 +21,11 @@ create index if not exists platform_notifications_unread_idx
 alter table public.platform_notifications enable row level security;
 alter table public.platform_notifications force row level security;
 revoke all on public.platform_notifications from public, anon, authenticated;
-grant select, update on public.platform_notifications to authenticated;
+grant select on public.platform_notifications to authenticated;
 create policy "Platform operators read own notifications"
 on public.platform_notifications for select to authenticated
 using (recipient_user_id = (select private.current_app_user_id())
   and (select private.is_platform_operator()));
-create policy "Platform operators update own notifications"
-on public.platform_notifications for update to authenticated
-using (recipient_user_id = (select private.current_app_user_id())
-  and (select private.is_platform_operator()))
-with check (recipient_user_id = (select private.current_app_user_id())
-  and (select private.is_platform_operator()));
-
 create or replace function public.current_platform_operator_role()
 returns text language sql stable security definer set search_path = ''
 as $$
