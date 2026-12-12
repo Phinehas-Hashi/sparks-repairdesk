@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -13,7 +13,6 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
-  const params = useSearchParams();
   const registering = mode === "register";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -54,7 +53,6 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         {registering && <label className="mt-6 block text-xs text-white/60">Full name<input required minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-[#d8ad58]/60"/></label>}
         <label className="mt-5 block text-xs text-white/60">Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-[#d8ad58]/60"/></label>
         <label className="mt-4 block text-xs text-white/60">Password<input required type="password" minLength={8} autoComplete={registering ? "new-password" : "current-password"} value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-[#d8ad58]/60"/><span className="mt-1 block text-[10px] text-white/30">At least 8 characters.</span></label>
-        {params.get("error") && <p className="mt-4 text-xs text-red-300">Email confirmation could not be completed. Please sign in again.</p>}
         {error && <p role="alert" className="mt-4 rounded-lg border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">{error}</p>}
         {message && <p role="status" className="mt-4 rounded-lg border border-[#d8ad58]/20 bg-[#d8ad58]/10 p-3 text-xs text-[#f0cb7b]">{message}</p>}
         <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#d8ad58] px-4 py-3 text-sm font-semibold text-[#171717] disabled:opacity-50">{busy ? "Please wait..." : registering ? "Create account" : "Sign in"}</button>
