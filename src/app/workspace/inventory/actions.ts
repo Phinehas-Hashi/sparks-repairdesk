@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-async function context() {
+async function context(allowTechnician = false) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: membership } = await supabase.from("tenant_members").select("tenant_id,role")
     .eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
   if (!membership) redirect("/onboarding");
-  if (!["owner","admin","branch_manager","storekeeper"].includes(membership.role)) redirect("/workspace/inventory?error=access");
+  if (!["owner","admin","branch_manager","storekeeper", ...(allowTechnician ? ["technician"] : [])].includes(membership.role)) redirect("/workspace/inventory?error=access");
   return { supabase, user, tenantId: membership.tenant_id };
 }
 
@@ -73,7 +73,7 @@ export async function transferBranchStock(formData: FormData) {
 }
 
 export async function allocateRepairPart(formData: FormData) {
-  const {supabase,tenantId}=await context();
+  const {supabase,tenantId}=await context(true);
   const {error}=await supabase.rpc("allocate_repair_part",{
     p_tenant_id:tenantId,p_branch_id:String(formData.get("branch_id")??""),
     p_ticket_id:String(formData.get("ticket_id")??""),p_product_id:String(formData.get("product_id")??""),
