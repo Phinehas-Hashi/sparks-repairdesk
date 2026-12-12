@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Activity, Bell, Boxes, BriefcaseBusiness,
+  Activity, Boxes, BriefcaseBusiness,
   Building2, ChevronDown, CircleDollarSign, ClipboardList, LayoutDashboard,
-  Menu, Settings2, ShieldCheck, Smartphone, Users, Wrench, X,
+  Menu, ShieldCheck, Smartphone, Users, Wrench, X,
 } from "lucide-react";
 
 type Branch = { id: string; name: string; is_main?: boolean };
@@ -88,8 +88,6 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
         <p className="px-2 text-[10px] font-semibold uppercase tracking-[.18em] text-white/30">Workspace</p>
         <nav className="mt-3 space-y-1">{nav.map(({ label, href, icon: Icon, active }) => <Link key={href} href={href} onClick={() => setMobileNav(false)} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}><Icon size={17}/><span>{label}</span></Link>)}</nav>
-        <p className="mb-3 mt-8 px-2 text-[10px] font-semibold uppercase tracking-[.18em] text-white/30">Manage</p>
-        <Link href="/workspace/settings" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/55 hover:bg-white/[.04]"><Settings2 size={17}/>Settings</Link>
       </div>
       <div className="shrink-0 border-t border-white/[.08] p-4">
         <div className="flex items-center gap-3 rounded-xl bg-white/[.035] p-3">
@@ -107,7 +105,6 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
           <form action="/workspace" method="get" className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2">
             <span className="hidden text-[10px] text-white/35 sm:block">Branch</span><select name="branch" defaultValue={selectedBranch} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="max-w-[135px] bg-transparent text-xs text-white/80 outline-none"><option value="all" className="bg-[#191b1f]">All branches</option>{branches.map((branch) => <option key={branch.id} value={branch.id} className="bg-[#191b1f]">{branch.name}</option>)}</select><ChevronDown size={13} className="text-white/30"/>
           </form>
-          <Link href="/workspace/notifications" aria-label="Notifications" className="relative rounded-lg border border-white/10 p-2 text-white/55"><Bell size={17}/></Link>
           <div className="hidden h-8 w-8 items-center justify-center rounded-full bg-[#d8ad58]/15 text-[10px] font-semibold text-[#f0cb7b] sm:flex">{ownerName.split(" ").map((part) => part[0]).slice(0,2).join("").toUpperCase()}</div>
         </div>
       </header>
