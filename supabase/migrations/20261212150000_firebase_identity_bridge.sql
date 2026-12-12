@@ -40,7 +40,8 @@ create table if not exists private.firebase_identity_map (
   email text,
   created_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
-  constraint firebase_identity_uid_nonempty check (length(firebase_uid) between 1 and 128)
+  constraint firebase_identity_uid_nonempty check (length(firebase_uid) between 1 and 128),
+  constraint firebase_identity_app_user_fk foreign key (app_user_id) references private.app_users(id) on delete restrict
 );
 
 revoke all on private.firebase_identity_map from public, anon, authenticated;
@@ -97,16 +98,18 @@ begin
     limit 1;
   end if;
 
-  insert into private.firebase_identity_map(firebase_uid, app_user_id, email, last_seen_at)
-  values (v_uid, coalesce(v_app_user_id, gen_random_uuid()), case when v_email_verified then v_email else null end, now())
-  on conflict (firebase_uid) do update
-    set email = coalesce(excluded.email, private.firebase_identity_map.email),
-        last_seen_at = now()
-  returning app_user_id into v_app_user_id;
+  v_app_user_id := coalesce(v_app_user_id, gen_random_uuid());
 
   insert into private.app_users(id, email)
   values (v_app_user_id, case when v_email_verified then v_email else null end)
   on conflict (id) do update set email = coalesce(excluded.email, private.app_users.email);
+
+  insert into private.firebase_identity_map(firebase_uid, app_user_id, email, last_seen_at)
+  values (v_uid, v_app_user_id, case when v_email_verified then v_email else null end, now())
+  on conflict (firebase_uid) do update
+    set email = coalesce(excluded.email, private.firebase_identity_map.email),
+        last_seen_at = now()
+  returning app_user_id into v_app_user_id;
 
   insert into public.profiles(id, display_name)
   values (v_app_user_id, nullif(left(trim(coalesce(p_display_name, '')), 100), ''))
@@ -129,19 +132,16 @@ declare
 begin
   for r in
     select c.conrelid::regclass as table_name, c.conname,
-      (select string_agg(quote_ident(a.attname), ', ' order by k.ord)
-       from unnest(c.conkey) with ordinality k(attnum, ord)
-       join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.attnum) as columns_sql
+      replace(pg_get_constraintdef(c.oid), 'REFERENCES auth.users', 'REFERENCES private.app_users') as constraint_definition
     from pg_constraint c
     where c.contype = 'f'
       and c.confrelid = 'auth.users'::regclass
       and c.connamespace = 'public'::regnamespace
   loop
     execute format('alter table %s drop constraint %I', r.table_name, r.conname);
-    execute format('alter table %s add constraint %I foreign key (%s) references private.app_users(id) not valid',
-      r.table_name, left(r.conname || '_app_users_fk', 63),
-      r.columns_sql);
-    execute format('alter table %s validate constraint %I', r.table_name, left(r.conname || '_app_users_fk', 63));
+    execute format('alter table %s add constraint %I %s not valid',
+      r.table_name, r.conname, r.constraint_definition);
+    execute format('alter table %s validate constraint %I', r.table_name, r.conname);
   end loop;
 end $$;
 
