@@ -36,7 +36,7 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
       - name: Start disposable local Supabase stack
         run: supabase start
       - name: Apply all migrations to a clean local database
