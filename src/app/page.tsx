@@ -35,8 +35,8 @@ export default function Home() {
               Manage repair tickets, customers, technicians, stock and retail sales from one connected workspace. Designed for growing Kenyan businesses with one or many branches.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <a href="/workspace" className="rounded-lg bg-[#d8ad58] px-5 py-3 text-sm font-semibold text-[#171717] hover:bg-[#f0cb7b]">Open workspace demo</a>
-              <span className="rounded-lg border border-white/15 px-5 py-3 text-sm text-white/65">Multi-branch ready by design</span>
+              <a href="/register" className="rounded-lg bg-[#d8ad58] px-5 py-3 text-sm font-semibold text-[#171717] hover:bg-[#f0cb7b]">Start 7-day free trial</a>
+              <a href="/login" className="rounded-lg border border-white/15 px-5 py-3 text-sm text-white/65 hover:border-[#d8ad58]/50">Sign in</a>
             </div>
             <p className="mt-8 text-xs text-white/35">A Spark Stack International Tech Firm product.</p>
           </div>
