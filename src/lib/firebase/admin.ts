@@ -1,5 +1,5 @@
 import "server-only";
-import { cert, getApps, initializeApp, type ServiceAccount } from "firebase-admin/app";
+import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 
 function getAdminApp() {
@@ -7,9 +7,9 @@ function getAdminApp() {
   if (existing) return existing;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
-  let serviceAccount: ServiceAccount;
+  let serviceAccount: Record<string, unknown>;
   try {
-    serviceAccount = JSON.parse(raw) as ServiceAccount;
+    serviceAccount = JSON.parse(raw) as Record<string, unknown>;
   } catch {
     throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON.");
   }
