@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Plus, Search, Wrench } from "lucide-react";
+import { ArrowLeft, Plus, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { createRepairTicket } from "./actions";
 
@@ -96,7 +96,7 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
           <table className="w-full min-w-[780px] text-left">
             <thead className="bg-white/[.025] text-[10px] uppercase tracking-wider text-white/30"><tr>{["Ticket / Customer","Device","Reported fault","Branch","Received","Status"].map((label)=><th key={label} className="px-5 py-3 font-medium">{label}</th>)}</tr></thead>
             <tbody>{tickets.map((ticket)=><tr key={ticket.id} className="border-t border-white/[.05] text-xs">
-              <td className="px-5 py-4"><p className="font-medium">{ticket.customers?.full_name ?? "Customer"}</p><p className="mt-1 text-[10px] text-white/35">{ticket.ticket_number}</p></td>
+              <td className="px-5 py-4"><Link href={`/workspace/repairs/${ticket.id}`} className="font-medium hover:text-[#e8c77f]">{ticket.customers?.full_name ?? "Customer"}</Link><Link href={`/workspace/repairs/${ticket.id}`} className="mt-1 block text-[10px] text-white/35 hover:text-[#e8c77f]">{ticket.ticket_number} · View ticket</Link></td>
               <td className="px-5 py-4"><p>{[ticket.brand,ticket.model,ticket.device_type].filter(Boolean).join(" ")}</p></td>
               <td className="max-w-[260px] px-5 py-4 text-white/55"><span className="line-clamp-2">{ticket.reported_fault}</span></td>
               <td className="px-5 py-4 text-white/55">{ticket.branches?.name ?? "—"}</td>
