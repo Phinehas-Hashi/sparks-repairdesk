@@ -64,6 +64,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   const assignedName=ticket.assigned_to?names.get(ticket.assigned_to)||ticket.assigned_to.slice(0,8):"Not assigned";
   const isManager=["owner","admin","branch_manager"].includes(membership.role);
   const isReception=["owner","admin","branch_manager","receptionist"].includes(membership.role);
+  const isCashier=membership.role==="cashier";
   const isTechnician=membership.role==="technician" && ticket.assigned_to===user.id;
   const isRepairStaff=isManager||isTechnician;
   const isTerminal=terminal.includes(ticket.status);
@@ -118,7 +119,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
             {ticket.status==="awaiting_parts"&&isRepairStaff&&<ActionForm ticketId={ticket.id} action="parts_received" label="Parts received · start repair"/>}
             {ticket.status==="in_repair"&&isRepairStaff&&<ActionForm ticketId={ticket.id} action="submit_qc" label="Submit for quality check"/>}
             {ticket.status==="quality_check"&&isRepairStaff&&<form action={updateRepairTicket} className="space-y-3"><input type="hidden" name="ticket_id" value={ticket.id}/><label className="block text-[11px] text-white/50">Quality check notes<textarea name="note" required rows={3} className={field} placeholder="Describe the tests performed and result..."/></label><div className="flex flex-wrap gap-2"><button className={button} name="action" value="qc_pass">Pass · mark ready</button><button className={secondary} name="action" value="qc_fail">Fail · return to repair</button></div></form>}
-            {ticket.status==="ready"&&isReception&&<ActionForm ticketId={ticket.id} action="collect" label="Confirm customer collection"/>}
+            {ticket.status==="ready"&&(isReception||isCashier)&&<ActionForm ticketId={ticket.id} action="collect" label="Confirm customer collection"/>}
             {isManager&&<form action={updateRepairTicket} className="space-y-2 border-t border-white/[.07] pt-4"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="action" value="set_warranty"/><label className="text-[11px] text-white/50">Warranty duration (days)<input name="warranty_days" type="number" min="0" max="3650" defaultValue={ticket.warranty_days} className={field}/></label><button className={secondary} type="submit">Save warranty</button></form>}
             {isReception&&["received","diagnosing","awaiting_approval","awaiting_parts","in_repair","quality_check"].includes(ticket.status)&&<div className="flex flex-wrap gap-2 border-t border-white/[.07] pt-4"><ActionForm ticketId={ticket.id} action="cancel" label="Cancel ticket" variant="secondary"/>{isManager&&<ActionForm ticketId={ticket.id} action="unrepairable" label="Unrepairable" variant="secondary"/>}</div>}
           </div>}
