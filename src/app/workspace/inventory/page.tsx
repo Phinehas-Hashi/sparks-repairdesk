@@ -28,8 +28,7 @@ export default async function InventoryPage({searchParams}:{searchParams:Params}
   supabase.from("branch_stock").select("branch_id,product_id,quantity,inventory_products(name,sku,unit,reorder_level),branches(name)").eq("tenant_id",membership.tenant_id).order("updated_at",{ascending:false}),
   supabase.from("inventory_suppliers").select("id,name,phone").eq("tenant_id",membership.tenant_id).eq("is_active",true).order("name"),
   supabase.from("stock_movements").select("id,movement_type,quantity_delta,created_at,reference,notes,inventory_products(name,sku),branches(name)").eq("tenant_id",membership.tenant_id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("repair_tickets").select("id,ticket_number,device_type,customers(full_name)").eq("tenant_id",membership.tenant_id).in("status",["awaiting_parts","in_repair"]).order("created_at",{ascending:false}).limit(100),
-  supabase.from("repair_ticket_parts").select("id,quantity,unit_cost,repair_ticket_id,inventory_products(name,sku),repair_tickets(ticket_number)").eq("tenant_id",membership.tenant_id).order("created_at",{ascending:false}).limit(30)
+  supabase.from("repair_tickets").select("id,ticket_number,device_type,customers(full_name)").eq("tenant_id",membership.tenant_id).in("status",["awaiting_parts","in_repair"]).order("created_at",{ascending:false}).limit(100)
  ]);
  const productList=(productRows??[]) as unknown as Product[],stock=(stockRows??[]) as unknown as Stock[],moves=(movementRows??[]) as unknown as Movement[],branchList=(branches??[]) as Branch[];
  const lowStock=stock.filter(s=>s.quantity<=Number(s.inventory_products?.reorder_level??0));
