@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, BriefcaseBusiness,
+  Activity, Bell, Boxes, BriefcaseBusiness,
   Building2, ChevronDown, CircleDollarSign, ClipboardList, LayoutDashboard,
-  Menu, Search, Settings2, ShieldCheck, Smartphone, Users, Wrench, X,
+  Menu, Settings2, ShieldCheck, Smartphone, Users, Wrench, X,
 } from "lucide-react";
 
 type Branch = { id: string; name: string; is_main?: boolean };
@@ -96,7 +96,6 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#d8ad58]/15 text-xs font-semibold text-[#f0cb7b]">{businessName.slice(0, 2).toUpperCase()}</div>
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{businessName}</p><p className="mt-1 truncate text-[10px] text-white/35">{ownerName} · Owner</p></div><ShieldCheck size={15} className="text-[#d8ad58]"/>
         </div>
-        <form action="/api/auth/logout" method="post" className="mt-3"><button className="w-full rounded-lg border border-white/[.08] px-3 py-2 text-xs text-white/45 hover:text-white">Sign out</button></form>
         <p className="mt-3 text-center text-[9px] tracking-wide text-white/25">POWERED BY SPARK STACK</p>
       </div>
     </aside>
