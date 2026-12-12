@@ -9,7 +9,7 @@ export default async function FinancePage({searchParams}:{searchParams:Search}){
  const params=await searchParams;const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
  const {data:m}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(!m)redirect("/onboarding");
  const role=m.role;const canExpense=["owner","admin","branch_manager","accountant"].includes(role);const canOpen=["owner","admin","branch_manager","cashier"].includes(role);const canClose=["owner","admin","branch_manager","cashier","accountant"].includes(role);
- const start=new Date();start.setDate(1);start.setHours(0,0,0,0);const from=start.toISOString();
+ const localMonth=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit"}).format(new Date());const from=localMonth+"-01T00:00:00+03:00";const start=new Date(from);
  const [{data:branches},{data:sales},{data:returns},{data:expenses},{data:sessions},{data:payables}]=await Promise.all([
   supabase.from("branches").select("id,name").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),
   supabase.from("sales").select("id,total_amount,status,created_at,sale_items(quantity,unit_cost)").eq("tenant_id",m.tenant_id).gte("created_at",from).order("created_at",{ascending:false}),
