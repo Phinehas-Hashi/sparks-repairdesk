@@ -77,6 +77,7 @@ using (
   )
 );
 
+drop policy if exists "Tenant owners and platform operators can view subscription item" on public.tenant_subscription_items;
 drop policy if exists "Tenant owners and platform operators can view subscription items" on public.tenant_subscription_items;
 create policy "Tenant owners and founder can view subscription items"
 on public.tenant_subscription_items for select to authenticated
