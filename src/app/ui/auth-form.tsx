@@ -12,7 +12,7 @@ import {
 } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 
-export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+export default function AuthForm({ mode, destination, privateMode }: { mode: "login" | "register"; destination?: string; privateMode?: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -60,7 +60,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           throw new Error("Verify your email address using the link we sent before signing in.");
         }
         await establishSession(credential.user);
-        router.replace("/onboarding");
+        router.replace(destination ?? "/onboarding");
         router.refresh();
       }
     } catch (cause) {
@@ -83,7 +83,8 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         {error && <p role="alert" className="mt-4 rounded-lg border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">{error}</p>}
         {message && <p role="status" className="mt-4 rounded-lg border border-[#d8ad58]/20 bg-[#d8ad58]/10 p-3 text-xs text-[#f0cb7b]">{message}</p>}
         <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#d8ad58] px-4 py-3 text-sm font-semibold text-[#171717] disabled:opacity-50">{busy ? "Please wait..." : registering ? "Create account" : "Sign in"}</button>
-        <p className="mt-6 text-center text-xs text-white/40">{registering ? "Already registered?" : "New to RepairDesk?"} <Link className="text-[#f0cb7b] hover:underline" href={registering ? "/login" : "/register"}>{registering ? "Sign in" : "Create an account"}</Link></p>
+        {!privateMode && <p className="mt-6 text-center text-xs text-white/40">{registering ? "Already registered?" : "New to RepairDesk?"} <Link className="text-[#f0cb7b] hover:underline" href={registering ? "/login" : "/register"}>{registering ? "Sign in" : "Create an account"}</Link></p>}
+        {privateMode && <p className="mt-6 text-center text-[10px] text-white/30">Authorised platform operators only. Shop accounts cannot access this console.</p>}
       </form>
     </main>
   );
