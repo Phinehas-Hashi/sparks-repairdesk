@@ -32,6 +32,7 @@ const nav = [
   { label: "Repairs", icon: Wrench, count: "12" },
   { label: "Inventory", icon: Boxes },
   { label: "Sales", icon: CircleDollarSign },
+  { label: "Purchasing", icon: ClipboardList },
   { label: "Customers", icon: Users },
   { label: "Staff", icon: BriefcaseBusiness },
   { label: "Finance", icon: Activity },
@@ -96,7 +97,7 @@ export default function WorkspacePage() {
           <p className="px-2 text-[10px] font-semibold uppercase tracking-[.18em] text-white/30">Workspace</p>
           <div className="mt-3 space-y-1">
             {nav.map(({ label, icon: Icon, count }) => (
-              <button key={label} onClick={() => { setSection(label); setMobileNav(false); }} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${section === label ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}>
+              <button key={label} onClick={() => { if (label === "Inventory") { window.location.assign("/workspace/inventory"); return; } if (label === "Sales") { window.location.assign("/workspace/sales"); return; } if (label === "Purchasing") { window.location.assign("/workspace/purchases"); return; } if (label === "Finance") { window.location.assign("/workspace/finance"); return; } setSection(label); setMobileNav(false); }} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${section === label ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}>
                 <Icon size={17}/><span className="flex-1">{label}</span>{count && <span className="rounded-md bg-white/[.07] px-2 py-0.5 text-[10px]">{count}</span>}
               </button>
             ))}
@@ -145,7 +146,7 @@ export default function WorkspacePage() {
                 { label: "Active repairs", value: String(tickets.filter(t => t.status !== "Collected").length + 7), change: "3 ready for pickup", icon: Wrench, up: true },
                 { label: "Awaiting collection", value: "3", change: "Customer follow-up", icon: Smartphone, up: false },
                 { label: "Low stock items", value: "2", change: "Reorder recommended", icon: Boxes, up: false },
-              ].map(({label,value,change,icon:Icon,up}) => <div key={label} className="rounded-xl border border-white/[.08] bg-[#191b1f] p-4 sm:p-5"><div className="flex items-center justify-between"><span className="text-xs text-white/45">{label}</span><span className="rounded-lg bg-[#d8ad58]/10 p-2 text-[#d8ad58]"><Icon size={17}/></span></div><p className="mt-4 text-2xl font-semibold tracking-tight">{value}</p><p className="mt-2 flex items-center gap-1 text-[11px] text-white/40">{up ? <ArrowUpRight size={13} className="text-emerald-400"/> : <ArrowDownRight size={13} className="text-amber-400"}/>{change}</p></div>)}
+              ].map(({label,value,change,icon:Icon,up}) => <div key={label} className="rounded-xl border border-white/[.08] bg-[#191b1f] p-4 sm:p-5"><div className="flex items-center justify-between"><span className="text-xs text-white/45">{label}</span><span className="rounded-lg bg-[#d8ad58]/10 p-2 text-[#d8ad58]"><Icon size={17}/></span></div><p className="mt-4 text-2xl font-semibold tracking-tight">{value}</p><p className="mt-2 flex items-center gap-1 text-[11px] text-white/40">{up ? <ArrowUpRight size={13} className="text-emerald-400"/> : <ArrowDownRight size={13} className="text-amber-400"/>}{change}</p></div>)}
             </div>
             <div className="mt-6 grid gap-5 xl:grid-cols-[1.5fr_.8fr]">
               <section className="rounded-xl border border-white/[.08] bg-[#191b1f]">

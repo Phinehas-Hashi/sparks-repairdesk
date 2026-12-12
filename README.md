@@ -42,9 +42,9 @@ Spark RepairDesk is a multi-tenant SaaS platform. Each business gets an isolated
 
 ## Development status
 
-The repository is at the foundation stage. No production database, payment provider, customer data or live deployment is connected yet.
+The dedicated Supabase project is provisioned and the first tenant/access migration is applied. The current database foundation includes profiles, tenant records, staff membership, branches, branch membership, a seven-day trial default and RLS policies. Operational modules and end-to-end tests are still in progress; no production deployment has been made.
 
-See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SECURITY.md](docs/SECURITY.md) for the initial product and engineering specifications.
+See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/DATABASE_SETUP.md](docs/DATABASE_SETUP.md).
 
 ## Local development
 
@@ -61,3 +61,13 @@ Do not place real secrets in Git. Configure environment variables locally and in
 ## Ownership and data
 
 Spark Stack International Tech Firm owns the reusable Spark RepairDesk platform and its code. Each subscribing business controls its own business records, subject to the service agreement and applicable Kenyan law.
+
+
+## Purchasing and supplier management
+
+Purchase orders, partial goods receiving, discrepancy capture and supplier payable ledger are documented in [docs/PURCHASING.md](docs/PURCHASING.md). Goods receipt updates stock and records supplier liability atomically; supplier payments are separate ledger debits.
+
+
+## Finance and cash reconciliation
+
+The finance module records operating expenses, calculates month-to-date POS trading metrics and supports branch cash drawer opening/closing with expected-cash reconciliation. See [docs/FINANCE.md](docs/FINANCE.md) for metric definitions, limitations and controls.

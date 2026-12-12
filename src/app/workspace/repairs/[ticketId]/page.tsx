@@ -1,0 +1,139 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { updateRepairTicket } from "../actions";
+
+type Params = Promise<{ ticketId: string }>;
+type Query = Promise<{ updated?: string; error?: string }>;
+type Ticket = {
+  id: string; tenant_id: string; branch_id: string; ticket_number: string;
+  device_type: string; brand: string | null; model: string | null; serial_or_imei: string | null;
+  reported_fault: string; device_condition: string | null; accessories: string | null;
+  diagnosis: string | null; estimate_amount: number | null; approved_at: string | null; approval_method: string | null; approval_note: string | null; approved_by: string | null;
+  assigned_to: string | null; status: string; warranty_days: number;
+  quality_check_passed: boolean; quality_check_notes: string | null; collected_at: string | null;
+  created_at: string; customers: { full_name: string; phone: string; email: string | null } | null;
+  branches: { name: string } | null;
+};
+type Event = { id: string; from_status: string | null; to_status: string; note: string | null; created_at: string };
+type Technician = { id: string; name: string };
+
+const labels: Record<string,string> = {
+  received:"Received",diagnosing:"Diagnosing",awaiting_approval:"Awaiting customer approval",
+  awaiting_parts:"Awaiting parts",in_repair:"In repair",quality_check:"Quality check",
+  ready:"Ready for collection",collected:"Collected",declined:"Declined",
+  cancelled:"Cancelled",unrepairable:"Unrepairable"
+};
+const terminal = ["collected","declined","cancelled","unrepairable"];
+const field = "mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25";
+const button = "rounded-lg bg-[#d8ad58] px-4 py-3 text-xs font-semibold text-[#171717] hover:bg-[#f0cb7b]";
+const secondary = "rounded-lg border border-white/10 px-4 py-3 text-xs font-semibold text-white/75 hover:bg-white/5";
+function date(value: string) { return new Intl.DateTimeFormat("en-KE",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)); }
+function ActionForm({ticketId, action, label, variant="primary"}:{ticketId:string;action:string;label:string;variant?:"primary"|"secondary"}) {
+  return <form action={updateRepairTicket}><input type="hidden" name="ticket_id" value={ticketId}/><input type="hidden" name="action" value={action}/><button className={variant==="primary"?button:secondary} type="submit">{label}</button></form>;
+}
+
+export default async function RepairDetailPage({params,searchParams}:{params:Params;searchParams:Query}) {
+  const {ticketId}=await params; const query=await searchParams;
+  const supabase=await createClient();
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user) redirect("/login");
+  const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role")
+    .eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();
+  if(!membership) redirect("/onboarding");
+
+  const {data:ticketData,error}=await supabase.from("repair_tickets")
+    .select("id,tenant_id,branch_id,ticket_number,device_type,brand,model,serial_or_imei,reported_fault,device_condition,accessories,diagnosis,estimate_amount,approved_at,approval_method,approval_note,approved_by,assigned_to,status,warranty_days,quality_check_passed,quality_check_notes,collected_at,created_at,customers(full_name,phone,email),branches(name)")
+    .eq("id",ticketId).eq("tenant_id",membership.tenant_id).maybeSingle();
+  if(error||!ticketData) redirect("/workspace/repairs");
+  const ticket=ticketData as unknown as Ticket;
+
+  const [{data:events},{data:branchStaff}] = await Promise.all([
+    supabase.from("repair_ticket_events").select("id,from_status,to_status,note,created_at")
+      .eq("ticket_id",ticketId).eq("tenant_id",membership.tenant_id).order("created_at",{ascending:false}),
+    supabase.from("branch_memberships").select("user_id").eq("tenant_id",membership.tenant_id).eq("branch_id",ticket.branch_id)
+  ]);
+  const staffIds=(branchStaff??[]).map(row=>row.user_id);
+  const [{data:technicians},{data:profiles}] = await Promise.all([
+    staffIds.length ? supabase.from("tenant_members").select("user_id").eq("tenant_id",membership.tenant_id).eq("role","technician").eq("status","active").in("user_id",staffIds) : Promise.resolve({data:[]}),
+    staffIds.length ? supabase.from("profiles").select("id,display_name").in("id",staffIds) : Promise.resolve({data:[]})
+  ]);
+  const names=new Map((profiles??[]).map(profile=>[profile.id,profile.display_name||profile.id.slice(0,8)]));
+  const techs:Technician[]=(technicians??[]).map(person=>({id:person.user_id,name:names.get(person.user_id)||person.user_id.slice(0,8)}));
+  const assignedName=ticket.assigned_to?names.get(ticket.assigned_to)||ticket.assigned_to.slice(0,8):"Not assigned";
+  const isManager=["owner","admin","branch_manager"].includes(membership.role);
+  const isReception=["owner","admin","branch_manager","receptionist"].includes(membership.role);
+  const isCashier=membership.role==="cashier";
+  const isTechnician=membership.role==="technician" && ticket.assigned_to===user.id;
+  const isRepairStaff=isManager||isTechnician;
+  const isTerminal=terminal.includes(ticket.status);
+
+  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
+    <header className="sticky top-0 z-20 border-b border-white/[.08] bg-[#101113]/95 px-4 py-4 backdrop-blur sm:px-7">
+      <div className="mx-auto flex max-w-6xl items-center gap-3">
+        <Link href="/workspace/repairs" className="rounded-lg border border-white/10 p-2 text-white/60 hover:text-white"><ArrowLeft size={17}/></Link>
+        <div><p className="text-sm font-semibold">Repair ticket</p><p className="mt-1 text-[10px] text-white/35">{ticket.ticket_number} · {ticket.branches?.name??"Branch"}</p></div>
+        <span className="ml-auto rounded-full bg-[#d8ad58]/10 px-3 py-2 text-[11px] text-[#e8c77f]">{labels[ticket.status]??ticket.status}</span>
+      </div>
+    </header>
+    <div className="mx-auto grid max-w-6xl gap-5 p-4 sm:p-7 lg:grid-cols-[1.4fr_.8fr]">
+      {query.updated==="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">Ticket updated successfully.</p>}
+      {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":"The requested action is not valid for the current ticket stage."}</p>}
+      <section className="space-y-5">
+        <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <div className="flex items-start gap-3"><div className="rounded-lg bg-[#d8ad58]/10 p-3 text-[#d8ad58]"><Smartphone size={20}/></div><div><h1 className="text-lg font-semibold">{[ticket.brand,ticket.model,ticket.device_type].filter(Boolean).join(" ")}</h1><p className="mt-1 text-xs text-white/40">Received {date(ticket.created_at)}</p></div></div>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div><p className="text-[10px] uppercase tracking-wider text-white/35">Customer</p><p className="mt-1 text-sm">{ticket.customers?.full_name??"—"}</p><p className="mt-1 text-xs text-white/45">{ticket.customers?.phone??"—"}</p></div>
+            <div><p className="text-[10px] uppercase tracking-wider text-white/35">Assigned technician</p><p className="mt-1 text-sm">{assignedName}</p></div>
+            <div><p className="text-[10px] uppercase tracking-wider text-white/35">IMEI / serial</p><p className="mt-1 break-all text-xs text-white/65">{ticket.serial_or_imei??"Not recorded"}</p></div>
+            <div><p className="text-[10px] uppercase tracking-wider text-white/35">Accessories</p><p className="mt-1 text-xs text-white/65">{ticket.accessories??"Not recorded"}</p></div>
+          </div>
+          <div className="mt-5 border-t border-white/[.07] pt-4"><p className="text-[10px] uppercase tracking-wider text-white/35">Reported fault</p><p className="mt-2 whitespace-pre-wrap text-sm text-white/75">{ticket.reported_fault}</p>{ticket.device_condition&&<><p className="mt-4 text-[10px] uppercase tracking-wider text-white/35">Condition at intake</p><p className="mt-2 whitespace-pre-wrap text-xs text-white/60">{ticket.device_condition}</p></>}</div>
+        </div>
+
+        <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <h2 className="text-sm font-semibold">Repair progress</h2>
+          <div className="mt-4 space-y-3">
+            {["received","diagnosing","awaiting_approval","awaiting_parts","in_repair","quality_check","ready","collected"].map((status,index)=>{
+              const active=status===ticket.status;
+              return <div key={status} className="flex items-center gap-3 text-xs"><span className={`flex h-6 w-6 items-center justify-center rounded-full ${active?"bg-[#d8ad58] text-black":"bg-white/[.06] text-white/35"}`}>{active?<CheckCircle2 size={14}/>:index+1}</span><span className={active?"font-semibold text-[#e8c77f]":"text-white/45"}>{labels[status]}</span></div>;
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <div className="flex items-center gap-2"><Clock3 size={16} className="text-[#d8ad58]"/><h2 className="text-sm font-semibold">Activity history</h2></div>
+          <div className="mt-4 space-y-4">{(events??[]).length===0?<p className="text-xs text-white/40">No activity recorded yet.</p>:(events as Event[]).map(event=><div key={event.id} className="border-l border-white/10 pl-4"><p className="text-xs font-medium">{labels[event.to_status]??event.to_status}</p><p className="mt-1 text-[10px] text-white/40">{date(event.created_at)}</p>{event.note&&<p className="mt-1 text-xs text-white/55">{event.note}</p>}</div>)}</div>
+        </div>
+      </section>
+
+      <aside className="space-y-5">
+        <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <div className="flex items-center gap-2"><Wrench size={16} className="text-[#d8ad58]"/><h2 className="text-sm font-semibold">Workflow actions</h2></div>
+          {isTerminal?<p className="mt-4 text-xs text-white/45">This ticket is closed. Its history remains available for reference.</p>:<div className="mt-4 space-y-4">
+            {isManager&&<form action={updateRepairTicket} className="space-y-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="action" value="assign"/><label className="text-[11px] text-white/50">Assign technician<select name="assigned_to" defaultValue={ticket.assigned_to??""} className={field}><option value="">Unassigned</option>{techs.map(tech=><option key={tech.id} value={tech.id}>{tech.name}</option>)}</select></label><button className={secondary} type="submit">Save assignment</button></form>}
+            {ticket.status==="received"&&<>{isRepairStaff&&<ActionForm ticketId={ticket.id} action="begin_diagnosis" label="Begin diagnosis"/>}{isReception&&<ActionForm ticketId={ticket.id} action="cancel" label="Cancel ticket" variant="secondary"/>}</>}
+            {ticket.status==="diagnosing"&&<>{isTechnician&&<form action={updateRepairTicket} className="space-y-3"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="action" value="save_diagnosis"/><label className="block text-[11px] text-white/50">Technician diagnosis<textarea name="diagnosis" required defaultValue={ticket.diagnosis??""} rows={4} className={field}/></label><button className={secondary} type="submit">Save diagnosis</button></form>}{isReception&&<form action={updateRepairTicket} className="space-y-3"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="action" value="submit_estimate"/><label className="block text-[11px] text-white/50">Diagnosis / findings<textarea name="diagnosis" required defaultValue={ticket.diagnosis??""} rows={4} className={field}/></label><label className="block text-[11px] text-white/50">Estimate (KSh)<input name="estimate_amount" type="number" min="0" step="0.01" required defaultValue={ticket.estimate_amount??""} className={field}/></label><button className={button} type="submit">Submit estimate for approval</button></form>}</>}
+            {ticket.status==="awaiting_approval"&&isReception&&<><p className="text-xs text-white/45">Estimate: KSh {Number(ticket.estimate_amount??0).toLocaleString("en-KE")}</p><form action={updateRepairTicket} className="space-y-3"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="action" value="approve_start"/><label className="block text-[11px] text-white/50">Approval method<select name="approval_method" required className={field}><option value="">Select how approval was received</option><option value="in_person">In person</option><option value="phone">Phone call</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option><option value="written">Written consent</option></select></label><label className="block text-[11px] text-white/50">Approval note (optional)<input name="approval_note" maxLength={500} placeholder="Reference or short note" className={field}/></label><label className="flex items-center gap-2 text-xs text-white/65"><input type="checkbox" name="requires_parts" value="yes" className="accent-[#d8ad58]"/> Parts must be sourced first</label><button className={button} type="submit">Record customer approval</button></form><ActionForm ticketId={ticket.id} action="decline" label="Record customer decline" variant="secondary"/></>}
+            {ticket.status==="awaiting_parts"&&isRepairStaff&&<ActionForm ticketId={ticket.id} action="parts_received" label="Parts received · start repair"/>}
+            {ticket.status==="in_repair"&&isRepairStaff&&<ActionForm ticketId={ticket.id} action="submit_qc" label="Submit for quality check"/>}
+            {ticket.status==="quality_check"&&isRepairStaff&&<form action={updateRepairTicket} className="space-y-3"><input type="hidden" name="ticket_id" value={ticket.id}/><label className="block text-[11px] text-white/50">Quality check notes<textarea name="note" required rows={3} className={field} placeholder="Describe the tests performed and result..."/></label><div className="flex flex-wrap gap-2"><button className={button} name="action" value="qc_pass">Pass · mark ready</button><button className={secondary} name="action" value="qc_fail">Fail · return to repair</button></div></form>}
+            {ticket.status==="ready"&&(isReception||isCashier)&&<ActionForm ticketId={ticket.id} action="collect" label="Confirm customer collection"/>}
+            {isManager&&<form action={updateRepairTicket} className="space-y-2 border-t border-white/[.07] pt-4"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="action" value="set_warranty"/><label className="text-[11px] text-white/50">Warranty duration (days)<input name="warranty_days" type="number" min="0" max="3650" defaultValue={ticket.warranty_days} className={field}/></label><button className={secondary} type="submit">Save warranty</button></form>}
+            {isReception&&["received","diagnosing","awaiting_approval","awaiting_parts","in_repair","quality_check"].includes(ticket.status)&&<div className="flex flex-wrap gap-2 border-t border-white/[.07] pt-4"><ActionForm ticketId={ticket.id} action="cancel" label="Cancel ticket" variant="secondary"/>{isManager&&<ActionForm ticketId={ticket.id} action="unrepairable" label="Unrepairable" variant="secondary"/>}</div>}
+          </div>}
+        </section>
+        <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <h2 className="text-sm font-semibold">Estimate & warranty</h2>
+          <div className="mt-4 flex justify-between text-xs"><span className="text-white/40">Estimate</span><span>KSh {ticket.estimate_amount===null?"—":Number(ticket.estimate_amount).toLocaleString("en-KE")}</span></div>
+          <div className="mt-3 flex justify-between text-xs"><span className="text-white/40">Customer approval</span><span>{ticket.approved_at?`Recorded · ${ticket.approval_method??"method not set"}`:"Pending / not required"}</span></div>{ticket.approval_note&&<p className="mt-2 text-xs text-white/45">Approval note: {ticket.approval_note}</p>}{ticket.approved_at&&<p className="mt-1 text-[10px] text-white/35">Recorded {date(ticket.approved_at)}</p>}
+          <div className="mt-3 flex justify-between text-xs"><span className="text-white/40">Warranty</span><span>{ticket.warranty_days} days</span></div>
+          {ticket.collected_at&&<div className="mt-3 flex justify-between text-xs"><span className="text-white/40">Collected</span><span>{date(ticket.collected_at)}</span></div>}
+          {ticket.diagnosis&&<div className="mt-4 border-t border-white/[.07] pt-4"><p className="text-[10px] uppercase tracking-wider text-white/35">Diagnosis</p><p className="mt-2 whitespace-pre-wrap text-xs text-white/65">{ticket.diagnosis}</p></div>}
+          {ticket.quality_check_notes&&<div className="mt-4 border-t border-white/[.07] pt-4"><p className="text-[10px] uppercase tracking-wider text-white/35">Quality check</p><p className="mt-2 text-xs text-white/65">{ticket.quality_check_passed?"Passed":"Failed"} · {ticket.quality_check_notes}</p></div>}
+        </section>
+      </aside>
+    </div>
+  </main>;
+}
