@@ -39,3 +39,11 @@ The onboarding function is intentionally callable by authenticated users so a si
 - `20261212095841_inventory_catalog_stock_ledger_and_repair_parts.sql` adds the tenant product catalogue, supplier directory, branch stock balances, append-only stock movements, repair part allocations and transactional RPCs.
 - `20261212100006_inventory_policy_and_foreign_key_index_hardening.sql` is represented in the migration history by the timestamped follow-up migration file in the repository; it consolidates supplier policies and adds foreign-key indexes.
 - Stock balance and ledger writes are revoked from browser roles. Authenticated stock operations use narrowly scoped RPC functions that validate membership, role, branch access, ticket state and available quantities. These functions are intentionally SECURITY DEFINER so they can update protected ledger tables; each validates `auth.uid()`, uses a fixed empty search path and is not executable by `anon`/`PUBLIC`. Supabase's security advisor will report these authenticated SECURITY DEFINER endpoints as warnings, alongside the pre-existing tenant onboarding function. Review the function body and grants whenever these functions change.
+
+
+## POS migrations
+
+- `20261212101814_retail_pos_sales_split_payments_and_returns.sql` adds sales, line items, split payment records, returns, return lines and atomic checkout/return RPCs.
+- `20261212102050_harden_pos_json_inputs_and_price_locking.sql` hardens null/invalid JSON handling and locks product price rows during checkout calculation.
+- `20261212102137_pos_payment_collection_and_fk_indexes.sql` adds collection of outstanding sale balances and indexes for POS foreign keys.
+- POS tables use forced RLS, branch-scoped read policies and no direct authenticated write grants. Checkout, payment collection and returns are transactional authenticated RPCs.
