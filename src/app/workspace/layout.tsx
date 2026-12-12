@@ -10,6 +10,9 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
     p_display_name: user.name ?? null,
   });
   if (error || !appUserId) redirect("/login?error=identity");
+  const { data: operatorRole } = await supabase.rpc("current_platform_operator_role");
+  if (operatorRole === "owner") redirect("/founder");
+  if (operatorRole === "support" || operatorRole === "billing") redirect("/admin");
   const { data: memberships } = await supabase
     .from("tenant_members").select("tenant_id").eq("user_id", appUserId).eq("status", "active").limit(1);
   if (!memberships?.length) redirect("/onboarding");
