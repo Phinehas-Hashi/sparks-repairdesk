@@ -13,21 +13,21 @@ export default async function FinancePage({searchParams}:{searchParams:Search}){
  const [{data:branches},{data:sales},{data:returns},{data:expenses},{data:sessions},{data:payables}]=await Promise.all([
   supabase.from("branches").select("id,name").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),
   supabase.from("sales").select("id,branch_id,total_amount,status,created_at,sale_items(quantity,unit_cost)").eq("tenant_id",m.tenant_id).gte("created_at",from).order("created_at",{ascending:false}),
-  supabase.from("sale_returns").select("id,branch_id,refund_amount,created_at,sale_return_items(quantity,sale_items(unit_cost))").eq("tenant_id",m.tenant_id).gte("created_at",from),
-  supabase.from("expenses").select("id,branch_id,category,description,amount,payment_method,expense_date,branches(name)").eq("tenant_id",m.tenant_id).gte("expense_date",from).order("expense_date",{ascending:false}).limit(100),
+  supabase.from("sale_returns").select("id,branch_id,refund_amount,restock,created_at,sale_return_items(quantity,sale_items(unit_cost))").eq("tenant_id",m.tenant_id).gte("created_at",from),
+  supabase.from("expenses").select("id,branch_id,category,description,amount,payment_method,expense_date,branches(name)").eq("tenant_id",m.tenant_id).gte("expense_date",from).order("expense_date",{ascending:false}).limit(1000),
   supabase.from("cash_sessions").select("id,branch_id,opened_at,opening_float,closed_at,expected_cash,counted_cash,variance,cash_sales,cash_refunds,cash_expenses,branches(name)").eq("tenant_id",m.tenant_id).order("opened_at",{ascending:false}).limit(30),
   supabase.from("supplier_balances").select("outstanding_balance").eq("tenant_id",m.tenant_id)
  ]);
  const gross=(sales??[]).reduce((n,s)=>n+Number(s.total_amount),0);const refundTotal=(returns??[]).reduce((n,r)=>n+Number(r.refund_amount),0);
  const soldCost=(sales??[]).reduce((n,s)=>n+((s.sale_items??[]) as {quantity:number;unit_cost:number}[]).reduce((a,i)=>a+Number(i.quantity)*Number(i.unit_cost),0),0);
- const returnedCost=(returns??[]).reduce((n,r)=>n+((r.sale_return_items??[]) as unknown as {quantity:number;sale_items:{unit_cost:number}[]}[]).reduce((a,i)=>a+Number(i.quantity)*Number(i.sale_items?.[0]?.unit_cost??0),0),0);
+ const returnedCost=(returns??[]).filter(r=>r.restock).reduce((n,r)=>n+((r.sale_return_items??[]) as unknown as {quantity:number;sale_items:{unit_cost:number}[]}[]).reduce((a,i)=>a+Number(i.quantity)*Number(i.sale_items?.[0]?.unit_cost??0),0),0);
  const cogs=Math.max(0,soldCost-returnedCost);const netSales=gross-refundTotal;const grossProfit=netSales-cogs;
  const opExpenses=(expenses??[]).reduce((n,e)=>n+Number(e.amount),0);const operatingResult=grossProfit-opExpenses;
  const outstanding=(payables??[]).reduce((n,p)=>n+Number(p.outstanding_balance),0);
  const branchPerformance=(branches??[]).map(b=>{
   const bs=(sales??[]).filter(s=>s.branch_id===b.id);const br=(returns??[]).filter(r=>r.branch_id===b.id);const be=(expenses??[]).filter(e=>e.branch_id===b.id);
   const revenue=bs.reduce((n,s)=>n+Number(s.total_amount),0)-br.reduce((n,r)=>n+Number(r.refund_amount),0);
-  const cost=bs.reduce((n,s)=>n+((s.sale_items??[]) as {quantity:number;unit_cost:number}[]).reduce((a,i)=>a+Number(i.quantity)*Number(i.unit_cost),0),0)-br.reduce((n,r)=>n+((r.sale_return_items??[]) as unknown as {quantity:number;sale_items:{unit_cost:number}[]}[]).reduce((a,i)=>a+Number(i.quantity)*Number(i.sale_items?.[0]?.unit_cost??0),0),0);
+  const cost=bs.reduce((n,s)=>n+((s.sale_items??[]) as {quantity:number;unit_cost:number}[]).reduce((a,i)=>a+Number(i.quantity)*Number(i.unit_cost),0),0)-br.filter(r=>r.restock).reduce((n,r)=>n+((r.sale_return_items??[]) as unknown as {quantity:number;sale_items:{unit_cost:number}[]}[]).reduce((a,i)=>a+Number(i.quantity)*Number(i.sale_items?.[0]?.unit_cost??0),0),0);
   const expensesTotal=be.reduce((n,e)=>n+Number(e.amount),0);const grossMargin=revenue-Math.max(0,cost);
   return {id:b.id,name:b.name,revenue,cost:Math.max(0,cost),expenses:expensesTotal,result:grossMargin-expensesTotal};
  });
