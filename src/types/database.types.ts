@@ -51,6 +51,46 @@ export type Database = {
           },
         ]
       }
+      branch_stock: {
+        Row: {
+          branch_id: string
+          product_id: string
+          quantity: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          product_id: string
+          quantity?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          product_id?: string
+          quantity?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_stock_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "branch_stock_tenant_id_product_id_fkey"
+            columns: ["tenant_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       branches: {
         Row: {
           address: string | null
@@ -144,6 +184,111 @@ export type Database = {
           },
         ]
       }
+      inventory_products: {
+        Row: {
+          barcode: string | null
+          category: string | null
+          cost_price: number
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          reorder_level: number
+          selling_price: number
+          sku: string
+          tenant_id: string
+          unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          barcode?: string | null
+          category?: string | null
+          cost_price?: number
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          reorder_level?: number
+          selling_price?: number
+          sku: string
+          tenant_id: string
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          barcode?: string | null
+          category?: string | null
+          cost_price?: number
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          reorder_level?: number
+          selling_price?: number
+          sku?: string
+          tenant_id?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_products_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_suppliers: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          phone: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          phone?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_suppliers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -215,6 +360,75 @@ export type Database = {
           {
             foreignKeyName: "repair_ticket_events_tenant_id_ticket_id_fkey"
             columns: ["tenant_id", "ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      repair_ticket_parts: {
+        Row: {
+          added_by: string
+          branch_id: string
+          created_at: string
+          id: string
+          movement_id: string
+          product_id: string
+          quantity: number
+          repair_ticket_id: string
+          tenant_id: string
+          unit_cost: number
+        }
+        ComputedFields: never
+        Insert: {
+          added_by: string
+          branch_id: string
+          created_at?: string
+          id?: string
+          movement_id: string
+          product_id: string
+          quantity: number
+          repair_ticket_id: string
+          tenant_id: string
+          unit_cost: number
+        }
+        Update: {
+          added_by?: string
+          branch_id?: string
+          created_at?: string
+          id?: string
+          movement_id?: string
+          product_id?: string
+          quantity?: number
+          repair_ticket_id?: string
+          tenant_id?: string
+          unit_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repair_ticket_parts_movement_id_fkey"
+            columns: ["movement_id"]
+            isOneToOne: true
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repair_ticket_parts_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "repair_ticket_parts_tenant_id_product_id_fkey"
+            columns: ["tenant_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "repair_ticket_parts_tenant_id_repair_ticket_id_fkey"
+            columns: ["tenant_id", "repair_ticket_id"]
             isOneToOne: false
             referencedRelation: "repair_tickets"
             referencedColumns: ["tenant_id", "id"]
@@ -341,6 +555,378 @@ export type Database = {
           },
         ]
       }
+      sale_items: {
+        Row: {
+          created_at: string
+          id: string
+          line_total: number
+          name_snapshot: string
+          product_id: string
+          quantity: number
+          sale_id: string
+          sku_snapshot: string
+          tenant_id: string
+          unit_cost: number
+          unit_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          line_total: number
+          name_snapshot: string
+          product_id: string
+          quantity: number
+          sale_id: string
+          sku_snapshot: string
+          tenant_id: string
+          unit_cost: number
+          unit_price: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          line_total?: number
+          name_snapshot?: string
+          product_id?: string
+          quantity?: number
+          sale_id?: string
+          sku_snapshot?: string
+          tenant_id?: string
+          unit_cost?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_items_tenant_id_product_id_fkey"
+            columns: ["tenant_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "sale_items_tenant_id_sale_id_fkey"
+            columns: ["tenant_id", "sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      sale_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          received_by: string
+          reference: string | null
+          sale_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          method: string
+          received_by: string
+          reference?: string | null
+          sale_id: string
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          received_by?: string
+          reference?: string | null
+          sale_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_payments_tenant_id_sale_id_fkey"
+            columns: ["tenant_id", "sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      sale_return_items: {
+        Row: {
+          created_at: string
+          id: string
+          line_total: number
+          quantity: number
+          return_id: string
+          sale_item_id: string
+          tenant_id: string
+          unit_refund_price: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          line_total: number
+          quantity: number
+          return_id: string
+          sale_item_id: string
+          tenant_id: string
+          unit_refund_price: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          line_total?: number
+          quantity?: number
+          return_id?: string
+          sale_item_id?: string
+          tenant_id?: string
+          unit_refund_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_return_items_sale_item_id_fkey"
+            columns: ["sale_item_id"]
+            isOneToOne: false
+            referencedRelation: "sale_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_return_items_tenant_id_return_id_fkey"
+            columns: ["tenant_id", "return_id"]
+            isOneToOne: false
+            referencedRelation: "sale_returns"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      sale_returns: {
+        Row: {
+          branch_id: string
+          created_at: string
+          id: string
+          processed_by: string
+          reason: string
+          refund_amount: number
+          refund_method: string | null
+          refund_reference: string | null
+          restock: boolean
+          return_number: string
+          sale_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          created_at?: string
+          id?: string
+          processed_by: string
+          reason: string
+          refund_amount?: number
+          refund_method?: string | null
+          refund_reference?: string | null
+          restock?: boolean
+          return_number: string
+          sale_id: string
+          tenant_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          id?: string
+          processed_by?: string
+          reason?: string
+          refund_amount?: number
+          refund_method?: string | null
+          refund_reference?: string | null
+          restock?: boolean
+          return_number?: string
+          sale_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_returns_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "sale_returns_tenant_id_sale_id_fkey"
+            columns: ["tenant_id", "sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      sales: {
+        Row: {
+          amount_paid: number
+          branch_id: string
+          created_at: string
+          customer_id: string | null
+          discount_amount: number
+          id: string
+          payment_status: string
+          receipt_number: string
+          sold_by: string
+          status: string
+          subtotal: number
+          tenant_id: string
+          total_amount: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_paid?: number
+          branch_id: string
+          created_at?: string
+          customer_id?: string | null
+          discount_amount?: number
+          id?: string
+          payment_status: string
+          receipt_number: string
+          sold_by: string
+          status?: string
+          subtotal: number
+          tenant_id: string
+          total_amount: number
+        }
+        Update: {
+          amount_paid?: number
+          branch_id?: string
+          created_at?: string
+          customer_id?: string | null
+          discount_amount?: number
+          id?: string
+          payment_status?: string
+          receipt_number?: string
+          sold_by?: string
+          status?: string
+          subtotal?: number
+          tenant_id?: string
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "sales_tenant_id_customer_id_fkey"
+            columns: ["tenant_id", "customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "sales_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          branch_id: string
+          created_at: string
+          id: string
+          movement_type: string
+          notes: string | null
+          performed_by: string
+          product_id: string
+          quantity_delta: number
+          reference: string | null
+          repair_ticket_id: string | null
+          sale_id: string | null
+          sale_return_id: string | null
+          tenant_id: string
+          transfer_id: string | null
+          unit_cost: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          created_at?: string
+          id?: string
+          movement_type: string
+          notes?: string | null
+          performed_by: string
+          product_id: string
+          quantity_delta: number
+          reference?: string | null
+          repair_ticket_id?: string | null
+          sale_id?: string | null
+          sale_return_id?: string | null
+          tenant_id: string
+          transfer_id?: string | null
+          unit_cost?: number | null
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          id?: string
+          movement_type?: string
+          notes?: string | null
+          performed_by?: string
+          product_id?: string
+          quantity_delta?: number
+          reference?: string | null
+          repair_ticket_id?: string | null
+          sale_id?: string | null
+          sale_return_id?: string | null
+          tenant_id?: string
+          transfer_id?: string | null
+          unit_cost?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_sale_id_fkey"
+            columns: ["tenant_id", "sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_movements_sale_return_id_fkey"
+            columns: ["sale_return_id"]
+            isOneToOne: false
+            referencedRelation: "sale_returns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_movements_tenant_id_product_id_fkey"
+            columns: ["tenant_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "stock_movements_tenant_id_repair_ticket_id_fkey"
+            columns: ["tenant_id", "repair_ticket_id"]
+            isOneToOne: false
+            referencedRelation: "repair_tickets"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       tenant_members: {
         Row: {
           created_at: string
@@ -425,6 +1011,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      allocate_repair_part: {
+        Args: {
+          p_branch_id: string
+          p_product_id: string
+          p_quantity: number
+          p_tenant_id: string
+          p_ticket_id: string
+        }
+        Returns: string
+      }
       create_repair_ticket: {
         Args: {
           p_accessories?: string
@@ -441,8 +1037,56 @@ export type Database = {
         }
         Returns: string
       }
+      create_repairdesk_sale: {
+        Args: {
+          p_branch_id: string
+          p_customer_id: string
+          p_discount?: number
+          p_items: Json
+          p_payments: Json
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       create_repairdesk_tenant: {
         Args: { p_main_branch_name?: string; p_name: string; p_slug: string }
+        Returns: string
+      }
+      record_repairdesk_sale_return: {
+        Args: {
+          p_items: Json
+          p_reason: string
+          p_refund_amount?: number
+          p_refund_method?: string
+          p_refund_reference?: string
+          p_restock?: boolean
+          p_sale_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      record_stock_movement: {
+        Args: {
+          p_branch_id: string
+          p_movement_type: string
+          p_notes?: string
+          p_product_id: string
+          p_quantity: number
+          p_reference?: string
+          p_tenant_id: string
+          p_unit_cost?: number
+        }
+        Returns: string
+      }
+      transfer_branch_stock: {
+        Args: {
+          p_from_branch_id: string
+          p_notes?: string
+          p_product_id: string
+          p_quantity: number
+          p_tenant_id: string
+          p_to_branch_id: string
+        }
         Returns: string
       }
     }
