@@ -19,6 +19,8 @@ select ok(
   'first Firebase identity is provisioned'
 );
 
+reset role;
+
 select is(
   (select count(*)::int from private.firebase_identity_map where firebase_uid = 'firebase-test-user-001'),
   1,
@@ -32,6 +34,8 @@ select is(
   1,
   'provisioning creates the corresponding profile'
 );
+
+set local role authenticated;
 
 select is(
   private.current_app_user_id(),
