@@ -10,7 +10,7 @@ type Customer = {
 
 export default async function CustomersPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const query = (params.q ?? "").trim().slice(0, 80);
+  const query = (params.q ?? "").replace(/[^a-zA-Z0-9@.+ _-]/g, " ").trim().slice(0, 80);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
