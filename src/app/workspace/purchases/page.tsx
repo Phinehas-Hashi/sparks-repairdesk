@@ -14,9 +14,9 @@ export default async function PurchasesPage({searchParams}:{searchParams:Params}
   supabase.from("inventory_products").select("id,sku,name,cost_price,unit").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),
   supabase.from("inventory_suppliers").select("id,name,phone,payment_terms").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),
   supabase.from("purchase_orders").select("id,order_number,status,subtotal,created_at,supplier_id,branch_id,inventory_suppliers(name),branches(name),purchase_order_items(id,product_id,quantity_ordered,quantity_received,unit_cost,inventory_products(name,sku,unit))").eq("tenant_id",m.tenant_id).order("created_at",{ascending:false}).limit(50),
-  supabase.from("supplier_ledger_entries").select("supplier_id,debit,credit,created_at,entry_type,reference,inventory_suppliers(name)").eq("tenant_id",m.tenant_id).order("created_at",{ascending:false}).limit(300)
+  supabase.from("supplier_balances").select("supplier_id,outstanding_balance").eq("tenant_id",m.tenant_id)
  ]);
- const balances=new Map<string,number>();for(const e of ledger??[])balances.set(e.supplier_id,(balances.get(e.supplier_id)??0)+Number(e.credit)-Number(e.debit));
+ const balances=new Map<string,number>();for(const e of ledger??[])balances.set(e.supplier_id,Number(e.outstanding_balance));
  const fmt=(n:number)=>"KSh "+n.toLocaleString("en-KE",{maximumFractionDigits:2});
  const messages:Record<string,string>={order:"Purchase order could not be created. Check the supplier, branch and line items.",receive:"Goods could not be received. Check remaining quantities and permissions.",payment:"Supplier payment could not be recorded. Check the outstanding balance and payment details."};
  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
