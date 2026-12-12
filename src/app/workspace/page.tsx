@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, BriefcaseBusiness,
@@ -71,7 +71,7 @@ export default function WorkspacePage() {
     return matchesQuery && matchesFilter && matchesBranch;
   }), [tickets, query, filter, branch]);
 
-  function addTicket(e: React.FormEvent<HTMLFormElement>) {
+  function addTicket(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!newCustomer.trim() || !newDevice.trim() || !newIssue.trim()) return;
     const ticket: Ticket = {
