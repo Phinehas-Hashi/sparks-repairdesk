@@ -88,9 +88,14 @@ begin
     raise exception 'A valid Firebase identity is required' using errcode = '42501';
   end if;
 
-  -- Reuse an existing internal UUID when the verified Firebase email matches
-  -- an existing Supabase identity; otherwise create a new independent UUID.
-  if v_email_verified and v_email is not null then
+  -- Keep provisioning idempotent: an established Firebase UID always retains
+  -- its original internal UUID, even if the email claim later changes.
+  select m.app_user_id into v_app_user_id
+  from private.firebase_identity_map m
+  where m.firebase_uid = v_uid;
+
+  -- Link a legacy account only when Firebase asserts a verified matching email.
+  if v_app_user_id is null and v_email_verified and v_email is not null then
     select u.id into v_app_user_id
     from auth.users u
     where lower(u.email) = lower(v_email)
