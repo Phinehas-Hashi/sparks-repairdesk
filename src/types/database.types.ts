@@ -142,6 +142,79 @@ export type Database = {
           },
         ]
       }
+      cash_sessions: {
+        Row: {
+          branch_id: string
+          cash_expenses: number | null
+          cash_refunds: number | null
+          cash_sales: number | null
+          closed_at: string | null
+          closed_by: string | null
+          closing_notes: string | null
+          counted_cash: number | null
+          created_at: string
+          expected_cash: number | null
+          id: string
+          opened_at: string
+          opened_by: string
+          opening_float: number
+          tenant_id: string
+          variance: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          cash_expenses?: number | null
+          cash_refunds?: number | null
+          cash_sales?: number | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closing_notes?: string | null
+          counted_cash?: number | null
+          created_at?: string
+          expected_cash?: number | null
+          id?: string
+          opened_at?: string
+          opened_by: string
+          opening_float?: number
+          tenant_id: string
+          variance?: number | null
+        }
+        Update: {
+          branch_id?: string
+          cash_expenses?: number | null
+          cash_refunds?: number | null
+          cash_sales?: number | null
+          closed_at?: string | null
+          closed_by?: string | null
+          closing_notes?: string | null
+          counted_cash?: number | null
+          created_at?: string
+          expected_cash?: number | null
+          id?: string
+          opened_at?: string
+          opened_by?: string
+          opening_float?: number
+          tenant_id?: string
+          variance?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_sessions_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           created_at: string
@@ -177,6 +250,67 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "customers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount: number
+          branch_id: string
+          category: string
+          created_at: string
+          description: string
+          expense_date: string
+          id: string
+          notes: string | null
+          payment_method: string
+          recorded_by: string
+          reference: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          branch_id: string
+          category: string
+          created_at?: string
+          description: string
+          expense_date?: string
+          id?: string
+          notes?: string | null
+          payment_method: string
+          recorded_by: string
+          reference?: string | null
+          tenant_id: string
+        }
+        Update: {
+          amount?: number
+          branch_id?: string
+          category?: string
+          created_at?: string
+          description?: string
+          expense_date?: string
+          id?: string
+          notes?: string | null
+          payment_method?: string
+          recorded_by?: string
+          reference?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -1365,6 +1499,23 @@ export type Database = {
         }
         Returns: string
       }
+      close_repairdesk_cash_session: {
+        Args: {
+          p_counted_cash: number
+          p_notes?: string
+          p_session_id: string
+          p_tenant_id: string
+        }
+        Returns: {
+          cash_expenses: number
+          cash_refunds: number
+          cash_sales: number
+          counted_cash: number
+          expected_cash: number
+          session_id: string
+          variance: number
+        }[]
+      }
       create_repair_ticket: {
         Args: {
           p_accessories?: string
@@ -1407,12 +1558,34 @@ export type Database = {
         Args: { p_main_branch_name?: string; p_name: string; p_slug: string }
         Returns: string
       }
+      open_repairdesk_cash_session: {
+        Args: {
+          p_branch_id: string
+          p_opening_float?: number
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       receive_repairdesk_purchase: {
         Args: {
           p_items: Json
           p_notes?: string
           p_purchase_order_id: string
           p_supplier_invoice_reference?: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      record_repairdesk_expense: {
+        Args: {
+          p_amount: number
+          p_branch_id: string
+          p_category: string
+          p_description: string
+          p_expense_date?: string
+          p_method: string
+          p_notes?: string
+          p_reference?: string
           p_tenant_id: string
         }
         Returns: string
