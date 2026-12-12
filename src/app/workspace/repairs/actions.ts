@@ -85,6 +85,10 @@ export async function updateRepairTicket(formData: FormData) {
     case "begin_diagnosis":
       patch.status = "diagnosing";
       break;
+    case "save_diagnosis":
+      if (!diagnosis) redirect(`/workspace/repairs/${ticketId}?error=diagnosis`);
+      patch.diagnosis = diagnosis;
+      break;
     case "submit_estimate": {
       const estimate = Number(estimateRaw);
       if (!Number.isFinite(estimate) || estimate < 0) redirect(`/workspace/repairs/${ticketId}?error=estimate`);
