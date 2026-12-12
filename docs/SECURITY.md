@@ -2,7 +2,10 @@
 
 ## Identity and authorization
 
-- Use Supabase Auth; validate sessions on the server.
+- Use Firebase Authentication exclusively for user sign-in and identity; validate Firebase ID tokens or session cookies on the server.
+- Supabase is the database, storage and RLS layer. Do not use Supabase Auth sign-in methods in the application.
+- Supabase third-party Firebase integration must be configured for project `spark-repairdesk`; Firebase JWTs must carry the `role: authenticated` custom claim.
+- Resolve Firebase `sub` to the existing internal UUID identity through a private, trusted mapping. Never trust a browser-supplied internal user ID.
 - Resolve tenant membership from trusted database records, never from a client-provided tenant_id.
 - Enforce role and branch scope on every server action, route handler and data query.
 - RLS is mandatory for tenant-owned tables.
