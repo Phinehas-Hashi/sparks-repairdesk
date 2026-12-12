@@ -13,6 +13,7 @@ export default async function AdminLayout({children}:{children:React.ReactNode})
  if(error||!role) redirect("/workspace");
  if(role==="owner") redirect("/founder");
  if(!["support","billing"].includes(role)) redirect("/workspace");
- const {count}=await db.from("platform_notifications").select("id",{count:"exact",head:true}).is("read_at",null).is("archived_at",null);
+ const category=role==="support"?"support":"billing";
+ const {count}=await db.from("platform_notifications").select("id",{count:"exact",head:true}).eq("category",category).is("read_at",null).is("archived_at",null);
  return <AdminShell userName={user.name??"Platform administrator"} role={role} unreadCount={count??0}>{children}</AdminShell>;
 }
