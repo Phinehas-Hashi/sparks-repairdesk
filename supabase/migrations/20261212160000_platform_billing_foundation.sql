@@ -265,6 +265,13 @@ create policy "Platform operators can view usage events"
 on public.tenant_usage_events for select to authenticated
 using ((select private.is_platform_operator()));
 
+revoke all on public.platform_plans, public.platform_plan_versions,
+  public.platform_addons, public.platform_addon_prices,
+  public.tenant_subscriptions, public.tenant_subscription_items,
+  public.platform_invoices, public.platform_invoice_items,
+  public.platform_payment_attempts, public.platform_payments,
+  public.tenant_usage_events from public, anon, authenticated;
+
 grant select on public.platform_plans, public.platform_plan_versions,
   public.platform_addons, public.platform_addon_prices,
   public.tenant_subscriptions, public.tenant_subscription_items,
