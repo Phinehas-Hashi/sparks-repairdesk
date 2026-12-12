@@ -1,5 +1,9 @@
 name: RepairDesk CI
 
+concurrency:
+  group: repairdesk-ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main, "feat/**"]
@@ -34,7 +38,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
       - name: Start disposable local Supabase stack
