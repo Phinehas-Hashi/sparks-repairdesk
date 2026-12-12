@@ -29,7 +29,7 @@ type Props = {
 export default function FounderShell({ children, userName, unreadCount }: Props) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const initials = userName.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "FO";
+  const initials = userName.trim().split(" ").filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "FO";
 
   function SidebarContent({ mobile = false }: { mobile?: boolean }) {
     return (
