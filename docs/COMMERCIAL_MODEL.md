@@ -60,12 +60,12 @@ Keep lifetime as a limited, version-defined commercial offer, not the default pl
 Assume a mix of plans plus paid add-ons. Figures exclude taxes, payment fees, hosting, support labour, customer acquisition and other costs.
 | Active businesses | Illustrative subscription MRR | Illustrative add-on MRR | Total MRR |
 |---:|---:|---:|---:|
-| 10 | KSh 29,000 | KSh 4,000 | KSh 33,000 |
-| 25 | KSh 73,000 | KSh 12,000 | KSh 85,000 |
+| 10 | KSh 29,200 | KSh 6,200 | KSh 35,400 |
+| 25 | KSh 73,000 | KSh 15,500 | KSh 88,500 |
 | 50 | KSh 146,000 | KSh 31,000 | KSh 177,000 |
 | 100 | KSh 292,000 | KSh 62,000 | KSh 354,000 |
 
-Illustration uses an assumed average subscription of KSh 2,920 per business and add-on revenue averaging KSh 620 per business. Actual revenue depends on plan mix, add-on adoption, discounts, churn and collection rate. Revenue is not profit.
+Illustration uses an assumed average subscription of KSh 2,920 per business and add-on revenue averaging KSh 620 per business; values are rounded to the nearest KSh 100 where needed. Actual revenue depends on plan mix, add-on adoption, discounts, churn and collection rate. Revenue is not profit.
 
 ## Sales motion
 1. Lead with a free workflow assessment and 7-day guided trial.
