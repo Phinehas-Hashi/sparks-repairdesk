@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/auth/actions";
 const nav=[{href:"/founder",label:"Overview",icon:LayoutDashboard},{href:"/founder/businesses",label:"Businesses",icon:Building2},{href:"/founder/subscriptions",label:"Subscriptions",icon:CreditCard},{href:"/founder/team",label:"Platform team",icon:Users},{href:"/founder/notifications",label:"Notifications",icon:Bell},{href:"/founder/activity",label:"Audit & activity",icon:Activity},{href:"/founder/support",label:"Support centre",icon:LifeBuoy},{href:"/founder/settings",label:"Platform settings",icon:Settings}];
 export default async function FounderLayout({children}:{children:React.ReactNode}){
- const user=await getVerifiedFirebaseUser(); if(!user) redirect("/founder/login");
+ const user=await getVerifiedFirebaseUser(); if(!user) redirect("/founder-access");
  const supabase=await createClient(); const {data:id,error}=await supabase.rpc("provision_firebase_identity",{p_display_name:user.name??null}); if(error||!id) redirect("/founder/login?error=identity");
  const {data:role,error:roleError}=await supabase.rpc("current_platform_operator_role"); if(roleError||role!=="owner") redirect("/workspace");
  const {count}=await supabase.from("platform_notifications").select("id",{count:"exact",head:true}).is("read_at",null).is("archived_at",null);
