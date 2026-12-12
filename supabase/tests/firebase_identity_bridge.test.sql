@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(10);
+select plan(13);
 
 -- First user: verified Firebase identity for the configured RepairDesk project.
 select set_config(
@@ -109,6 +109,33 @@ select is(
   private.current_app_user_id(),
   null::uuid,
   'wrong-project Firebase subject resolves to no internal user'
+);
+
+reset role;
+
+select is(
+  (select count(*)::int from pg_constraint
+   where contype = 'f' and confrelid = 'auth.users'::regclass
+     and connamespace = 'public'::regnamespace),
+  0,
+  'application foreign keys no longer depend on Supabase Auth UUIDs'
+);
+
+select is(
+  (select count(*)::int from pg_policies
+   where schemaname = 'public'
+     and (coalesce(qual, '') like '%auth.uid()%'
+       or coalesce(with_check, '') like '%auth.uid()%')),
+  0,
+  'application RLS policies no longer depend on auth.uid()'
+);
+
+select is(
+  (select count(*)::int from pg_proc p
+   join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('public', 'private') and p.prosrc like '%auth.uid()%'),
+  0,
+  'application functions no longer depend on auth.uid()'
 );
 
 select * from finish();
