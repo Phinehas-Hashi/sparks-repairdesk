@@ -118,7 +118,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
         {dataWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-400/20 bg-amber-400/[.06] p-3 text-xs text-amber-100">Some dashboard data could not be loaded. Refresh or open the relevant module to check its records.</div>}
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Metric label="Sales today" value={money(salesTotal)} note="Recorded POS transactions" icon={CircleDollarSign} tone="gold"/>
+          <Metric label="Recent sales" value={money(salesTotal)} note="Latest 8 transactions today" icon={CircleDollarSign} tone="gold"/>
           <Metric label="Active repairs" value={String(activeRepairCount)} note="Open workshop tickets" icon={Wrench} tone="blue"/>
           <Metric label="Ready for collection" value={String(readyCount)} note="Customers to follow up" icon={Smartphone} tone="green"/>
           <Metric label="Low-stock lines" value={String(lowStock.length)} note="At or below reorder level" icon={Boxes} tone="amber"/>
