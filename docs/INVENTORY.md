@@ -24,3 +24,5 @@ All three functions require an authenticated tenant member with the appropriate 
 
 ## Access
 Product and supplier catalogues are tenant-scoped. Stock, movements and repair part allocations are branch-scoped. Owners/admins/branch managers/storekeepers manage stock. Technicians can allocate parts only to tickets assigned to them.
+
+- `20261212100306_inventory_column_level_update_grants.sql` prevents product and supplier tenant identity fields from being changed through authenticated update APIs by granting updates only to business-editable columns.
