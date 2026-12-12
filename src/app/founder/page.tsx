@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ArrowUpRight, Bell, Building2, CreditCard, ShieldCheck, Users, Wallet, AlertTriangle } from "lucide-react";
+import { Activity, ArrowUpRight, Building2, CreditCard, ShieldCheck, Users, Wallet, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 const ksh = (value: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
