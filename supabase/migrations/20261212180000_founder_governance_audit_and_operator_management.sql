@@ -15,6 +15,53 @@ using (
   )
 );
 
+-- Notification mutation RPCs must enforce the same category boundary as row reads.
+create or replace function public.platform_mark_notification_read(p_notification_id uuid)
+returns boolean language plpgsql security definer set search_path = ''
+as $
+begin
+  if not private.is_platform_operator() then
+    raise exception 'Platform operator access required' using errcode = '42501';
+  end if;
+  update public.platform_notifications
+  set read_at=coalesce(read_at,now())
+  where id=p_notification_id
+    and recipient_user_id=private.current_app_user_id()
+    and (
+      private.is_platform_operator(array['owner'])
+      or (category='support' and private.is_platform_operator(array['support']))
+      or (category='billing' and private.is_platform_operator(array['billing']))
+    );
+  return found;
+end;
+$;
+revoke all on function public.platform_mark_notification_read(uuid) from public,anon;
+grant execute on function public.platform_mark_notification_read(uuid) to authenticated;
+
+create or replace function public.platform_mark_all_notifications_read()
+returns integer language plpgsql security definer set search_path = ''
+as $
+declare v_count integer;
+begin
+  if not private.is_platform_operator() then
+    raise exception 'Platform operator access required' using errcode = '42501';
+  end if;
+  update public.platform_notifications
+  set read_at=now()
+  where recipient_user_id=private.current_app_user_id()
+    and read_at is null and archived_at is null
+    and (
+      private.is_platform_operator(array['owner'])
+      or (category='support' and private.is_platform_operator(array['support']))
+      or (category='billing' and private.is_platform_operator(array['billing']))
+    );
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$;
+revoke all on function public.platform_mark_all_notifications_read() from public,anon;
+grant execute on function public.platform_mark_all_notifications_read() to authenticated;
+
 -- Platform billing and tenant billing records are owner-only. Support and billing
 -- operators remain alert-only until dedicated, audited workflows are introduced.
 drop policy if exists "Tenant owners and platform operators can view subscriptions" on public.tenant_subscriptions;
