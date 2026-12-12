@@ -184,6 +184,127 @@ export type Database = {
           },
         ]
       }
+      goods_receipt_items: {
+        Row: {
+          created_at: string
+          discrepancy_note: string | null
+          goods_receipt_id: string
+          id: string
+          product_id: string
+          purchase_order_item_id: string
+          quantity_received: number
+          stock_movement_id: string
+          tenant_id: string
+          unit_cost: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          discrepancy_note?: string | null
+          goods_receipt_id: string
+          id?: string
+          product_id: string
+          purchase_order_item_id: string
+          quantity_received: number
+          stock_movement_id: string
+          tenant_id: string
+          unit_cost: number
+        }
+        Update: {
+          created_at?: string
+          discrepancy_note?: string | null
+          goods_receipt_id?: string
+          id?: string
+          product_id?: string
+          purchase_order_item_id?: string
+          quantity_received?: number
+          stock_movement_id?: string
+          tenant_id?: string
+          unit_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goods_receipt_items_stock_movement_id_fkey"
+            columns: ["stock_movement_id"]
+            isOneToOne: true
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goods_receipt_items_tenant_id_goods_receipt_id_fkey"
+            columns: ["tenant_id", "goods_receipt_id"]
+            isOneToOne: false
+            referencedRelation: "goods_receipts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "goods_receipt_items_tenant_id_product_id_fkey"
+            columns: ["tenant_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "goods_receipt_items_tenant_id_purchase_order_item_id_fkey"
+            columns: ["tenant_id", "purchase_order_item_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_order_items"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      goods_receipts: {
+        Row: {
+          branch_id: string
+          id: string
+          notes: string | null
+          purchase_order_id: string
+          receipt_number: string
+          received_at: string
+          received_by: string
+          supplier_invoice_reference: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          id?: string
+          notes?: string | null
+          purchase_order_id: string
+          receipt_number: string
+          received_at?: string
+          received_by: string
+          supplier_invoice_reference?: string | null
+          tenant_id: string
+        }
+        Update: {
+          branch_id?: string
+          id?: string
+          notes?: string | null
+          purchase_order_id?: string
+          receipt_number?: string
+          received_at?: string
+          received_by?: string
+          supplier_invoice_reference?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goods_receipts_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "goods_receipts_tenant_id_purchase_order_id_fkey"
+            columns: ["tenant_id", "purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       inventory_products: {
         Row: {
           barcode: string | null
@@ -255,8 +376,10 @@ export type Database = {
           is_active: boolean
           name: string
           notes: string | null
+          payment_terms: string | null
           phone: string | null
           tenant_id: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -266,8 +389,10 @@ export type Database = {
           is_active?: boolean
           name: string
           notes?: string | null
+          payment_terms?: string | null
           phone?: string | null
           tenant_id: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
@@ -276,8 +401,10 @@ export type Database = {
           is_active?: boolean
           name?: string
           notes?: string | null
+          payment_terms?: string | null
           phone?: string | null
           tenant_id?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -313,6 +440,126 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      purchase_order_items: {
+        Row: {
+          created_at: string
+          id: string
+          line_total: number | null
+          product_id: string
+          purchase_order_id: string
+          quantity_ordered: number
+          quantity_received: number
+          tenant_id: string
+          unit_cost: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          line_total?: never
+          product_id: string
+          purchase_order_id: string
+          quantity_ordered: number
+          quantity_received?: number
+          tenant_id: string
+          unit_cost: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          line_total?: never
+          product_id?: string
+          purchase_order_id?: string
+          quantity_ordered?: number
+          quantity_received?: number
+          tenant_id?: string
+          unit_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_order_items_tenant_id_product_id_fkey"
+            columns: ["tenant_id", "product_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_products"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "purchase_order_items_tenant_id_purchase_order_id_fkey"
+            columns: ["tenant_id", "purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      purchase_orders: {
+        Row: {
+          branch_id: string
+          created_at: string
+          created_by: string
+          id: string
+          notes: string | null
+          order_number: string
+          status: string
+          subtotal: number
+          supplier_id: string
+          supplier_reference: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          notes?: string | null
+          order_number: string
+          status?: string
+          subtotal?: number
+          supplier_id: string
+          supplier_reference?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          notes?: string | null
+          order_number?: string
+          status?: string
+          subtotal?: number
+          supplier_id?: string
+          supplier_reference?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_orders_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_orders_tenant_id_supplier_id_fkey"
+            columns: ["tenant_id", "supplier_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_suppliers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
       }
       repair_ticket_events: {
         Row: {
@@ -927,6 +1174,87 @@ export type Database = {
           },
         ]
       }
+      supplier_ledger_entries: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          created_by: string
+          credit: number
+          debit: number
+          entry_type: string
+          goods_receipt_id: string | null
+          id: string
+          notes: string | null
+          payment_method: string | null
+          purchase_order_id: string | null
+          reference: string | null
+          supplier_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          created_by: string
+          credit?: number
+          debit?: number
+          entry_type: string
+          goods_receipt_id?: string | null
+          id?: string
+          notes?: string | null
+          payment_method?: string | null
+          purchase_order_id?: string | null
+          reference?: string | null
+          supplier_id: string
+          tenant_id: string
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string
+          credit?: number
+          debit?: number
+          entry_type?: string
+          goods_receipt_id?: string | null
+          id?: string
+          notes?: string | null
+          payment_method?: string | null
+          purchase_order_id?: string | null
+          reference?: string | null
+          supplier_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_ledger_entries_tenant_id_branch_id_fkey"
+            columns: ["tenant_id", "branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "supplier_ledger_entries_tenant_id_goods_receipt_id_fkey"
+            columns: ["tenant_id", "goods_receipt_id"]
+            isOneToOne: false
+            referencedRelation: "goods_receipts"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "supplier_ledger_entries_tenant_id_purchase_order_id_fkey"
+            columns: ["tenant_id", "purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "supplier_ledger_entries_tenant_id_supplier_id_fkey"
+            columns: ["tenant_id", "supplier_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_suppliers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       tenant_members: {
         Row: {
           created_at: string
@@ -1037,6 +1365,17 @@ export type Database = {
         }
         Returns: string
       }
+      create_repairdesk_purchase_order: {
+        Args: {
+          p_branch_id: string
+          p_items: Json
+          p_notes?: string
+          p_supplier_id: string
+          p_supplier_reference?: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       create_repairdesk_sale: {
         Args: {
           p_branch_id: string
@@ -1050,6 +1389,16 @@ export type Database = {
       }
       create_repairdesk_tenant: {
         Args: { p_main_branch_name?: string; p_name: string; p_slug: string }
+        Returns: string
+      }
+      receive_repairdesk_purchase: {
+        Args: {
+          p_items: Json
+          p_notes?: string
+          p_purchase_order_id: string
+          p_supplier_invoice_reference?: string
+          p_tenant_id: string
+        }
         Returns: string
       }
       record_repairdesk_sale_payment: {
@@ -1071,6 +1420,18 @@ export type Database = {
           p_refund_reference?: string
           p_restock?: boolean
           p_sale_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
+      record_repairdesk_supplier_payment: {
+        Args: {
+          p_amount: number
+          p_branch_id: string
+          p_method: string
+          p_notes?: string
+          p_reference?: string
+          p_supplier_id: string
           p_tenant_id: string
         }
         Returns: string
