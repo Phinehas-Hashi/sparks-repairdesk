@@ -135,9 +135,9 @@ returns uuid
 language sql
 security invoker
 set search_path = ''
-as $
+as $$
   select private.provision_firebase_identity(p_display_name)
-$;
+$$;
 
 revoke all on function public.provision_firebase_identity(text) from public, anon;
 grant execute on function public.provision_firebase_identity(text) to authenticated;
