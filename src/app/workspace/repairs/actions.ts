@@ -42,12 +42,12 @@ export async function createRepairTicket(formData: FormData) {
     p_customer_name: customerName,
     p_customer_phone: customerPhone,
     p_device_type: deviceType,
-    p_brand: brand || null,
-    p_model: model || null,
-    p_serial_or_imei: serial || null,
+    p_brand: brand,
+    p_model: model,
+    p_serial_or_imei: serial,
     p_reported_fault: fault,
-    p_device_condition: condition || null,
-    p_accessories: accessories || null,
+    p_device_condition: condition,
+    p_accessories: accessories,
   });
 
   if (error) {
