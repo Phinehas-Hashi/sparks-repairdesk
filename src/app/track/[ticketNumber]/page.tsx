@@ -9,7 +9,8 @@ const demoTickets:Record<string,{phoneSuffix:string;device:string;status:string;
   "SR-2612-040":{phoneSuffix:"1222",device:"iPhone 11",status:"Awaiting approval",updated:"12 Dec 2026, 10:05",message:"A repair estimate is ready. Please contact the shop to approve the work."},
   "SR-2612-039":{phoneSuffix:"2333",device:"Tecno Spark 10",status:"Ready for collection",updated:"12 Dec 2026, 11:00",message:"Your device has passed its quality check and is ready for collection."}
 };
-export default function TrackPage({params}:{params:Promise<{ticketNumber:string}>}) {\n  const {ticketNumber:routeTicketNumber}=use(params);
+export default function TrackPage({params}:{params:Promise<{ticketNumber:string}>}) {
+  const {ticketNumber:routeTicketNumber}=use(params);
   const [ticketNumber,setTicketNumber]=useState(routeTicketNumber);
   const [phoneSuffix,setPhoneSuffix]=useState("");
   const [verified,setVerified]=useState(false);
