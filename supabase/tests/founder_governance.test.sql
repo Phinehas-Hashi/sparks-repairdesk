@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"founder-governance-owner","role":"authenticated","email":"owner@governance.test","email_verified":true}',true);
 set local role authenticated;
@@ -28,5 +28,6 @@ reset role;
 
 select is((select count(*)::integer from private.platform_operators po join private.firebase_identity_map m on m.app_user_id=po.app_user_id where m.firebase_uid='founder-governance-admin'),0,'revoked administrator no longer has platform privileges');
 select is((select count(*)::integer from pg_policies where schemaname='public' and tablename in ('tenant_subscriptions','tenant_subscription_items','platform_invoices','platform_invoice_items','platform_payment_attempts','platform_payments','tenant_usage_events') and coalesce(qual,'') ilike '%owner%'),7,'platform billing and usage records are restricted to founder or tenant owners');
+select is((select count(*)::integer from pg_policies where schemaname='public' and tablename='platform_notifications' and coalesce(qual,'') ilike '%owner%' and coalesce(qual,'') ilike '%support%' and coalesce(qual,'') ilike '%billing%'),1,'notification rows are scoped to owner, support or billing categories at the database layer');
 select * from finish();
 rollback;
