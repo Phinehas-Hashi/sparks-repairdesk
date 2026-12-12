@@ -10,3 +10,11 @@ export async function signOut() {
   cookieStore.set(FIREBASE_ID_TOKEN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
   redirect("/login");
 }
+
+
+export async function signOutFounder() {
+  const cookieStore = await cookies();
+  cookieStore.set(FIREBASE_SESSION_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+  cookieStore.set(FIREBASE_ID_TOKEN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+  redirect("/founder-access");
+}
