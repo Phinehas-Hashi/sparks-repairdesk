@@ -23,6 +23,7 @@ alter table public.platform_notifications force row level security;
 revoke all on public.platform_notifications from public, anon, authenticated;
 grant select on public.platform_notifications to authenticated;
 drop policy if exists "Platform operators read own notifications" on public.platform_notifications;
+drop policy if exists "Platform operators update own notifications" on public.platform_notifications;
 create policy "Platform operators read own notifications"
 on public.platform_notifications for select to authenticated
 using (recipient_user_id = (select private.current_app_user_id())
