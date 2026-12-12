@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {redirect} from "next/navigation";
-import {ArrowLeft,Wallet,ReceiptText,Calculator,TrendingUp,TrendingDown} from "lucide-react";
+import {ArrowLeft,Wallet,ReceiptText,Calculator} from "lucide-react";
 import {createClient} from "@/lib/supabase/server";
 import {recordExpense,openCashSession,closeCashSession} from "./actions";
 type Search=Promise<{error?:string;saved?:string}>;
