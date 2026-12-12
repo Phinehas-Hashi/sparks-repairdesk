@@ -1,26 +1,24 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
+import { FIREBASE_SESSION_COOKIE } from "@/lib/firebase/session";
 
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
+  const pathname = request.nextUrl.pathname;
+  const protectedRoute = pathname.startsWith("/workspace") || pathname.startsWith("/onboarding");
+  if (!protectedRoute) return NextResponse.next();
 
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
+  const session = request.cookies.get(FIREBASE_SESSION_COOKIE)?.value;
+  if (!session) return NextResponse.redirect(new URL("/login", request.url));
 
-  // Refresh the auth token when needed; getUser validates the session with Supabase.
-  await supabase.auth.getUser();
-  return response;
+  try {
+    await getFirebaseAdminAuth().verifySessionCookie(session, true);
+    return NextResponse.next();
+  } catch {
+    const response = NextResponse.redirect(new URL("/login", request.url));
+    response.cookies.set(FIREBASE_SESSION_COOKIE, "", { path: "/", maxAge: 0 });
+    response.cookies.set("rd_firebase_id_token", "", { path: "/", maxAge: 0 });
+    return response;
+  }
 }
 
 export const config = {

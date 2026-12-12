@@ -3,7 +3,14 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [email, setEmail] = useState("");
@@ -15,32 +22,52 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const registering = mode === "register";
 
+  async function establishSession(user: Awaited<ReturnType<typeof signInWithEmailAndPassword>>["user"]) {
+    let token = await user.getIdToken(true);
+    let response = await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ idToken: token, displayName: user.displayName }),
+    });
+    if (response.status === 409) {
+      token = await user.getIdToken(true);
+      response = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idToken: token, displayName: user.displayName }),
+      });
+    }
+    const payload = await response.json() as { error?: string };
+    if (!response.ok) throw new Error(payload.error ?? "Could not establish a secure session.");
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setMessage("");
-    const supabase = createClient();
-    if (registering) {
-      const { data, error: authError } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: { full_name: name.trim() },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-        },
-      });
-      if (authError) { setError(authError.message); setBusy(false); return; }
-      if (data.session) {
+    const auth = getFirebaseAuth();
+    try {
+      if (registering) {
+        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        await updateProfile(credential.user, { displayName: name.trim() });
+        await sendEmailVerification(credential.user);
+        await signOut(auth);
+        setMessage("Account created. Check your email and verify your address before signing in.");
+      } else {
+        const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+        await credential.user.reload();
+        if (!credential.user.emailVerified) {
+          await signOut(auth);
+          throw new Error("Verify your email address using the link we sent before signing in.");
+        }
+        await establishSession(credential.user);
         router.replace("/onboarding");
         router.refresh();
-      } else {
-        setMessage("Check your email to confirm your account. Once confirmed, you can create your business workspace.");
       }
-    } else {
-      const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (authError) setError(authError.message);
-      else { router.replace("/workspace"); router.refresh(); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Authentication failed. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return (

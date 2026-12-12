@@ -1,5 +1,9 @@
 name: RepairDesk CI
 
+concurrency:
+  group: repairdesk-ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main, "feat/**"]
@@ -27,3 +31,19 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-publishable-key
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+      - name: Start disposable local Supabase stack
+        run: supabase start
+      - name: Apply all migrations to a clean local database
+        run: supabase db reset --local
+      - name: Run Firebase identity regression tests
+        run: supabase test db --local
