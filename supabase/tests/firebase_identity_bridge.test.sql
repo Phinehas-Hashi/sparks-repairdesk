@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(21);
 
 -- First user: verified Firebase identity for the configured RepairDesk project.
 select set_config(
@@ -48,6 +48,50 @@ from created
 cross join private.firebase_identity_map mapping
 where mapping.firebase_uid = 'firebase-test-user-001';
 
+-- Billing fixtures are created only in this disposable test transaction.
+with active_plan as (
+  insert into public.platform_plans(code, name, is_active)
+  values ('test-business', 'Test Business', true)
+  returning id
+),
+active_version as (
+  insert into public.platform_plan_versions(plan_id, version, currency, monthly_price, annual_price, entitlements, is_published)
+  select id, 1, 'KES', 1500, 15000, '{}'::jsonb, true from active_plan
+  returning id
+),
+subscription as (
+  insert into public.tenant_subscriptions(
+    tenant_id, plan_version_id, status, billing_interval, currency,
+    current_period_start, current_period_end
+  )
+  select t.id, v.id, 'trialing', 'month', 'KES', now(), now() + interval '30 days'
+  from public.tenants t cross join active_version v
+  where t.slug = 'repairdesk-test-shop'
+  returning id, tenant_id
+),
+invoice as (
+  insert into public.platform_invoices(
+    tenant_id, subscription_id, invoice_number, subtotal, total_amount, status
+  )
+  select tenant_id, id, 'TEST-INV-0001', 1500, 1500, 'issued'
+  from subscription
+  returning id
+)
+insert into public.platform_payment_attempts(
+  invoice_id, provider, idempotency_key, amount, currency, status
+)
+select id, 'manual-test', 'repairdesk-test-payment-001', 1500, 'KES', 'created'
+from invoice;
+
+insert into public.platform_plans(code, name, is_active)
+values ('test-hidden', 'Hidden Test Plan', false);
+
+insert into public.platform_plan_versions(
+  plan_id, version, currency, monthly_price, annual_price, is_published
+)
+select id, 1, 'KES', 9000, 90000, false
+from public.platform_plans where code = 'test-hidden';
+
 -- Provision a second, unrelated Firebase user.
 select set_config(
   'request.jwt.claims',
@@ -67,7 +111,37 @@ select is(
   'second user cannot read the first user tenant'
 );
 
+select is(
+  (select count(*)::int from public.platform_plans),
+  1,
+  'all authenticated users can see active plans only'
+);
+
+select is(
+  (select count(*)::int from public.platform_plan_versions),
+  1,
+  'all authenticated users can see published plan versions only'
+);
+
+select is(
+  (select count(*)::int from public.tenant_subscriptions),
+  0,
+  'unrelated user cannot read another tenant subscription'
+);
+
+select is(
+  (select count(*)::int from public.platform_payment_attempts),
+  0,
+  'non-operator cannot read platform payment attempts'
+);
+
 -- Switch back to the first user and verify the tenant is visible to its owner.
+reset role;
+insert into private.platform_operators(app_user_id, operator_role)
+select app_user_id, 'owner'
+from private.firebase_identity_map
+where firebase_uid = 'firebase-test-user-001';
+
 select set_config(
   'request.jwt.claims',
   '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"firebase-test-user-001","role":"authenticated","email":"owner@example.test","email_verified":true}',
@@ -90,6 +164,29 @@ select is(
   public.provision_firebase_identity('Changed Display Name'),
   private.current_app_user_id(),
   'repeated provisioning is idempotent and preserves the internal UUID'
+);
+
+select is(
+  (select count(*)::int from public.tenant_subscriptions),
+  1,
+  'tenant owner can read their own subscription'
+);
+
+select is(
+  (select count(*)::int from public.platform_invoices),
+  1,
+  'tenant owner can read their own platform invoices'
+);
+
+select ok(
+  private.is_platform_operator(),
+  'platform operator identity is recognized'
+);
+
+select is(
+  (select count(*)::int from public.platform_payment_attempts),
+  1,
+  'platform operator can read platform payment attempts'
 );
 
 select set_config(
