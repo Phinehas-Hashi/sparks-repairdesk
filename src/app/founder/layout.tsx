@@ -1,15 +1,34 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, Bell, Building2, CreditCard, LayoutDashboard, LifeBuoy, Settings, Shield, Users } from "lucide-react";
 import { getVerifiedFirebaseUser } from "@/lib/firebase/session";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/auth/actions";
+import FounderShell from "@/app/founder/founder-shell";
 import FounderNotificationSync from "@/app/founder/notification-sync";
-const nav=[{href:"/founder",label:"Overview",icon:LayoutDashboard},{href:"/founder/businesses",label:"Businesses",icon:Building2},{href:"/founder/subscriptions",label:"Subscriptions",icon:CreditCard},{href:"/founder/team",label:"Platform team",icon:Users},{href:"/founder/notifications",label:"Notifications",icon:Bell},{href:"/founder/activity",label:"Audit & activity",icon:Activity},{href:"/founder/support",label:"Support centre",icon:LifeBuoy},{href:"/founder/settings",label:"Platform settings",icon:Settings}];
-export default async function FounderLayout({children}:{children:React.ReactNode}){
- const user=await getVerifiedFirebaseUser(); if(!user) redirect("/founder-access");
- const supabase=await createClient(); const {data:id,error}=await supabase.rpc("provision_firebase_identity",{p_display_name:user.name??null}); if(error||!id) redirect("/founder-access?error=identity");
- const {data:role,error:roleError}=await supabase.rpc("current_platform_operator_role"); if(roleError||role!=="owner") redirect("/workspace");
- const {count}=await supabase.from("platform_notifications").select("id",{count:"exact",head:true}).is("read_at",null).is("archived_at",null);
- return <><FounderNotificationSync/><div className="min-h-screen bg-[#0d0f12] text-[#f5f3ee] lg:flex"><aside className="hidden w-[258px] shrink-0 flex-col border-r border-white/[.08] bg-[#121418] lg:flex"><div className="flex h-[76px] items-center gap-3 border-b border-white/[.07] px-5"><div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#d8ad58]/50 bg-[#d8ad58]/10 text-lg font-bold text-[#f0cb7b]">S</div><div><p className="text-xs font-bold tracking-[.14em]">SPARK <span className="text-[#d8ad58]">REPAIRDESK</span></p><p className="mt-1 text-[9px] uppercase tracking-[.18em] text-white/35">Founder console</p></div></div><div className="px-4 pt-7"><p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-white/30">Platform control</p><nav className="mt-3 space-y-1">{nav.map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/55 transition hover:bg-white/[.05] hover:text-[#f0cb7b]"><Icon size={17}/><span>{label}</span>{label==="Notifications"&&!!count&&<span className="ml-auto rounded-full bg-[#d8ad58] px-2 py-0.5 text-[10px] font-semibold text-black">{count}</span>}</Link>)}</nav></div><div className="mt-auto border-t border-white/[.07] p-4"><div className="rounded-xl border border-[#d8ad58]/15 bg-[#d8ad58]/[.06] p-3"><div className="flex items-center gap-2 text-xs font-medium text-[#f0cb7b]"><Shield size={15}/> Owner privileges</div><p className="mt-2 text-[10px] leading-5 text-white/40">Platform-wide access is audited. Tenant data access remains restricted to authorised workflows.</p></div><form action={signOut}><button className="mt-3 w-full rounded-lg border border-white/10 px-3 py-2 text-xs text-white/55 hover:bg-white/[.05]">Sign out</button></form></div></aside><main className="min-w-0 flex-1"><header className="sticky top-0 z-30 flex h-[68px] items-center justify-between border-b border-white/[.08] bg-[#0d0f12]/90 px-4 backdrop-blur-xl sm:px-7"><div><p className="text-sm font-semibold">Founder Control Centre</p><p className="mt-1 text-[10px] text-white/35">Private platform operations</p></div><div className="flex items-center gap-3"><Link href="/founder/notifications" className="relative rounded-lg border border-white/10 p-2.5 text-white/60 hover:text-[#f0cb7b]"><Bell size={17}/>{!!count&&<span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d8ad58] px-1 text-[9px] font-bold text-black">{count}</span>}</Link><div className="hidden text-right sm:block"><p className="text-xs font-medium">{user.name??"Founder"}</p><p className="mt-1 text-[10px] text-[#d8ad58]">Platform owner</p></div><div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#d8ad58]/30 bg-[#d8ad58]/10 text-xs font-semibold text-[#f0cb7b]">{(user.name??"FO").slice(0,2).toUpperCase()}</div></div></header><div className="border-b border-white/[.06] bg-[#121418] px-4 py-2 lg:hidden"><nav className="flex gap-2 overflow-x-auto">{nav.map(({href,label})=><Link key={href} href={href} className="whitespace-nowrap rounded-full border border-white/10 px-3 py-1.5 text-[11px] text-white/55">{label}</Link>)}</nav></div><div className="mx-auto max-w-[1600px] p-4 sm:p-7">{children}</div></main></div></>;
+
+export default async function FounderLayout({ children }: { children: React.ReactNode }) {
+  const user = await getVerifiedFirebaseUser();
+  if (!user) redirect("/founder-access");
+
+  const supabase = await createClient();
+  const { data: identity, error: identityError } = await supabase.rpc("provision_firebase_identity", {
+    p_display_name: user.name ?? null,
+  });
+  if (identityError || !identity) redirect("/founder-access?error=identity");
+
+  const { data: role, error: roleError } = await supabase.rpc("current_platform_operator_role");
+  if (roleError || role !== "owner") redirect("/workspace");
+
+  const { count } = await supabase
+    .from("platform_notifications")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null)
+    .is("archived_at", null);
+
+  return (
+    <>
+      <FounderNotificationSync />
+      <FounderShell userName={user.name ?? "Founder"} unreadCount={count ?? 0}>
+        {children}
+      </FounderShell>
+    </>
+  );
 }
