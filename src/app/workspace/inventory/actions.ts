@@ -1,0 +1,85 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+async function context() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: membership } = await supabase.from("tenant_members").select("tenant_id,role")
+    .eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
+  if (!membership) redirect("/onboarding");
+  if (!["owner","admin","branch_manager","storekeeper"].includes(membership.role)) redirect("/workspace/inventory?error=access");
+  return { supabase, user, tenantId: membership.tenant_id };
+}
+
+export async function createInventoryProduct(formData: FormData) {
+  const { supabase, user, tenantId } = await context();
+  const sku=String(formData.get("sku")??"").trim().toUpperCase();
+  const name=String(formData.get("name")??"").trim();
+  const cost=Number(formData.get("cost_price")??0), price=Number(formData.get("selling_price")??0), reorder=Number(formData.get("reorder_level")??0);
+  if (!sku || name.length<2 || ![cost,price,reorder].every(Number.isFinite) || Math.min(cost,price,reorder)<0) redirect("/workspace/inventory?error=product");
+  const { error }=await supabase.from("inventory_products").insert({
+    tenant_id:tenantId,created_by:user.id,sku,name,
+    category:String(formData.get("category")??"").trim()||null,
+    unit:String(formData.get("unit")??"piece"),cost_price:cost,selling_price:price,reorder_level:reorder,
+    barcode:String(formData.get("barcode")??"").trim()||null,
+  } as never);
+  if(error) redirect("/workspace/inventory?error=product");
+  revalidatePath("/workspace/inventory"); redirect("/workspace/inventory?created=product");
+}
+
+export async function createInventorySupplier(formData: FormData) {
+  const { supabase, tenantId }=await context();
+  const name=String(formData.get("name")??"").trim();
+  if(name.length<2) redirect("/workspace/inventory?error=supplier");
+  const {error}=await supabase.from("inventory_suppliers").insert({
+    tenant_id:tenantId,name,phone:String(formData.get("phone")??"").trim()||null,
+    email:String(formData.get("email")??"").trim()||null,
+    notes:String(formData.get("notes")??"").trim()||null,
+  } as never);
+  if(error) redirect("/workspace/inventory?error=supplier");
+  revalidatePath("/workspace/inventory"); redirect("/workspace/inventory?created=supplier");
+}
+
+export async function recordStockMovement(formData: FormData) {
+  const {supabase,tenantId}=await context();
+  const branchId=String(formData.get("branch_id")??""),productId=String(formData.get("product_id")??"");
+  const type=String(formData.get("movement_type")??"purchase_receipt");
+  const quantity=Number(formData.get("quantity")),costRaw=String(formData.get("unit_cost")??"").trim();
+  if(!branchId||!productId||!Number.isFinite(quantity)||quantity<=0) redirect("/workspace/inventory?error=movement");
+  const {error}=await supabase.rpc("record_stock_movement",{
+    p_tenant_id:tenantId,p_branch_id:branchId,p_product_id:productId,p_movement_type:type,
+    p_quantity:quantity,p_unit_cost:costRaw?Number(costRaw):null,
+    p_reference:String(formData.get("reference")??"").trim()||null,
+    p_notes:String(formData.get("notes")??"").trim()||null,
+  });
+  if(error) redirect("/workspace/inventory?error=stock");
+  revalidatePath("/workspace/inventory"); redirect("/workspace/inventory?created=movement");
+}
+
+export async function transferBranchStock(formData: FormData) {
+  const {supabase,tenantId}=await context();
+  const quantity=Number(formData.get("quantity"));
+  const {error}=await supabase.rpc("transfer_branch_stock",{
+    p_tenant_id:tenantId,p_from_branch_id:String(formData.get("from_branch_id")??""),
+    p_to_branch_id:String(formData.get("to_branch_id")??""),p_product_id:String(formData.get("product_id")??""),
+    p_quantity:quantity,p_notes:String(formData.get("notes")??"").trim()||null,
+  });
+  if(error) redirect("/workspace/inventory?error=transfer");
+  revalidatePath("/workspace/inventory"); redirect("/workspace/inventory?created=transfer");
+}
+
+export async function allocateRepairPart(formData: FormData) {
+  const {supabase,tenantId}=await context();
+  const {error}=await supabase.rpc("allocate_repair_part",{
+    p_tenant_id:tenantId,p_branch_id:String(formData.get("branch_id")??""),
+    p_ticket_id:String(formData.get("ticket_id")??""),p_product_id:String(formData.get("product_id")??""),
+    p_quantity:Number(formData.get("quantity")),
+  });
+  if(error) redirect("/workspace/inventory?error=allocation");
+  revalidatePath("/workspace/inventory"); revalidatePath("/workspace/repairs");
+  redirect("/workspace/inventory?created=allocation");
+}
