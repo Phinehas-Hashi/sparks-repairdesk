@@ -1,0 +1,89 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check, ClipboardCheck, Clock3, FileText, Plus, Printer, Search, ShieldCheck, Smartphone, UserRound, Wrench } from "lucide-react";
+
+type Stage = "Received" | "Diagnosing" | "Awaiting approval" | "Awaiting parts" | "In repair" | "Quality check" | "Ready" | "Collected" | "Declined" | "Cancelled" | "Unrepairable";
+type Repair = {
+  id: string; customer: string; phone: string; device: string; imei: string; fault: string;
+  condition: string; accessories: string; branch: string; technician: string; stage: Stage;
+  diagnosis: string; quote: number; approved: boolean | null; parts: string; notes: string;
+  received: string; warrantyDays: number; qc: boolean;
+};
+const stages: Stage[] = ["Received","Diagnosing","Awaiting approval","Awaiting parts","In repair","Quality check","Ready","Collected"];
+const transitions: Record<Stage, Stage[]> = {
+  Received:["Diagnosing","Cancelled"], Diagnosing:["Awaiting approval","Awaiting parts","In repair","Unrepairable","Cancelled"],
+  "Awaiting approval":["Awaiting parts","In repair","Declined","Cancelled"], "Awaiting parts":["In repair","Cancelled"],
+  "In repair":["Awaiting parts","Quality check","Unrepairable"], "Quality check":["In repair","Ready"],
+  Ready:["Collected","In repair"], Collected:[], Declined:[], Cancelled:[], Unrepairable:[]
+};
+const initial: Repair[] = [
+  {id:"SR-2612-041",customer:"Mary Akinyi",phone:"0712 345 678",device:"Samsung Galaxy A14",imei:"•••••••••••4821",fault:"Charging port not working",condition:"Screen intact; light scratches on back",accessories:"Phone only",branch:"Lodwar Main",technician:"Kevin M.",stage:"In repair",diagnosis:"Charging sub-board damaged. Replacement required.",quote:2500,approved:true,parts:"USB-C charging sub-board × 1",notes:"Customer requested careful handling; test charging for 15 minutes.",received:"12 Dec 2026, 09:15",warrantyDays:30,qc:false},
+  {id:"SR-2612-040",customer:"Peter Ekai",phone:"0722 111 222",device:"iPhone 11",imei:"Not recorded",fault:"Cracked screen replacement",condition:"Display cracked; frame has minor dents",accessories:"Phone and cover",branch:"Lodwar Main",technician:"Brian L.",stage:"Awaiting approval",diagnosis:"Display assembly replacement recommended.",quote:8500,approved:null,parts:"iPhone 11 display assembly × 1",notes:"Awaiting customer approval before parts are fitted.",received:"12 Dec 2026, 08:40",warrantyDays:30,qc:false},
+  {id:"SR-2612-039",customer:"Lilian N.",phone:"0700 222 333",device:"Tecno Spark 10",imei:"Not recorded",fault:"Battery drains quickly",condition:"Good; minor wear",accessories:"Phone only",branch:"Lodwar Main",technician:"Kevin M.",stage:"Ready",diagnosis:"Battery health degraded; replacement completed.",quote:1800,approved:true,parts:"Battery × 1",notes:"Full charge and standby test passed.",received:"11 Dec 2026, 14:20",warrantyDays:30,qc:true}
+];
+const fmt = (n:number) => "KSh " + n.toLocaleString("en-KE");
+const nextFor = (stage:Stage) => transitions[stage];
+function Pill({stage}:{stage:Stage}) { return <span className="rounded-full border border-white/10 bg-white/[.05] px-2.5 py-1 text-[11px] text-[#e8c77e]">{stage}</span>; }
+
+export default function RepairsPage() {
+  const [items,setItems] = useState(initial);
+  const [selectedId,setSelectedId] = useState(initial[0].id);
+  const [search,setSearch] = useState("");
+  const [showNew,setShowNew] = useState(false);
+  const [notice,setNotice] = useState("Demo workspace: updates are held in page memory only. No customer messages or live stock movements are sent.");
+  const [form,setForm] = useState({customer:"",phone:"",device:"",imei:"",fault:"",condition:"",accessories:"Phone only",branch:"Lodwar Main"});
+  const [approval,setApproval] = useState("");
+  const selected = items.find(x=>x.id===selectedId) ?? items[0];
+  const filtered = useMemo(()=>items.filter(x=>[x.id,x.customer,x.phone,x.device,x.fault].join(" ").toLowerCase().includes(search.toLowerCase())),[items,search]);
+  function patch(data:Partial<Repair>) { setItems(old=>old.map(x=>x.id===selectedId?{...x,...data}:x)); }
+  function changeStage(stage:Stage) {
+    if(!nextFor(selected.stage).includes(stage)) return;
+    if(stage==="Ready" && !selected.qc) { setNotice("Complete and pass the quality check before marking a device ready."); return; }
+    if(stage==="In repair" && selected.stage==="Awaiting approval" && selected.approved!==true) { setNotice("Record customer approval before starting the repair."); return; }
+    patch({stage}); setNotice(selected.id+" moved to "+stage+".");
+  }
+  function create(e:React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const id = "SR-DEMO-"+String(items.length+1).padStart(3,"0");
+    const ticket:Repair={...form,id,technician:"Unassigned",stage:"Received",diagnosis:"",quote:0,approved:null,parts:"",notes:"",received:new Date().toLocaleString("en-KE"),warrantyDays:30,qc:false};
+    setItems(old=>[ticket,...old]); setSelectedId(id); setShowNew(false);
+    setForm({customer:"",phone:"",device:"",imei:"",fault:"",condition:"",accessories:"Phone only",branch:"Lodwar Main"});
+    setNotice("Demo ticket created. A production ticket number must be generated by the database.");
+  }
+  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
+    <header className="sticky top-0 z-20 border-b border-white/[.08] bg-[#101113]/95 px-4 py-4 backdrop-blur sm:px-7">
+      <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3">
+        <div className="flex items-center gap-3"><Link href="/workspace" className="rounded-lg border border-white/10 p-2 text-white/60 hover:text-white"><ArrowLeft size={17}/></Link><div><p className="text-sm font-semibold">Repair management</p><p className="mt-1 text-[10px] text-white/35">Spark RepairDesk · workshop operations</p></div></div>
+        <button onClick={()=>setShowNew(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#d8ad58] px-3 py-2.5 text-xs font-semibold text-[#171717]"><Plus size={15}/> New ticket</button>
+      </div>
+    </header>
+    <div className="mx-auto max-w-[1500px] p-4 sm:p-7">
+      <div className="mb-5 rounded-xl border border-amber-300/20 bg-amber-300/[.06] px-4 py-3 text-xs leading-5 text-amber-100/80">{notice}</div>
+      <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
+        <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
+          <div className="border-b border-white/[.07] p-4"><h1 className="text-sm font-semibold">Workshop queue</h1><p className="mt-1 text-[11px] text-white/35">{items.length} sample tickets</p><div className="mt-4 flex items-center gap-2 rounded-lg border border-white/10 px-3"><Search size={14} className="text-white/35"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search tickets..." className="w-full bg-transparent py-2.5 text-xs outline-none"/></div></div>
+          <div className="max-h-[72vh] overflow-y-auto">{filtered.map(t=><button key={t.id} onClick={()=>{setSelectedId(t.id);setNotice("Selected "+t.id+".");}} className={"w-full border-b border-white/[.05] p-4 text-left hover:bg-white/[.03] "+(selectedId===t.id?"bg-[#d8ad58]/[.07]":"")}><div className="flex items-start justify-between gap-2"><span className="text-xs font-semibold">{t.customer}</span><Pill stage={t.stage}/></div><p className="mt-1 text-[11px] text-white/55">{t.device}</p><p className="mt-2 text-[10px] text-white/30">{t.id} · {t.branch}</p></button>)}</div>
+        </section>
+        {selected && <section className="min-w-0 space-y-5">
+          <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[.16em] text-[#d8ad58]">{selected.id}</p><h2 className="mt-2 text-xl font-semibold">{selected.device}</h2><p className="mt-1 text-xs text-white/45">{selected.customer} · {selected.phone}</p></div><div className="flex gap-2"><button onClick={()=>window.print()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70"><Printer size={14}/> Print</button><Pill stage={selected.stage}/></div></div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[["Received",selected.received],["Branch",selected.branch],["Technician",selected.technician],["Estimate",selected.quote?fmt(selected.quote):"Not quoted"]].map(([a,b])=><div key={a} className="rounded-lg bg-white/[.035] p-3"><p className="text-[10px] text-white/35">{a}</p><p className="mt-1 text-xs font-medium">{b}</p></div>)}</div>
+            <div className="mt-5 overflow-x-auto"><div className="flex min-w-[650px] items-center">{stages.map((s,i)=><div key={s} className="flex flex-1 items-center"><div className={"flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[10px] "+(stages.indexOf(selected.stage)>=i?"border-[#d8ad58] bg-[#d8ad58] text-black":"border-white/15 text-white/35")}>{stages.indexOf(selected.stage)>i?<Check size={13}/>:i+1}</div><span className="ml-2 whitespace-nowrap text-[10px] text-white/45">{s}</span>{i<stages.length-1&&<div className={"mx-2 h-px flex-1 "+(stages.indexOf(selected.stage)>i?"bg-[#d8ad58]":"bg-white/10")}/>}</div>)}</div></div>
+            <div className="mt-5 flex flex-wrap gap-2">{nextFor(selected.stage).map(s=><button key={s} onClick={()=>changeStage(s)} className="rounded-lg border border-[#d8ad58]/30 px-3 py-2 text-[11px] text-[#f0cb7b] hover:bg-[#d8ad58]/10">Move to {s}</button>)}</div>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><h3 className="flex items-center gap-2 text-sm font-semibold"><UserRound size={15} className="text-[#d8ad58]"/> Intake & device condition</h3><div className="mt-4 space-y-3 text-xs"><Info label="Customer" value={selected.customer}/><Info label="Contact" value={selected.phone}/><Info label="IMEI / serial" value={selected.imei}/><Info label="Reported fault" value={selected.fault}/><Info label="Condition at intake" value={selected.condition}/><Info label="Accessories received" value={selected.accessories}/></div></div>
+            <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><h3 className="flex items-center gap-2 text-sm font-semibold"><Wrench size={15} className="text-[#d8ad58]"/> Diagnosis & assignment</h3><label className="mt-4 block text-[11px] text-white/45">Assigned technician<input value={selected.technician} onChange={e=>patch({technician:e.target.value})} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none"/></label><label className="mt-3 block text-[11px] text-white/45">Diagnosis<textarea value={selected.diagnosis} onChange={e=>patch({diagnosis:e.target.value})} rows={3} placeholder="Record inspection findings..." className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none"/></label><label className="mt-3 block text-[11px] text-white/45">Repair estimate (KSh)<input type="number" min="0" value={selected.quote} onChange={e=>patch({quote:Math.max(0,Number(e.target.value))})} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none"/></label><div className="mt-3 flex flex-wrap items-center gap-2"><button onClick={()=>{patch({stage:"Awaiting approval",approved:null});setNotice("Estimate marked as awaiting customer approval. Production messaging is not connected.");}} className="rounded-lg bg-[#d8ad58] px-3 py-2 text-[11px] font-semibold text-black">Request approval</button><span className="text-[10px] text-white/35">Approval: {selected.approved===true?"Approved":selected.approved===false?"Declined":"Pending / not requested"}</span></div><div className="mt-3 flex gap-2"><button onClick={()=>{patch({approved:true});setNotice("Customer approval recorded in demo.");}} className="rounded-lg border border-emerald-400/30 px-3 py-2 text-[10px] text-emerald-300">Record approved</button><button onClick={()=>{patch({approved:false,stage:"Declined"});setNotice("Customer declined the estimate.");}} className="rounded-lg border border-red-400/30 px-3 py-2 text-[10px] text-red-300">Declined</button></div></div>
+            <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><h3 className="flex items-center gap-2 text-sm font-semibold"><Smartphone size={15} className="text-[#d8ad58]"/> Parts & repair notes</h3><label className="mt-4 block text-[11px] text-white/45">Parts used / requested<textarea value={selected.parts} onChange={e=>patch({parts:e.target.value})} rows={3} placeholder="Part, quantity, source..." className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none"/></label><label className="mt-3 block text-[11px] text-white/45">Technician notes<textarea value={selected.notes} onChange={e=>patch({notes:e.target.value})} rows={3} placeholder="Work performed and observations..." className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none"/></label><p className="mt-3 text-[10px] text-amber-100/50">Demo only: recording parts here does not deduct inventory. Production will require an approved stock movement.</p></div>
+            <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><h3 className="flex items-center gap-2 text-sm font-semibold"><ClipboardCheck size={15} className="text-[#d8ad58]"/> Quality check & handover</h3><label className="mt-4 flex items-start gap-3 rounded-lg bg-white/[.035] p-3 text-xs"><input type="checkbox" checked={selected.qc} onChange={e=>patch({qc:e.target.checked})} className="mt-0.5 accent-[#d8ad58]"/><span><b>Quality check passed</b><span className="mt-1 block text-[10px] text-white/40">Confirm repair function, cosmetic condition, and final testing before marking ready.</span></span></label><label className="mt-4 block text-[11px] text-white/45">Warranty period (days)<input type="number" min="0" value={selected.warrantyDays} onChange={e=>patch({warrantyDays:Math.max(0,Number(e.target.value))})} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none"/></label><div className="mt-4 rounded-lg border border-white/10 p-3"><div className="flex items-center gap-2 text-xs"><ShieldCheck size={15} className="text-[#d8ad58]"/> Customer collection record</div><p className="mt-1 text-[10px] text-white/40">Mark as collected only after payment/balance and customer handover are confirmed.</p><p className="mt-3 text-xs">Status: <b>{selected.stage==="Collected"?"Collected": "Not yet collected"}</b></p></div></div>
+          </div>
+          <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-4 text-[11px] text-white/40"><Clock3 size={14} className="mr-2 inline text-[#d8ad58]"/>Status changes are restricted by the workflow. Financial settlement, stock deduction, customer notifications and permanent audit history require the production backend.</div>
+        </section>}
+      </div>
+    </div>
+    {showNew&&<div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4"><form onSubmit={create} className="my-8 w-full max-w-2xl rounded-2xl border border-white/10 bg-[#1b1d21] p-6"><div className="flex items-center justify-between"><div><h2 className="text-lg font-semibold">New repair intake</h2><p className="mt-1 text-xs text-white/40">Capture the device and customer details at the counter.</p></div><button type="button" onClick={()=>setShowNew(false)} className="text-xs text-white/45">Close</button></div><div className="mt-5 grid gap-4 sm:grid-cols-2">{([["Customer name","customer"],["Customer phone","phone"],["Device make and model","device"],["IMEI / serial (optional)","imei"],["Reported fault","fault"],["Condition at intake","condition"]] as const).map(([label,key])=><label key={key} className="text-xs text-white/55">{label}<input required={key!=="imei"} value={form[key]} onChange={e=>setForm(v=>({...v,[key]:e.target.value}))} className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-3 text-sm text-white outline-none focus:border-[#d8ad58]/50"/></label>)}<label className="text-xs text-white/55">Accessories received<select value={form.accessories} onChange={e=>setForm(v=>({...v,accessories:e.target.value}))} className="mt-2 w-full rounded-lg border border-white/10 bg-[#202329] px-3 py-3 text-sm"><option>Phone only</option><option>Phone and charger</option><option>Phone and cover</option><option>Phone, charger and cover</option><option>Other (record in notes)</option></select></label><label className="text-xs text-white/55">Receiving branch<select value={form.branch} onChange={e=>setForm(v=>({...v,branch:e.target.value}))} className="mt-2 w-full rounded-lg border border-white/10 bg-[#202329] px-3 py-3 text-sm"><option>Lodwar Main</option><option>Kanamkemer</option></select></label></div><div className="mt-6 flex justify-end gap-3"><button type="button" onClick={()=>setShowNew(false)} className="rounded-lg border border-white/10 px-4 py-3 text-xs">Cancel</button><button type="submit" className="rounded-lg bg-[#d8ad58] px-5 py-3 text-xs font-semibold text-black">Create intake ticket</button></div></form></div>}
+  </main>;
+}
+function Info({label,value}:{label:string;value:string}) { return <div className="flex justify-between gap-4 border-b border-white/[.05] pb-2"><span className="text-white/35">{label}</span><span className="max-w-[65%] text-right text-white/75">{value}</span></div>; }
