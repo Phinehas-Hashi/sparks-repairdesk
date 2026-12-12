@@ -66,3 +66,8 @@ Spark Stack International Tech Firm owns the reusable Spark RepairDesk platform 
 ## Purchasing and supplier management
 
 Purchase orders, partial goods receiving, discrepancy capture and supplier payable ledger are documented in [docs/PURCHASING.md](docs/PURCHASING.md). Goods receipt updates stock and records supplier liability atomically; supplier payments are separate ledger debits.
+
+
+## Finance and cash reconciliation
+
+The finance module records operating expenses, calculates month-to-date POS trading metrics and supports branch cash drawer opening/closing with expected-cash reconciliation. See [docs/FINANCE.md](docs/FINANCE.md) for metric definitions, limitations and controls.
