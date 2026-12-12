@@ -6,6 +6,7 @@ The POS uses the RepairDesk tenant and branch boundary. It is available to owner
 - Product prices and cost snapshots are read from the database, never accepted from the browser.
 - Checkout accepts multiple payment lines (cash, M-Pesa, card and bank transfer).
 - Partial payment is recorded as a customer balance; overpayment is rejected.
+- Additional payments can be collected later against the outstanding balance, with the payment method and reference recorded.
 - The database transaction locks branch stock, rejects insufficient quantities, records sale lines and payment lines, deducts stock and appends stock ledger movements.
 - Each completed sale receives a unique receipt number.
 
