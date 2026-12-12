@@ -22,7 +22,7 @@ export default async function InventoryPage({searchParams}:{searchParams:Params}
  const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();
  if(!membership)redirect("/onboarding");
  if(!["owner","admin","branch_manager","storekeeper","technician"].includes(membership.role))redirect("/workspace");
- const [{data:branches},{data:productRows},{data:stockRows},{data:supplierRows},{data:movementRows},{data:ticketRows},{data:partRows}]=await Promise.all([
+ const [{data:branches},{data:productRows},{data:stockRows},{data:supplierRows},{data:movementRows},{data:ticketRows}]=await Promise.all([
   supabase.from("branches").select("id,name,is_main").eq("tenant_id",membership.tenant_id).eq("is_active",true).order("is_main",{ascending:false}),
   supabase.from("inventory_products").select("id,sku,name,category,unit,cost_price,selling_price,reorder_level").eq("tenant_id",membership.tenant_id).eq("is_active",true).order("name"),
   supabase.from("branch_stock").select("branch_id,product_id,quantity,inventory_products(name,sku,unit,reorder_level),branches(name)").eq("tenant_id",membership.tenant_id).order("updated_at",{ascending:false}),
