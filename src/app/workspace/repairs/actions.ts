@@ -98,10 +98,16 @@ export async function updateRepairTicket(formData: FormData) {
       patch.status = "awaiting_approval";
       break;
     }
-    case "approve_start":
+    case "approve_start": {
+      const method = String(formData.get("approval_method") ?? "");
+      if (!["in_person","phone","whatsapp","sms","written"].includes(method)) redirect(`/workspace/repairs/${ticketId}?error=approval-method`);
       patch.approved_at = new Date().toISOString();
+      patch.approved_by = user.id;
+      patch.approval_method = method;
+      patch.approval_note = String(formData.get("approval_note") ?? "").trim();
       patch.status = formData.get("requires_parts") === "yes" ? "awaiting_parts" : "in_repair";
       break;
+    }
     case "decline":
       patch.status = "declined";
       break;
