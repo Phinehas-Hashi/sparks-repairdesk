@@ -12,7 +12,7 @@ import {
 } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 
-export default function AuthForm({ mode }: { mode: "login" | "register" }) {
+export default function AuthForm({ mode, destination }: { mode: "login" | "register"; destination?: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -60,7 +60,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           throw new Error("Verify your email address using the link we sent before signing in.");
         }
         await establishSession(credential.user);
-        router.replace("/onboarding");
+        router.replace(destination ?? "/onboarding");
         router.refresh();
       }
     } catch (cause) {
