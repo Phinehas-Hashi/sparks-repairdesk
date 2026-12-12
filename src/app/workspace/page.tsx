@@ -4,6 +4,7 @@ import { getVerifiedFirebaseUser } from "@/lib/firebase/session";
 import WorkspaceDashboard from "./workspace-dashboard";
 
 type SearchParams = Promise<{ branch?: string }>;
+type StockLine = { quantity: number | string; inventory_products: { name: string; sku: string; reorder_level: number | string; unit: string } | null; branches: { name: string } | null };
 
 export default async function WorkspacePage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
@@ -86,11 +87,11 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
 
   const sales = (salesResult.data ?? []) as never[];
   const repairs = (repairsResult.data ?? []) as never[];
-  const stock = (stockResult.data ?? []) as {
-    quantity: number | string;
-    inventory_products: { name: string; sku: string; reorder_level: number | string; unit: string } | null;
-    branches: { name: string } | null;
-  }[];
+  const stock = (stockResult.data ?? []).map((line) => ({
+    quantity: line.quantity,
+    inventory_products: Array.isArray(line.inventory_products) ? line.inventory_products[0] ?? null : line.inventory_products,
+    branches: Array.isArray(line.branches) ? line.branches[0] ?? null : line.branches,
+  })) as StockLine[];
   const lowStock = stock.filter((line) => line.inventory_products && Number(line.quantity) <= Number(line.inventory_products.reorder_level));
   const salesTotal = sales.reduce((total, sale) => total + Number((sale as { total_amount: number | string }).total_amount), 0);
   const warnings = [salesResult.error, repairsResult.error, stockResult.error, repairCountResult.error, readyCountResult.error].filter(Boolean);
