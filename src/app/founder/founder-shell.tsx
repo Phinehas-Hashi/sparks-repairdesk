@@ -7,7 +7,7 @@ import {
   Activity, Bell, Building2, CreditCard, LayoutDashboard, LifeBuoy,
   LogOut, Menu, Settings, Shield, Users, X, ChevronRight
 } from "lucide-react";
-import { signOut } from "@/app/auth/actions";
+import { signOutFounder } from "@/app/auth/actions";
 
 const nav = [
   { href: "/founder", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -69,7 +69,7 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
             <div className="flex items-center gap-2 text-xs font-medium text-[#f0cb7b]"><Shield size={15}/> Owner privileges</div>
             <p className="mt-2 text-[10px] leading-5 text-white/40">Platform-wide access is audited. Tenant data remains protected by role-based controls.</p>
           </div>
-          <form action={signOut}>
+          <form action={signOutFounder}>
             <button type="submit" className="group flex w-full items-center gap-3 rounded-xl border border-white/[.09] px-3 py-3 text-left text-[13px] font-medium text-white/65 transition hover:border-red-400/25 hover:bg-red-400/[.07] hover:text-red-200">
               <LogOut size={17} className="text-white/40 transition group-hover:text-red-300"/> Sign out
             </button>
