@@ -7,7 +7,7 @@ The finance workspace currently reports month-to-date retail POS activity, recor
 - Gross POS sales: sale totals recorded in the selected month.
 - Refunds: recorded sale returns in the month.
 - Net POS sales: gross POS sales less refunds.
-- Cost of goods sold: sale-item cost snapshots less returned quantities at their original sale-item cost.
+- Cost of goods sold: sale-item cost snapshots less the original cost of returned quantities only when the returned stock is restocked.
 - Gross profit: net POS sales less estimated COGS.
 - Operating expenses: expenses recorded during the month.
 - Trading result: gross profit less recorded operating expenses.
