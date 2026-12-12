@@ -73,8 +73,8 @@ returns table(id uuid,name text,slug text,status text,plan_code text,created_at 
 language plpgsql stable security definer set search_path = ''
 as $$
 begin
-  if not private.is_platform_operator(array['owner','support']) then
-    raise exception 'Platform operator access required' using errcode = '42501';
+  if not private.is_platform_operator(array['owner']) then
+    raise exception 'Founder access required' using errcode = '42501';
   end if;
   return query
     select t.id,t.name,t.slug,t.status,t.plan_code,t.created_at,
