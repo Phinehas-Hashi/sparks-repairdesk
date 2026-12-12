@@ -37,6 +37,6 @@ Audit records capture the actor, action, entity, summary, before state, after st
 
 ## Current limitations
 
-- The support and billing roles are provisioned as distinct platform identities, but their separate /admin workspace and least-privilege module policies are a later work item.
+- Support and billing administrators have a dedicated /admin workspace. They can read only their own notifications in their assigned category. They do not have access to the owner-only business directory, audit ledger, operator roster or founder settings.
 - The founder portal currently presents read-only tenant and subscription inspection. Suspension, impersonation, refunds and billing adjustments remain disabled until their own audited workflows are designed and tested.
-- Support case intake and global runtime configuration are not represented as live controls until their underlying tenant-scoped workflows exist.
+- Support case intake, invoice reconciliation, refunds and global runtime configuration are not represented as live controls until their underlying scoped workflows and audit policies exist.
