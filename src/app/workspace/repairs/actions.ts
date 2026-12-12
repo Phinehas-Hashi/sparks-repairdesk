@@ -138,7 +138,7 @@ export async function updateRepairTicket(formData: FormData) {
       redirect(`/workspace/repairs/${ticketId}?error=action`);
   }
 
-  const { error } = await supabase.from("repair_tickets").update(patch)
+  const { error } = await supabase.from("repair_tickets").update(patch as never)
     .eq("id", ticketId).eq("tenant_id", membership.tenant_id).select("id").single();
   if (error) redirect(`/workspace/repairs/${ticketId}?error=${error.code === "42501" ? "access" : "transition"}`);
 
