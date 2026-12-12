@@ -42,9 +42,9 @@ Spark RepairDesk is a multi-tenant SaaS platform. Each business gets an isolated
 
 ## Development status
 
-The repository is at the foundation stage. No production database, payment provider, customer data or live deployment is connected yet.
+The dedicated Supabase project is provisioned and the first tenant/access migration is applied. The current database foundation includes profiles, tenant records, staff membership, branches, branch membership, a seven-day trial default and RLS policies. Operational modules and end-to-end tests are still in progress; no production deployment has been made.
 
-See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SECURITY.md](docs/SECURITY.md) for the initial product and engineering specifications.
+See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/DATABASE_SETUP.md](docs/DATABASE_SETUP.md).
 
 ## Local development
 
