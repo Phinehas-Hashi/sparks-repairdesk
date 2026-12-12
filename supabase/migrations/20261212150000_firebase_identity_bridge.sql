@@ -5,6 +5,35 @@ begin;
 create schema if not exists private;
 grant usage on schema private to authenticated;
 
+-- Permanent application identity registry. All business actor UUIDs reference this table,
+-- not the lifecycle of a Supabase Auth account.
+create table if not exists private.app_users (
+  id uuid primary key,
+  email text,
+  created_at timestamptz not null default now()
+);
+
+insert into private.app_users(id, email, created_at)
+select id, email, coalesce(created_at, now()) from auth.users
+on conflict (id) do update set email = coalesce(excluded.email, private.app_users.email);
+
+-- Preserve any pre-existing UUID actor references before replacing Auth foreign keys.
+do $
+declare r record; v_sql text;
+begin
+  for r in
+    select c.conrelid::regclass as table_name, a.attname as column_name
+    from pg_constraint c
+    join unnest(c.conkey) with ordinality k(attnum, ord) on true
+    join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.attnum
+    where c.contype='f' and c.confrelid='auth.users'::regclass
+      and c.connamespace='public'::regnamespace
+  loop
+    v_sql := format('insert into private.app_users(id) select distinct %I from %s where %I is not null on conflict (id) do nothing', r.column_name, r.table_name, r.column_name);
+    execute v_sql;
+  end loop;
+end $;
+
 create table if not exists private.firebase_identity_map (
   firebase_uid text primary key,
   app_user_id uuid not null unique default gen_random_uuid(),
@@ -75,6 +104,10 @@ begin
         last_seen_at = now()
   returning app_user_id into v_app_user_id;
 
+  insert into private.app_users(id, email)
+  values (v_app_user_id, case when v_email_verified then v_email else null end)
+  on conflict (id) do update set email = coalesce(excluded.email, private.app_users.email);
+
   insert into public.profiles(id, display_name)
   values (v_app_user_id, nullif(left(trim(coalesce(p_display_name, '')), 100), ''))
   on conflict (id) do update
@@ -102,6 +135,14 @@ begin
       and connamespace = 'public'::regnamespace
   loop
     execute format('alter table %s drop constraint %I', r.table_name, r.conname);
+    execute format('alter table %s add constraint %I foreign key (%s) references private.app_users(id) not valid',
+      r.table_name, left(r.conname || '_app_users_fk', 63),
+      (select string_agg(quote_ident(a.attname), ', ' order by k.ord)
+       from pg_constraint c
+       join unnest(c.conkey) with ordinality k(attnum, ord) on true
+       join pg_attribute a on a.attrelid=c.conrelid and a.attnum=k.attnum
+       where c.conrelid=r.table_name::regclass and c.conname=r.conname));
+    execute format('alter table %s validate constraint %I', r.table_name, left(r.conname || '_app_users_fk', 63));
   end loop;
 end $$;
 
