@@ -52,7 +52,7 @@ begin
   if not private.is_platform_operator(array['owner']) then
     raise exception 'Founder access required' using errcode = '42501';
   end if;
-  if p_operator_role not in ('support','billing') then
+  if p_operator_role is null or p_operator_role not in ('support','billing') then
     raise exception 'Only support or billing operator roles may be assigned here' using errcode = '22023';
   end if;
   if p_firebase_uid is null or length(trim(p_firebase_uid)) not between 1 and 128 then
