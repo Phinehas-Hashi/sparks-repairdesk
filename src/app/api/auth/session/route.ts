@@ -19,7 +19,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (decoded.role !== "authenticated") {
-      await adminAuth.setCustomUserClaims(decoded.uid, { ...decoded, role: "authenticated" });
+      const existingUser = await adminAuth.getUser(decoded.uid);
+      await adminAuth.setCustomUserClaims(decoded.uid, {
+        ...(existingUser.customClaims ?? {}),
+        role: "authenticated",
+      });
       return NextResponse.json({ refreshToken: true }, { status: 409 });
     }
 
