@@ -224,7 +224,10 @@ export type Database = {
       repair_tickets: {
         Row: {
           accessories: string | null
+          approval_method: string | null
+          approval_note: string | null
           approved_at: string | null
+          approved_by: string | null
           assigned_to: string | null
           branch_id: string
           brand: string | null
@@ -251,7 +254,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accessories?: string | null
+          approval_method?: string | null
+          approval_note?: string | null
           approved_at?: string | null
+          approved_by?: string | null
           assigned_to?: string | null
           branch_id: string
           brand?: string | null
@@ -277,7 +283,10 @@ export type Database = {
         }
         Update: {
           accessories?: string | null
+          approval_method?: string | null
+          approval_note?: string | null
           approved_at?: string | null
+          approved_by?: string | null
           assigned_to?: string | null
           branch_id?: string
           brand?: string | null
