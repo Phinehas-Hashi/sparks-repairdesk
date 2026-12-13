@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 -- Provision isolated support, billing and ordinary users in the disposable test DB.
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"support-ops-test","role":"authenticated","email":"support@example.test","email_verified":true}',true);
