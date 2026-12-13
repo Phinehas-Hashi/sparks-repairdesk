@@ -12,7 +12,7 @@ type Plan = {
 };
 
 export default function CommercialCatalog({ plans }: { plans: Plan[] }) {
-  const [selected, setSelected] = useState<Plan | null>(null);
+  const [selected, setSelected] = useState<Plan | null | undefined>(undefined);
   const [message, setMessage] = useState("");
   return <section className="space-y-4">
     <div className="flex flex-wrap items-end justify-between gap-3">
@@ -28,8 +28,8 @@ export default function CommercialCatalog({ plans }: { plans: Plan[] }) {
       </article>)}
       {!plans.length && <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-xs text-white/40">No commercial plans exist yet. Create the first plan here.</div>}
     </div>
-    {(selected || selected === null) && <div className="rounded-2xl border border-[#d8ad58]/20 bg-[#15181d] p-5">
-      <div className="mb-4 flex items-center justify-between"><div><h3 className="font-semibold">{selected ? `Edit ${selected.name}` : "New plan"}</h3><p className="mt-1 text-[10px] text-white/40">Publishing makes this version available to business owners. Existing subscriptions retain their recorded version and price.</p></div><button type="button" onClick={() => setSelected(undefined as unknown as null)} className="text-xs text-white/45">Close</button></div>
+    {selected !== undefined && <div className="rounded-2xl border border-[#d8ad58]/20 bg-[#15181d] p-5">
+      <div className="mb-4 flex items-center justify-between"><div><h3 className="font-semibold">{selected ? `Edit ${selected.name}` : "New plan"}</h3><p className="mt-1 text-[10px] text-white/40">Publishing makes this version available to business owners. Existing subscriptions retain their recorded version and price.</p></div><button type="button" onClick={() => setSelected(undefined)} className="text-xs text-white/45">Close</button></div>
       <form action={async (data) => { setMessage(""); try { await saveCommercialPlan(data); setMessage(data.get("publish")==="true" ? "Plan version published." : "Draft version saved."); setSelected(undefined as unknown as null); } catch(e) { setMessage(e instanceof Error ? e.message : "Could not save plan."); } }} className="grid gap-4 md:grid-cols-2">
         <label className="space-y-1.5 text-xs text-white/55">Plan code<input name="code" required pattern="[a-z][a-z0-9_]{1,39}" defaultValue={selected?.code ?? ""} readOnly={!!selected} placeholder="starter" className="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white outline-none focus:border-[#d8ad58]/50"/></label>
         <label className="space-y-1.5 text-xs text-white/55">Display name<input name="name" required maxLength={80} defaultValue={selected?.name ?? ""} placeholder="Starter" className="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white outline-none focus:border-[#d8ad58]/50"/></label>
