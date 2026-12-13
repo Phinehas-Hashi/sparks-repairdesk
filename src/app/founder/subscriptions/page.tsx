@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import SubscriptionDirectory from "./subscription-directory";
 import CommercialCatalog from "./commercial-catalog";
 import AddonCatalog, { type Addon } from "./addon-catalog";
+import TrialSettings from "./trial-settings";
 
 type Subscription = {
   id: string;
@@ -24,11 +25,12 @@ type Plan = {
 
 export default async function FounderSubscriptions() {
   const db = await createClient();
-  const [{ data: subscriptions, error }, { data: businesses }, { data: plans, error: plansError }, { data: addons, error: addonsError }] = await Promise.all([
+  const [{ data: subscriptions, error }, { data: businesses }, { data: plans, error: plansError }, { data: addons, error: addonsError }, { data: trialSettings, error: trialError }] = await Promise.all([
     db.from("tenant_subscriptions").select("id,tenant_id,status,billing_interval,currency,current_period_end,trial_ends_at,plan_version_id").order("created_at", { ascending: false }).limit(200),
     db.rpc("platform_founder_businesses", { p_limit: 100, p_search: null }),
     db.rpc("platform_founder_plan_catalog"),
     db.rpc("platform_founder_addon_catalog"),
+    db.rpc("platform_founder_get_trial_allowances"),
   ]);
 
   return (
@@ -42,6 +44,8 @@ export default async function FounderSubscriptions() {
       <CommercialCatalog plans={(plans ?? []) as Plan[]}/>
       {addonsError && <div role="alert" className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">The add-on catalogue could not be loaded. Confirm the founder pricing migration has been applied.</div>}
       <AddonCatalog addons={(addons ?? []) as Addon[]}/>
+      {trialError && <div role="alert" className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">Trial capacity settings are unavailable until the branch and staff administration migration is applied.</div>}
+      <TrialSettings settings={(trialSettings?.[0] ?? {max_branches:1,max_team_members:3}) as {max_branches:number;max_team_members:number}}/>
       <div className="border-t border-white/[.08] pt-7">
         <div className="mb-5"><h2 className="text-xl font-semibold">Business subscriptions</h2><p className="mt-1 text-xs text-white/40">Trial periods, renewals and subscription exceptions.</p></div>
         {error && <div role="alert" className="mb-4 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">Subscription records are unavailable. Confirm the billing read policies and founder role.</div>}
