@@ -3,16 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 export async function createRepairTicket(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { userId } = await getWorkspaceIdentity(supabase);
 
   const { data: membership, error: membershipError } = await supabase
     .from("tenant_members")
     .select("tenant_id")
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .eq("status", "active")
     .limit(1)
     .maybeSingle();
@@ -63,13 +63,12 @@ export async function createRepairTicket(formData: FormData) {
 
 export async function updateRepairTicket(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { userId } = await getWorkspaceIdentity(supabase);
 
   const ticketId = String(formData.get("ticket_id") ?? "");
   const action = String(formData.get("action") ?? "");
   const { data: membership } = await supabase
-    .from("tenant_members").select("tenant_id").eq("user_id", user.id)
+    .from("tenant_members").select("tenant_id").eq("user_id", userId)
     .eq("status", "active").limit(1).maybeSingle();
   if (!membership || !ticketId) redirect("/workspace/repairs?error=access");
 
@@ -102,7 +101,7 @@ export async function updateRepairTicket(formData: FormData) {
       const method = String(formData.get("approval_method") ?? "");
       if (!["in_person","phone","whatsapp","sms","written"].includes(method)) redirect(`/workspace/repairs/${ticketId}?error=approval-method`);
       patch.approved_at = new Date().toISOString();
-      patch.approved_by = user.id;
+      patch.approved_by = userId;
       patch.approval_method = method;
       patch.approval_note = String(formData.get("approval_note") ?? "").trim();
       patch.status = formData.get("requires_parts") === "yes" ? "awaiting_parts" : "in_repair";
