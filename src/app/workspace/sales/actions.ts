@@ -4,10 +4,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 async function context(allowed:string[]){
- const supabase=await createClient(); const { userId }=await getWorkspaceIdentity(supabase);
- const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",userId).eq("status","active").limit(1).maybeSingle();
- if(!membership)redirect("/onboarding"); if(!allowed.includes(membership.role))redirect("/workspace");
- return {supabase,tenantId:membership.tenant_id};
+ const supabase=await createClient(); const {tenantId,role}=await getWorkspaceIdentity(supabase);
+ if(!allowed.includes(role))redirect("/workspace");
+ return {supabase,tenantId};
 }
 export async function createSale(formData:FormData){
  const {supabase,tenantId}=await context(["owner","admin","branch_manager","receptionist","cashier"]);
