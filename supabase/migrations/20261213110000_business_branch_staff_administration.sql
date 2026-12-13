@@ -70,6 +70,7 @@ language plpgsql stable security definer set search_path=''
 as $$
 declare
   v_subscription_id uuid;
+  v_subscription_trial_end timestamptz;
   v_entitlements jsonb;
   v_branches integer;
   v_members integer;
@@ -77,10 +78,11 @@ declare
   v_trial_ends timestamptz;
 begin
   select t.status,t.trial_ends_at into v_status,v_trial_ends from public.tenants t where t.id=p_tenant_id;
-  select s.id,pv.entitlements into v_subscription_id,v_entitlements
+  select s.id,s.trial_ends_at,pv.entitlements into v_subscription_id,v_subscription_trial_end,v_entitlements
   from public.tenant_subscriptions s
   join public.platform_plan_versions pv on pv.id=s.plan_version_id
   where s.tenant_id=p_tenant_id and s.status in ('trialing','active','past_due','grace_period')
+    and (s.status<>'trialing' or s.trial_ends_at is null or s.trial_ends_at>now())
   order by s.created_at desc limit 1;
 
   if v_subscription_id is null then
