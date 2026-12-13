@@ -56,7 +56,7 @@ export default function Drawer({
 
   return (
     <>
-      {trigger && <span className={triggerClassName} onClick={() => setOpen(true)}>{trigger}</span>}
+      {trigger && <div className={triggerClassName} onClickCapture={() => setOpen(true)}>{trigger}</div>}
       {open && (
         <div className="fixed inset-0 z-[100]">
           <button
