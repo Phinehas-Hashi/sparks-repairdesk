@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 -- First owner: create a typed electronics workspace using a verified Firebase identity.
 select set_config(
@@ -55,6 +55,22 @@ select ok(
     'retail'
   ),
   'unselected retail module remains disabled'
+);
+
+select ok(
+  public.tenant_has_module(
+    (select id from public.tenants where slug='electronics-workspace-test'),
+    'electronics'
+  ),
+  'public authenticated RPC exposes enabled module check'
+);
+
+select ok(
+  not public.tenant_has_module(
+    (select id from public.tenants where slug='electronics-workspace-test'),
+    'retail'
+  ),
+  'public authenticated RPC denies disabled module'
 );
 
 select throws_ok(
