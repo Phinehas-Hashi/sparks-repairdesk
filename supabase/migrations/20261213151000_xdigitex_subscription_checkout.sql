@@ -49,7 +49,7 @@ begin
  if u is null or coalesce(role_name,'') not in ('owner','admin') then raise exception 'Business owner access required' using errcode='42501'; end if;
  if ref is null or length(ref)>120 then raise exception 'Enter the transaction reference from your Xdigitex receipt'; end if;
  select pa.id into aid from public.platform_payment_attempts pa join public.platform_invoices i on i.id=pa.invoice_id
- where i.id=p_invoice_id and i.tenant_id=p_tenant_id and i.status in ('issued','partially_paid') and pa.provider='xdigitex_paylink' and pa.status in ('created','pending')
+ where i.id=p_invoice_id and i.tenant_id=p_tenant_id and i.status in ('issued','partially_paid','overdue') and pa.provider='xdigitex_paylink' and pa.status in ('created','pending')
  order by pa.created_at desc limit 1 for update of pa;
  if aid is null then raise exception 'No open Xdigitex payment attempt was found'; end if;
  update public.platform_payment_attempts set provider_reference=ref,updated_at=now() where id=aid;
@@ -81,7 +81,7 @@ begin
    if exists(select 1 from public.platform_payments where invoice_id=i.id and provider='xdigitex_paylink' and provider_reference=ref) then return true; end if;
    raise exception 'Invoice already reconciled with another transaction';
  end if;
- if i.status not in ('issued','partially_paid') then raise exception 'Invoice is not open'; end if;
+ if i.status not in ('issued','partially_paid','overdue') then raise exception 'Invoice is not open'; end if;
  if p_confirmed_amount is null or p_confirmed_amount<>i.total_amount then raise exception 'Confirmed amount must exactly match invoice total'; end if;
  select * into a from public.platform_payment_attempts where invoice_id=i.id and provider='xdigitex_paylink' and status in ('created','pending') order by created_at desc limit 1 for update;
  if not found then raise exception 'Open Xdigitex payment attempt not found'; end if;
