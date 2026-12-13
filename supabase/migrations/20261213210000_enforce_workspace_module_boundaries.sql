@@ -26,7 +26,7 @@ begin
   if tg_table_name in ('repair_tickets','repair_ticket_events','repair_ticket_parts') then
     v_allowed := private.tenant_has_module(v_tenant_id,'repairs');
   elsif tg_table_name='stock_movements' then
-    v_module := case when new.movement_type='repair_use' then 'repairs' else null end;
+    v_module := case when (case when tg_op='DELETE' then old.movement_type else new.movement_type end)='repair_use' then 'repairs' else null end;
     if v_module='repairs' then
       v_allowed := private.tenant_has_module(v_tenant_id,'repairs');
     else
