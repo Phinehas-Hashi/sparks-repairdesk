@@ -135,7 +135,7 @@ create or replace function public.platform_founder_save_addon(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_actor uuid := private.current_app_user_id();
   v_addon_id uuid;
@@ -184,7 +184,7 @@ begin
       'unit_label',trim(p_unit_label),'billing_interval',p_billing_interval,'published',p_publish));
   return v_addon_id;
 end;
-$;
+$$;
 revoke all on function public.platform_founder_save_addon(text,text,text,text,numeric,text,text,boolean) from public,anon;
 grant execute on function public.platform_founder_save_addon(text,text,text,text,numeric,text,text,boolean) to authenticated;
 
@@ -197,7 +197,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if not private.is_platform_operator(array['owner']) then
     raise exception 'Founder access required' using errcode='42501';
@@ -212,7 +212,7 @@ begin
   ) p on true
   order by a.created_at,a.code;
 end;
-$;
+$$;
 revoke all on function public.platform_founder_addon_catalog() from public,anon;
 grant execute on function public.platform_founder_addon_catalog() to authenticated;
 
