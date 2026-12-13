@@ -29,7 +29,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
     customerQuery,
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id),
     supabase.from("repair_tickets").select("customer_id,ticket_number,status,created_at")
-      .eq("tenant_id", membership.tenant_id).order("created_at", { ascending: false }).limit(1000),
+      .eq("tenant_id", membership.tenant_id).order("created_at", { ascending: false }).limit(500),
   ]);
   const latestByCustomer = new Map<string, { ticket_number: string; status: string; created_at: string }>();
   for (const ticket of recentTickets ?? []) if (!latestByCustomer.has(ticket.customer_id)) latestByCustomer.set(ticket.customer_id, ticket);
