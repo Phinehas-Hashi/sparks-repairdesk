@@ -98,4 +98,49 @@ $$;
 revoke all on function public.platform_founder_review_subscription_request(uuid,text,text) from public,anon;
 grant execute on function public.platform_founder_review_subscription_request(uuid,text,text) to authenticated;
 
+
+-- Subscribers can still read the immutable version and add-on prices attached to their own records.
+drop policy if exists "Subscribers can view their recorded plan versions" on public.platform_plan_versions;
+create policy "Subscribers can view their recorded plan versions"
+on public.platform_plan_versions for select to authenticated
+using (exists(
+  select 1 from public.tenant_subscriptions s
+  join public.tenant_members tm on tm.tenant_id=s.tenant_id
+  where s.plan_version_id=platform_plan_versions.id
+    and tm.user_id=(select private.current_app_user_id())
+    and tm.status='active' and tm.role in ('owner','admin')
+));
+
+drop policy if exists "Subscribers can view their recorded add-on prices" on public.platform_addon_prices;
+create policy "Subscribers can view their recorded add-on prices"
+on public.platform_addon_prices for select to authenticated
+using (exists(
+  select 1 from public.tenant_subscription_items i
+  join public.tenant_subscriptions s on s.id=i.subscription_id
+  join public.tenant_members tm on tm.tenant_id=s.tenant_id
+  where i.addon_price_id=platform_addon_prices.id
+    and tm.user_id=(select private.current_app_user_id())
+    and tm.status='active' and tm.role in ('owner','admin')
+));
+
+create or replace function public.tenant_subscription_request_history()
+returns table(id uuid,plan_name text,plan_version integer,billing_interval text,status text,created_at timestamptz,founder_notes text)
+language plpgsql stable security definer set search_path=''
+as $
+declare v_user uuid := private.current_app_user_id(); v_tenant uuid; v_role text;
+begin
+  select tm.tenant_id,tm.role into v_tenant,v_role from public.tenant_members tm
+  where tm.user_id=v_user and tm.status='active' order by tm.created_at limit 1;
+  if v_tenant is null or v_role not in ('owner','admin') then raise exception 'Business owner access required' using errcode='42501'; end if;
+  return query
+  select r.id,p.name,pv.version,r.billing_interval,r.status,r.created_at,r.founder_notes
+  from public.tenant_subscription_requests r
+  join public.platform_plan_versions pv on pv.id=r.requested_plan_version_id
+  join public.platform_plans p on p.id=pv.plan_id
+  where r.tenant_id=v_tenant order by r.created_at desc limit 50;
+end;
+$;
+revoke all on function public.tenant_subscription_request_history() from public,anon;
+grant execute on function public.tenant_subscription_request_history() to authenticated;
+
 commit;
