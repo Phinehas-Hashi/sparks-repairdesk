@@ -85,7 +85,7 @@ select public.create_repairdesk_workspace(
 select throws_ok(
   $test$insert into public.inventory_products(tenant_id,sku,name,created_by)
     values (
-      (select id from public.tenants where slug='electronics-workspace-test'),
+      (select id from public.tenants where slug='repairs-only-workspace-test'),
       'MODULE-BLOCK-001','Disabled Commerce Product',private.current_app_user_id()
     )$test$,
   '42501',
@@ -115,8 +115,8 @@ select is(
 
 select throws_ok(
   $test$select public.record_stock_movement(
-    (select id from public.tenants where slug='electronics-workspace-test'),
-    (select id from public.branches where tenant_id=(select id from public.tenants where slug='electronics-workspace-test') limit 1),
+    (select id from public.tenants where slug='repairs-only-workspace-test'),
+    (select id from public.branches where tenant_id=(select id from public.tenants where slug='repairs-only-workspace-test') limit 1),
     (select id from public.inventory_products where sku='MODULE-STOCK-001'),
     'adjustment_in',1,null,null,null
   )$test$,
