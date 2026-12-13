@@ -59,7 +59,9 @@ export async function createRepairTicket(formData: FormData) {
   });
 
   if (error) {
-    const reason = error.code === "42501" ? "access" : "save";
+    console.error("[repairs] create ticket failed", { code: error.code, message: error.message, details: error.details, hint: error.hint });
+    const message = error.message.toLowerCase();
+    const reason = error.code === "42501" ? "access" : message.includes("customer") ? "customer" : message.includes("branch") ? "branch" : message.includes("device") || message.includes("fault") ? "validation" : "save";
     redirect(`/workspace/repairs?error=${reason}`);
   }
 
