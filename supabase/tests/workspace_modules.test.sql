@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(14);
 
 -- First owner: create a typed electronics workspace using a verified Firebase identity.
 select set_config(
@@ -106,7 +106,14 @@ select ok(
   'legacy workspace does not silently enable electronics'
 );
 
-select lives_ok(
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"workspace-other-test-002","role":"authenticated","email":"workspace-other@example.test","email_verified":true}',
+  true
+);
+select public.provision_firebase_identity('Workspace Other Test');
+
+select throws_ok(
   $select public.configure_repairdesk_workspace(
     (select id from public.tenants where slug='electronics-workspace-test'),
     'electronics_shop',
