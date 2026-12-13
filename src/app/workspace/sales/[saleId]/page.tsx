@@ -6,7 +6,7 @@ import {recordSalePayment,recordSaleReturn} from "../actions";
 import PrintButton from "../print-button";
 import {getWorkspaceIdentity} from "@/lib/firebase/workspace-identity";
 export default async function SaleReceiptPage({params,searchParams}:{params:Promise<{saleId:string}>;searchParams:Promise<{error?:string;returned?:string;payment?:string}>}){
- const {saleId}=await params;const query=await searchParams;const supabase=await createClient();const {tenantId,role}=await getWorkspaceIdentity(supabase);
+ const {saleId}=await params;const query=await searchParams;const supabase=await createClient();const {tenantId,role}=await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
  const {data:sale}=await supabase.from("sales").select("*,branches(name),customers(full_name,phone)").eq("id",saleId).eq("tenant_id",tenantId).maybeSingle();if(!sale)notFound();
  const [{data:items},{data:payments},{data:returns}]=await Promise.all([
   supabase.from("sale_items").select("*").eq("sale_id",saleId).eq("tenant_id",tenantId).order("created_at"),
