@@ -11,6 +11,12 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   const supabase = await createClient();
   const workspace = await getWorkspaceContext(supabase);
   const { firebaseUser, userId, tenantId } = workspace;
+  const moduleCodes = ["repairs", "retail", "electronics"] as const;
+  const moduleChecks = await Promise.all(moduleCodes.map((moduleCode) =>
+    supabase.rpc("tenant_has_module", { p_tenant_id: tenantId, p_module_code: moduleCode })
+  ));
+  if (moduleChecks.some((result) => result.error)) throw new Error("Unable to verify workspace modules.");
+  const enabledModules = moduleCodes.filter((_, index) => moduleChecks[index].data === true);
 
   const [{ data: tenant }, { data: profile }, { data: branchRows }, customerCountResult, staffCountResult] = await Promise.all([
     supabase.from("tenants").select("name").eq("id", tenantId).maybeSingle(),
@@ -106,5 +112,6 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     salesTotal={salesTotal}
     todayLabel={new Intl.DateTimeFormat("en-KE", { dateStyle: "full", timeZone: "Africa/Nairobi" }).format(now)}
     dataWarnings={warnings.map(() => "A dashboard query failed")}
+    enabledModules={enabledModules}
   />;
 }
