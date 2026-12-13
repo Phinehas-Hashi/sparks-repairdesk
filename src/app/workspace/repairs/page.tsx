@@ -7,6 +7,7 @@ import { createRepairTicket } from "./actions";
 import Drawer from "@/components/drawer";
 
 type SearchParams = Promise<{ created?: string; error?: string }>;
+type CustomerOption = { id: string; full_name: string; phone: string };
 type TicketRow = {
   id: string;
   ticket_number: string;
@@ -55,16 +56,18 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
 
   if (!membership) redirect("/onboarding");
 
-  const [{ data: branches }, { data: ticketData, error: ticketError }] = await Promise.all([
+  const [{ data: branches }, { data: ticketData, error: ticketError }, { data: customerData }] = await Promise.all([
     supabase.from("branches").select("id,name,is_main").eq("tenant_id", membership.tenant_id).eq("is_active", true).order("is_main", { ascending: false }),
     supabase.from("repair_tickets")
       .select("id,ticket_number,device_type,brand,model,reported_fault,status,created_at,customers(full_name,phone),branches(name)")
       .eq("tenant_id", membership.tenant_id)
       .order("created_at", { ascending: false })
       .limit(100),
+    supabase.from("customers").select("id,full_name,phone").eq("tenant_id", membership.tenant_id).order("full_name").limit(500),
   ]);
 
   const tickets = (ticketData ?? []) as unknown as TicketRow[];
+  const customers = (customerData ?? []) as CustomerOption[];
   const activeCount = tickets.filter((ticket) => !["collected", "declined", "cancelled", "unrepairable"].includes(ticket.status)).length;
 
   return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
@@ -78,8 +81,9 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
         <div className="mb-5"><h2 className="text-base font-semibold">Register a repair</h2><p className="mt-1 text-xs text-white/40">Customer and ticket are saved together in one database transaction.</p></div>
         {!branches?.length ? <p className="rounded-lg border border-amber-300/20 bg-amber-300/[.06] p-4 text-xs text-amber-100/80">No active branch is available to this account. Ask the business owner to configure branch access before receiving devices.</p> : <form action={createRepairTicket} className="grid gap-4 sm:grid-cols-2">
           <label className="text-xs text-white/55">Branch<select name="branch_id" required className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white">{branches.map((branch)=><option key={branch.id} value={branch.id}>{branch.name}{branch.is_main ? " · Main" : ""}</option>)}</select></label>
-          <label className="text-xs text-white/55">Customer name<input name="customer_name" required minLength={2} maxLength={120} placeholder="Customer full name" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55">Customer phone<input name="customer_phone" required minLength={7} maxLength={24} type="tel" placeholder="07xx xxx xxx" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55 sm:col-span-2">Select an existing customer (optional)<select name="customer_id" defaultValue="" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white"><option value="">New customer — enter details below</option>{customers.map((customer)=><option key={customer.id} value={customer.id}>{customer.full_name} · {customer.phone}</option>)}</select><span className="mt-1 block text-[10px] text-white/35">Choose a saved profile, or leave this blank to create a customer from the details below.</span></label>
+          <label className="text-xs text-white/55">Customer name<input name="customer_name" maxLength={120} placeholder="Customer full name" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55">Customer phone<input name="customer_phone" maxLength={24} type="tel" placeholder="07xx xxx xxx" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
           <label className="text-xs text-white/55">Device type<input name="device_type" required minLength={2} maxLength={80} placeholder="Smartphone" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
           <label className="text-xs text-white/55">Brand<input name="brand" maxLength={80} placeholder="Samsung, Tecno, Apple..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
           <label className="text-xs text-white/55">Model<input name="model" maxLength={100} placeholder="Galaxy A14" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>

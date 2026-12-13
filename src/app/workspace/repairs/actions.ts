@@ -22,8 +22,16 @@ export async function createRepairTicket(formData: FormData) {
   }
 
   const branchId = String(formData.get("branch_id") ?? "");
-  const customerName = String(formData.get("customer_name") ?? "").trim();
-  const customerPhone = String(formData.get("customer_phone") ?? "").trim();
+  let customerName = String(formData.get("customer_name") ?? "").trim();
+  let customerPhone = String(formData.get("customer_phone") ?? "").trim();
+  const customerId = String(formData.get("customer_id") ?? "").trim();
+  if (customerId) {
+    const { data: selectedCustomer, error: customerError } = await supabase.from("customers")
+      .select("id,full_name,phone").eq("id", customerId).eq("tenant_id", membership.tenant_id).maybeSingle();
+    if (customerError || !selectedCustomer) redirect("/workspace/repairs?error=customer");
+    customerName = selectedCustomer.full_name;
+    customerPhone = selectedCustomer.phone;
+  }
   const deviceType = String(formData.get("device_type") ?? "").trim();
   const brand = String(formData.get("brand") ?? "").trim();
   const model = String(formData.get("model") ?? "").trim();
