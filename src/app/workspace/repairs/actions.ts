@@ -7,7 +7,7 @@ import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 export async function createRepairTicket(formData: FormData) {
   const supabase = await createClient();
-  const { userId, tenantId } = await getWorkspaceIdentity(supabase);
+  const { userId, tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
 
   const branchId = String(formData.get("branch_id") ?? "");
   let customerName = String(formData.get("customer_name") ?? "").trim();
@@ -61,11 +61,11 @@ export async function createRepairTicket(formData: FormData) {
 
 export async function updateRepairTicket(formData: FormData) {
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
+  const { userId } = await getWorkspaceIdentity(supabase, ["repairs"]);
 
   const ticketId = String(formData.get("ticket_id") ?? "");
   const action = String(formData.get("action") ?? "");
-  const { tenantId } = await getWorkspaceIdentity(supabase);
+  const { tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
   if (!ticketId) redirect("/workspace/repairs?error=access");
 
   const patch: Record<string, string | number | boolean | null> = {};
