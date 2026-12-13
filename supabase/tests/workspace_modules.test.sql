@@ -80,7 +80,7 @@ select throws_ok(
       'MODULE-BLOCK-001','Disabled Retail Product',auth.uid()
     )$test$,
   '42501',
-  null,
+  'Workspace module access denied',
   'disabled commerce module blocks direct inventory writes'
 );
 
