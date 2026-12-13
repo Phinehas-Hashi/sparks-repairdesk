@@ -278,6 +278,15 @@ begin
 end;
 $;
 
+revoke all on function public.create_tenant_branch(text,text,text,text,text) from public,anon;
+revoke all on function public.create_tenant_invitation(text,text,uuid[]) from public,anon;
+revoke all on function public.list_tenant_invitations() from public,anon;
+revoke all on function public.request_tenant_subscription_change(uuid,text) from public,anon;
+revoke all on function public.tenant_capacity_summary() from public,anon;
+revoke all on function public.tenant_subscription_request_history() from public,anon;
+revoke all on function public.tenant_support_case_create(text,text,text) from public,anon;
+revoke all on function public.tenant_support_case_history() from public,anon;
+
 revoke all on function public.create_tenant_branch(uuid,text,text,text,text,text) from public,anon;
 revoke all on function public.create_tenant_invitation(uuid,text,text,uuid[]) from public,anon;
 revoke all on function public.list_tenant_invitations(uuid) from public,anon;
@@ -286,6 +295,15 @@ revoke all on function public.tenant_capacity_summary(uuid) from public,anon;
 revoke all on function public.tenant_subscription_request_history(uuid) from public,anon;
 revoke all on function public.tenant_support_case_create(uuid,text,text,text) from public,anon;
 revoke all on function public.tenant_support_case_history(uuid) from public,anon;
+
+grant execute on function public.create_tenant_branch(text,text,text,text,text) to authenticated;
+grant execute on function public.create_tenant_invitation(text,text,uuid[]) to authenticated;
+grant execute on function public.list_tenant_invitations() to authenticated;
+grant execute on function public.request_tenant_subscription_change(uuid,text) to authenticated;
+grant execute on function public.tenant_capacity_summary() to authenticated;
+grant execute on function public.tenant_subscription_request_history() to authenticated;
+grant execute on function public.tenant_support_case_create(text,text,text) to authenticated;
+grant execute on function public.tenant_support_case_history() to authenticated;
 
 grant execute on function public.create_tenant_branch(uuid,text,text,text,text,text) to authenticated;
 grant execute on function public.create_tenant_invitation(uuid,text,text,uuid[]) to authenticated;
