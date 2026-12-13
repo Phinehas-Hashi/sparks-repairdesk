@@ -58,7 +58,7 @@ select ok(
 );
 
 select throws_ok(
-  $$select public.create_repairdesk_workspace(
+  $$test$ public.create_repairdesk_workspace(
     'Invalid Workspace','invalid-workspace-test','Main Branch','electronics_shop',array['retail']::text[]
   )$$,
   '22023',
@@ -67,7 +67,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$select public.create_repairdesk_workspace(
+  $$test$ public.create_repairdesk_workspace(
     'Invalid Workspace','invalid-type-workspace-test','Main Branch','other_shop',array['repairs']::text[]
   )$$,
   '22023',
@@ -114,29 +114,29 @@ select set_config(
 select public.provision_firebase_identity('Workspace Other Test');
 
 select throws_ok(
-  $select public.configure_repairdesk_workspace(
+  $test$ public.configure_repairdesk_workspace(
     (select id from public.tenants where slug='electronics-workspace-test'),
     'electronics_shop',
     array['electronics']::text[]
-  )$,
+  )$test$,
   '42501',
   'Only the business owner can configure this workspace',
   'unrelated user cannot change another tenant module configuration'
 );
 
 select throws_ok(
-  $select * from public.tenant_capacity_summary(
+  $test$ * from public.tenant_capacity_summary(
     (select id from public.tenants where slug='electronics-workspace-test')
-  )$,
+  )$test$,
   '42501',
   'Owner or administrator access required',
   'selected tenant must belong to the active user'
 );
 
 select throws_ok(
-  $select * from public.tenant_support_case_history(
+  $test$ * from public.tenant_support_case_history(
     (select id from public.tenants where slug='electronics-workspace-test')
-  )$,
+  )$test$,
   '42501',
   'Active business membership required',
   'support history cannot cross tenant boundaries'
