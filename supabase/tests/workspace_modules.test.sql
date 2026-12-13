@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(23);
 
 -- First owner: create a typed electronics workspace using a verified Firebase identity.
 select set_config(
@@ -25,6 +25,11 @@ select ok(
     array['electronics','repairs']::text[]
   ) is not null,
   'typed workspace is created atomically'
+);
+
+select ok(
+  (select count(*)=1 from public.tenant_capacity_summary()),
+  'legacy workspace RPC remains compatible for a single-workspace user'
 );
 
 select is(
@@ -81,6 +86,12 @@ select public.create_repairdesk_workspace(
   array['repairs']::text[]
 );
 
+select throws_ok(
+  $test$select * from public.tenant_capacity_summary()$test$,
+  '42501',
+  'Select an active workspace before continuing',
+  'legacy workspace RPC fails closed when the caller has multiple workspaces'
+);
 
 select throws_ok(
   $test$insert into public.inventory_products(tenant_id,sku,name,created_by)
