@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Search, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import WorkspaceSectionShell from "../workspace-section-shell";
 
 type SearchParams = Promise<{ q?: string }>;
@@ -13,10 +14,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   const params = await searchParams;
   const query = (params.q ?? "").replace(/[^a-zA-Z0-9@.+ _-]/g, " ").trim().slice(0, 80);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { userId } = await getWorkspaceIdentity(supabase);
   const { data: membership } = await supabase.from("tenant_members")
-    .select("tenant_id,role").eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
+    .select("tenant_id,role").eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
   if (!membership) redirect("/onboarding");
 
   let customerQuery = supabase.from("customers")
@@ -29,7 +29,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
     customerQuery,
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id),
     supabase.from("repair_tickets").select("customer_id,ticket_number,status,created_at")
-      .eq("tenant_id", membership.tenant_id).order("created_at", { ascending: false }).limit(1000),
+      .eq("tenant_id", membership.tenant_id).order("created_at", { ascending: false }).limit(500),
   ]);
   const latestByCustomer = new Map<string, { ticket_number: string; status: string; created_at: string }>();
   for (const ticket of recentTickets ?? []) if (!latestByCustomer.has(ticket.customer_id)) latestByCustomer.set(ticket.customer_id, ticket);

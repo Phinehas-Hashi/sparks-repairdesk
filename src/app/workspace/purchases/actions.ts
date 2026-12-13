@@ -2,9 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 async function ctx(roles:string[]=["owner","admin","branch_manager","storekeeper"]){
- const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:m}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();
+ const supabase=await createClient();const {userId}=await getWorkspaceIdentity(supabase);
+ const {data:m}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",userId).eq("status","active").limit(1).maybeSingle();
  if(!m)redirect("/onboarding");if(!roles.includes(m.role))redirect("/workspace");
  return {supabase,tenantId:m.tenant_id};
 }

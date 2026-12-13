@@ -4,10 +4,11 @@ import {ArrowLeft,ClipboardList,PackageCheck,Truck,Wallet} from "lucide-react";
 import {createClient} from "@/lib/supabase/server";
 import {createPurchaseOrder,receivePurchase,paySupplier} from "./actions";
 import PurchaseOrderForm from "./purchase-order-form";
+import {getWorkspaceIdentity} from "@/lib/firebase/workspace-identity";
 type Params=Promise<{error?:string;created?:string}>;
 export default async function PurchasesPage({searchParams}:{searchParams:Params}){
- const params=await searchParams;const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:m}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(!m)redirect("/onboarding");
+ const params=await searchParams;const supabase=await createClient();const {userId}=await getWorkspaceIdentity(supabase);
+ const {data:m}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",userId).eq("status","active").limit(1).maybeSingle();if(!m)redirect("/onboarding");
  const manager=["owner","admin","branch_manager","storekeeper"].includes(m.role);const accountant=["owner","admin","branch_manager","accountant"].includes(m.role);
  const [{data:branches},{data:products},{data:suppliers},{data:orders},{data:ledger}]=await Promise.all([
   supabase.from("branches").select("id,name").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),

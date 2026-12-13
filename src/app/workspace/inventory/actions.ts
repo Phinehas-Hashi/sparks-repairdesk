@@ -3,26 +3,26 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 async function context(allowTechnician = false) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { userId } = await getWorkspaceIdentity(supabase);
   const { data: membership } = await supabase.from("tenant_members").select("tenant_id,role")
-    .eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
+    .eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
   if (!membership) redirect("/onboarding");
   if (!["owner","admin","branch_manager","storekeeper", ...(allowTechnician ? ["technician"] : [])].includes(membership.role)) redirect("/workspace/inventory?error=access");
-  return { supabase, user, tenantId: membership.tenant_id };
+  return { supabase, userId, tenantId: membership.tenant_id };
 }
 
 export async function createInventoryProduct(formData: FormData) {
-  const { supabase, user, tenantId } = await context();
+  const { supabase, userId, tenantId } = await context();
   const sku=String(formData.get("sku")??"").trim().toUpperCase();
   const name=String(formData.get("name")??"").trim();
   const cost=Number(formData.get("cost_price")??0), price=Number(formData.get("selling_price")??0), reorder=Number(formData.get("reorder_level")??0);
   if (!sku || name.length<2 || ![cost,price,reorder].every(Number.isFinite) || Math.min(cost,price,reorder)<0) redirect("/workspace/inventory?error=product");
   const { error }=await supabase.from("inventory_products").insert({
-    tenant_id:tenantId,created_by:user.id,sku,name,
+    tenant_id:tenantId,created_by:userId,sku,name,
     category:String(formData.get("category")??"").trim()||null,
     unit:String(formData.get("unit")??"piece"),cost_price:cost,selling_price:price,reorder_level:reorder,
     barcode:String(formData.get("barcode")??"").trim()||null,
