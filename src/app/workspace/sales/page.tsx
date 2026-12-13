@@ -5,9 +5,8 @@ import {createClient} from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import PosTerminal from "./pos-terminal";
 export default async function SalesPage({searchParams}:{searchParams:Promise<{error?:string}>}){
- const params=await searchParams;const supabase=await createClient();const { userId } = await getWorkspaceIdentity(supabase);
- const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id", userId).eq("status","active").limit(1).maybeSingle();if(!membership)redirect("/onboarding");
- const allowed=["owner","admin","branch_manager","receptionist","cashier"];if(!allowed.includes(membership.role))redirect("/workspace");
+ const params=await searchParams;const supabase=await createClient();const { tenantId, role } = await getWorkspaceIdentity(supabase);
+ const allowed=["owner","admin","branch_manager","receptionist","cashier"];if(!allowed.includes(role))redirect("/workspace");
  const [{data:branches},{data:products},{data:stock},{data:customers},{data:sales}]=await Promise.all([
   supabase.from("branches").select("id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
   supabase.from("inventory_products").select("id,sku,name,selling_price,cost_price,unit").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
