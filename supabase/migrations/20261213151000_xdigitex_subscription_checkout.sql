@@ -64,7 +64,7 @@ begin
  from public.platform_invoices i join public.tenants t on t.id=i.tenant_id join public.tenant_subscription_requests r on r.id=i.subscription_request_id
  join public.platform_plan_versions pv on pv.id=r.requested_plan_version_id join public.platform_plans p on p.id=pv.plan_id
  left join lateral (select pa.provider_reference,pa.status from public.platform_payment_attempts pa where pa.invoice_id=i.id and pa.provider='xdigitex_paylink' order by pa.created_at desc limit 1) a on true
- where i.status in ('issued','partially_paid') order by i.created_at asc limit greatest(1,least(coalesce(p_limit,100),300));
+ where i.status in ('issued','partially_paid','overdue') order by i.created_at asc limit greatest(1,least(coalesce(p_limit,100),300));
 end; $$;
 
 create or replace function public.platform_founder_reconcile_xdigitex_payment(p_invoice_id uuid,p_provider_reference text,p_confirmed_amount numeric,p_founder_note text default null)
