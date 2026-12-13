@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getWorkspaceIdentity, assertWorkspaceModule } from "@/lib/firebase/workspace-identity";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
-async function context(allowTechnician = false) {
+async function context(allowTechnician = false, requiredModules = ["retail", "electronics"]) {
   const supabase = await createClient();
-  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
+  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase, requiredModules);
   if (!["owner","admin","branch_manager","storekeeper", ...(allowTechnician ? ["technician"] : [])].includes(role)) redirect("/workspace/inventory?error=access");
   return { supabase, userId, tenantId };
 }
@@ -70,8 +70,7 @@ export async function transferBranchStock(formData: FormData) {
 }
 
 export async function allocateRepairPart(formData: FormData) {
-  const {supabase,tenantId}=await context(true);
-  await assertWorkspaceModule(supabase,tenantId,"repairs");
+  const {supabase,tenantId}=await context(true, ["repairs"]);
   const {error}=await supabase.rpc("allocate_repair_part",{
     p_tenant_id:tenantId,p_branch_id:String(formData.get("branch_id")??""),
     p_ticket_id:String(formData.get("ticket_id")??""),p_product_id:String(formData.get("product_id")??""),
