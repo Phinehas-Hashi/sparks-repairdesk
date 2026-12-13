@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 -- First owner: create a typed electronics workspace using a verified Firebase identity.
 select set_config(
@@ -122,6 +122,24 @@ select throws_ok(
   '42501',
   'Only the business owner can configure this workspace',
   'unrelated user cannot change another tenant module configuration'
+);
+
+select throws_ok(
+  $select * from public.tenant_capacity_summary(
+    (select id from public.tenants where slug='electronics-workspace-test')
+  )$,
+  '42501',
+  'Owner or administrator access required',
+  'selected tenant must belong to the active user'
+);
+
+select throws_ok(
+  $select * from public.tenant_support_case_history(
+    (select id from public.tenants where slug='electronics-workspace-test')
+  )$,
+  '42501',
+  'Active business membership required',
+  'support history cannot cross tenant boundaries'
 );
 
 select throws_ok(

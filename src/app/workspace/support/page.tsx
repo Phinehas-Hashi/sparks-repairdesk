@@ -32,9 +32,9 @@ export default async function BusinessSupportPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  await getWorkspaceIdentity(supabase);
+  const { tenantId } = await getWorkspaceIdentity(supabase);
 
-  const { data: caseData, error } = await supabase.rpc("tenant_support_case_history", { p_tenant_id: (await getWorkspaceIdentity(supabase)).tenantId });
+  const { data: caseData, error } = await supabase.rpc("tenant_support_case_history", { p_tenant_id: tenantId });
   const cases = (caseData ?? []) as SupportCase[];
   const openCount = cases.filter((item) => !["resolved", "closed"].includes(item.status)).length;
 
