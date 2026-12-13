@@ -77,3 +77,22 @@ export async function saveCommercialAddon(formData: FormData) {
   revalidatePath("/founder/subscriptions");
   revalidatePath("/workspace/subscription");
 }
+
+
+export async function saveTrialAllowances(formData: FormData) {
+  const firebaseUser = await getVerifiedFirebaseUser();
+  if (!firebaseUser) throw new Error("Sign in required.");
+  const db = await createClient();
+  const { data: role, error: roleError } = await db.rpc("current_platform_operator_role");
+  if (roleError || role !== "owner") throw new Error("Founder access required.");
+  const maxBranches = Number(formData.get("max_branches"));
+  const maxTeamMembers = Number(formData.get("max_team_members"));
+  if (!Number.isInteger(maxBranches) || maxBranches < 1 || !Number.isInteger(maxTeamMembers) || maxTeamMembers < 1) {
+    throw new Error("Trial allowances must be whole numbers greater than zero.");
+  }
+  const { error } = await db.rpc("platform_founder_set_trial_allowances", {
+    p_max_branches: maxBranches, p_max_team_members: maxTeamMembers,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/founder/subscriptions");
+}
