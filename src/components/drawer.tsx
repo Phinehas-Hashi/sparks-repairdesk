@@ -54,14 +54,14 @@ export default function Drawer({
             type="button"
             aria-label="Close drawer"
             onClick={() => setOpen(false)}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/70 backdrop-blur-[2px]"
+            className="absolute inset-0 h-full w-full cursor-default animate-[drawer-backdrop-in_160ms_ease-out] bg-black/70 backdrop-blur-[2px]"
           />
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={description ? descriptionId : undefined}
-            className={`absolute inset-y-0 right-0 flex w-full ${widths[size]} flex-col border-l border-white/10 bg-[#15171b] shadow-2xl shadow-black/50`}
+            className={`absolute inset-y-0 right-0 flex w-full ${widths[size]} animate-[drawer-in_180ms_ease-out] flex-col border-l border-white/10 bg-[#15171b] shadow-2xl shadow-black/50`}
           >
             <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[.08] px-5 py-5 sm:px-7">
               <div className="min-w-0">
