@@ -233,4 +233,26 @@ $$;
 revoke all on function public.list_tenant_invitations() from public,anon;
 grant execute on function public.list_tenant_invitations() to authenticated;
 
+
+create or replace function public.tenant_capacity_summary()
+returns table(branch_count bigint,branch_limit integer,team_count bigint,team_limit integer)
+language plpgsql stable security definer set search_path=''
+as $
+declare v_user uuid := private.current_app_user_id(); v_tenant uuid; v_role text; v_limit record;
+begin
+  select tm.tenant_id,tm.role into v_tenant,v_role from public.tenant_members tm
+  where tm.user_id=v_user and tm.status='active' order by tm.created_at limit 1;
+  if v_tenant is null or v_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
+  select * into v_limit from private.tenant_capacity(v_tenant);
+  return query
+  select (select count(*) from public.branches b where b.tenant_id=v_tenant and b.is_active),
+    v_limit.max_branches,
+    (select count(*) from public.tenant_members tm where tm.tenant_id=v_tenant and tm.status in ('active','invited')) +
+      (select count(*) from public.tenant_invitations ti where ti.tenant_id=v_tenant and ti.status='pending' and ti.expires_at>now()),
+    v_limit.max_team_members;
+end;
+$;
+revoke all on function public.tenant_capacity_summary() from public,anon;
+grant execute on function public.tenant_capacity_summary() to authenticated;
+
 commit;
