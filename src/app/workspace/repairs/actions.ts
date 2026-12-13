@@ -153,5 +153,6 @@ export async function updateRepairTicket(formData: FormData) {
 
   revalidatePath("/workspace/repairs");
   revalidatePath(`/workspace/repairs/${ticketId}`);
+  if (action === "collect") redirect(`/workspace/repairs/${ticketId}/receipt`);
   redirect(`/workspace/repairs/${ticketId}?updated=1`);
 }
