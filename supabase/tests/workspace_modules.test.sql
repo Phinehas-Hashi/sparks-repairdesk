@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(21);
 
 -- First owner: create a typed electronics workspace using a verified Firebase identity.
 select set_config(
@@ -72,6 +72,48 @@ select ok(
   ),
   'public authenticated RPC denies disabled module'
 );
+
+select throws_ok(
+  $test$insert into public.inventory_products(tenant_id,sku,name,created_by)
+    values (
+      (select id from public.tenants where slug='electronics-workspace-test'),
+      'MODULE-BLOCK-001','Disabled Retail Product',auth.uid()
+    )$test$,
+  '42501',
+  null,
+  'disabled commerce module blocks direct inventory writes'
+);
+
+select is(
+  (select count(*)::integer from public.inventory_products
+   where tenant_id=(select id from public.tenants where slug='electronics-workspace-test')),
+  0,
+  'disabled commerce module blocks inventory reads'
+);
+
+-- Seed a fixture while bypassing the module trigger, then prove that a SECURITY DEFINER
+-- stock RPC cannot bypass the module entitlement.
+reset role;
+alter table public.inventory_products disable trigger enforce_module_inventory_products;
+insert into public.inventory_products(tenant_id,sku,name,created_by)
+select t.id,'MODULE-STOCK-001','Module Boundary Fixture',private.current_app_user_id()
+from public.tenants t where t.slug='electronics-workspace-test';
+alter table public.inventory_products enable trigger enforce_module_inventory_products;
+
+set local role authenticated;
+
+select throws_ok(
+  $test$select public.record_stock_movement(
+    (select id from public.tenants where slug='electronics-workspace-test'),
+    (select id from public.branches where tenant_id=(select id from public.tenants where slug='electronics-workspace-test') limit 1),
+    (select id from public.inventory_products where sku='MODULE-STOCK-001'),
+    'adjustment_in',1,null,null,null
+  )$test$,
+  '42501',
+  'Workspace module access denied',
+  'SECURITY DEFINER stock RPC cannot bypass disabled commerce module'
+);
+
 
 select throws_ok(
   $test$select public.create_repairdesk_workspace(
