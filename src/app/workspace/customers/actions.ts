@@ -7,11 +7,7 @@ import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 export async function createCustomer(formData: FormData) {
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
-  const { data: membership, error: membershipError } = await supabase
-    .from("tenant_members").select("tenant_id")
-    .eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
-  if (membershipError || !membership) redirect("/onboarding");
+  const { tenantId } = await getWorkspaceIdentity(supabase);
 
   const fullName = String(formData.get("full_name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -23,11 +19,11 @@ export async function createCustomer(formData: FormData) {
   }
 
   const { data: existing } = await supabase.from("customers").select("id")
-    .eq("tenant_id", membership.tenant_id).eq("phone", phone).maybeSingle();
+    .eq("tenant_id", tenantId).eq("phone", phone).maybeSingle();
   if (existing) redirect("/workspace/customers?error=duplicate");
 
   const { error } = await supabase.from("customers").insert({
-    tenant_id: membership.tenant_id, full_name: fullName, phone,
+    tenant_id: tenantId, full_name: fullName, phone,
     email: email || null, notes: notes || null,
   });
   if (error) redirect("/workspace/customers?error=save");

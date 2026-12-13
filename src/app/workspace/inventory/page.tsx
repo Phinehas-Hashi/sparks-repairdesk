@@ -20,21 +20,19 @@ function Select({name,items,placeholder}:{name:string;items:{id:string;label:str
 }
 export default async function InventoryPage({searchParams}:{searchParams:Params}){
  const params=await searchParams;const supabase=await createClient();
- const { userId } = await getWorkspaceIdentity(supabase);
- const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id", userId).eq("status","active").limit(1).maybeSingle();
- if(!membership)redirect("/onboarding");
- if(!["owner","admin","branch_manager","storekeeper","technician"].includes(membership.role))redirect("/workspace");
+ const { tenantId, role } = await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
+ if(!["owner","admin","branch_manager","storekeeper","technician"].includes(role))redirect("/workspace");
  const [{data:branches},{data:productRows},{data:stockRows},{data:supplierRows},{data:movementRows},{data:ticketRows}]=await Promise.all([
-  supabase.from("branches").select("id,name,is_main").eq("tenant_id",membership.tenant_id).eq("is_active",true).order("is_main",{ascending:false}),
-  supabase.from("inventory_products").select("id,sku,name,category,unit,cost_price,selling_price,reorder_level").eq("tenant_id",membership.tenant_id).eq("is_active",true).order("name"),
-  supabase.from("branch_stock").select("branch_id,product_id,quantity,inventory_products(name,sku,unit,reorder_level),branches(name)").eq("tenant_id",membership.tenant_id).order("updated_at",{ascending:false}),
-  supabase.from("inventory_suppliers").select("id,name,phone").eq("tenant_id",membership.tenant_id).eq("is_active",true).order("name"),
-  supabase.from("stock_movements").select("id,movement_type,quantity_delta,created_at,reference,notes,inventory_products(name,sku),branches(name)").eq("tenant_id",membership.tenant_id).order("created_at",{ascending:false}).limit(30),
-  supabase.from("repair_tickets").select("id,ticket_number,device_type,customers(full_name)").eq("tenant_id",membership.tenant_id).in("status",["awaiting_parts","in_repair"]).order("created_at",{ascending:false}).limit(100)
+  supabase.from("branches").select("id,name,is_main").eq("tenant_id",tenantId).eq("is_active",true).order("is_main",{ascending:false}),
+  supabase.from("inventory_products").select("id,sku,name,category,unit,cost_price,selling_price,reorder_level").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
+  supabase.from("branch_stock").select("branch_id,product_id,quantity,inventory_products(name,sku,unit,reorder_level),branches(name)").eq("tenant_id",tenantId).order("updated_at",{ascending:false}),
+  supabase.from("inventory_suppliers").select("id,name,phone").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
+  supabase.from("stock_movements").select("id,movement_type,quantity_delta,created_at,reference,notes,inventory_products(name,sku),branches(name)").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(30),
+  supabase.from("repair_tickets").select("id,ticket_number,device_type,customers(full_name)").eq("tenant_id",tenantId).in("status",["awaiting_parts","in_repair"]).order("created_at",{ascending:false}).limit(100)
  ]);
  const productList=(productRows??[]) as unknown as Product[],stock=(stockRows??[]) as unknown as Stock[],moves=(movementRows??[]) as unknown as Movement[],branchList=(branches??[]) as Branch[];
  const lowStock=stock.filter(s=>s.quantity<=Number(s.inventory_products?.reorder_level??0));
- const canManage=["owner","admin","branch_manager","storekeeper"].includes(membership.role);
+ const canManage=["owner","admin","branch_manager","storekeeper"].includes(role);
  const notices:Record<string,string>={product:"Product could not be saved. Check SKU uniqueness and field values.",supplier:"Supplier could not be saved.",movement:"Check the selected branch, product and quantity.",stock:"Stock movement failed. Check permissions and available quantity.",transfer:"Transfer failed. Check both branches and available stock.",allocation:"Part allocation failed. Check ticket status, assignment and branch stock.",access:"Your role cannot manage inventory."};
  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
   <header className="sticky top-0 z-20 border-b border-white/[.08] bg-[#101113]/95 px-4 py-4 backdrop-blur sm:px-7"><div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3">

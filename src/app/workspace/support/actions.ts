@@ -14,8 +14,9 @@ export async function createBusinessSupportRequest(formData: FormData) {
   }
 
   const supabase = await createClient();
-  await getWorkspaceIdentity(supabase);
+  const { tenantId } = await getWorkspaceIdentity(supabase);
   const { error } = await supabase.rpc("tenant_support_case_create", {
+    p_tenant_id: tenantId,
     p_subject: subject,
     p_description: description,
     p_category: category,

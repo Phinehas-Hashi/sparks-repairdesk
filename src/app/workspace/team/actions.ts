@@ -10,12 +10,12 @@ export async function createTeamInvitation(_previous: InvitationActionState, for
   const firebaseUser = await getVerifiedFirebaseUser();
   if (!firebaseUser) return { error: "Sign in before inviting a team member.", inviteUrl: null };
   const supabase = await createClient();
-  await getWorkspaceIdentity(supabase);
+  const { tenantId } = await getWorkspaceIdentity(supabase);
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const role = String(formData.get("role") ?? "");
   const branchIds = formData.getAll("branch_ids").map(String).filter(Boolean);
   const { data, error } = await supabase.rpc("create_tenant_invitation", {
-    p_email: email, p_role: role, p_branch_ids: branchIds,
+    p_tenant_id: tenantId, p_email: email, p_role: role, p_branch_ids: branchIds,
   });
   if (error) return { error: error.message, inviteUrl: null };
   const invitation = Array.isArray(data) ? data[0] : data;

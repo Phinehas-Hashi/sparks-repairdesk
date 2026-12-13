@@ -44,26 +44,16 @@ function moneyDate(value: string) {
 export default async function RepairsPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
-
-  const { data: membership } = await supabase
-    .from("tenant_members")
-    .select("tenant_id")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .limit(1)
-    .maybeSingle();
-
-  if (!membership) redirect("/onboarding");
+  const { tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
 
   const [{ data: branches }, { data: ticketData, error: ticketError }, { data: customerData }] = await Promise.all([
-    supabase.from("branches").select("id,name,is_main").eq("tenant_id", membership.tenant_id).eq("is_active", true).order("is_main", { ascending: false }),
+    supabase.from("branches").select("id,name,is_main").eq("tenant_id", tenantId).eq("is_active", true).order("is_main", { ascending: false }),
     supabase.from("repair_tickets")
       .select("id,ticket_number,device_type,brand,model,reported_fault,status,created_at,customers(full_name,phone),branches(name)")
-      .eq("tenant_id", membership.tenant_id)
+      .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
       .limit(100),
-    supabase.from("customers").select("id,full_name,phone").eq("tenant_id", membership.tenant_id).order("full_name").limit(500),
+    supabase.from("customers").select("id,full_name,phone").eq("tenant_id", tenantId).order("full_name").limit(500),
   ]);
 
   const tickets = (ticketData ?? []) as unknown as TicketRow[];

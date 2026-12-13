@@ -8,15 +8,14 @@ import Drawer from "@/components/drawer";
 import {getWorkspaceIdentity} from "@/lib/firebase/workspace-identity";
 type Params=Promise<{error?:string;created?:string}>;
 export default async function PurchasesPage({searchParams}:{searchParams:Params}){
- const params=await searchParams;const supabase=await createClient();const {userId}=await getWorkspaceIdentity(supabase);
- const {data:m}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",userId).eq("status","active").limit(1).maybeSingle();if(!m)redirect("/onboarding");
- const manager=["owner","admin","branch_manager","storekeeper"].includes(m.role);const accountant=["owner","admin","branch_manager","accountant"].includes(m.role);
+ const params=await searchParams;const supabase=await createClient();const {tenantId,role}=await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
+ const manager=["owner","admin","branch_manager","storekeeper"].includes(role);const accountant=["owner","admin","branch_manager","accountant"].includes(role);
  const [{data:branches},{data:products},{data:suppliers},{data:orders},{data:ledger}]=await Promise.all([
-  supabase.from("branches").select("id,name").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),
-  supabase.from("inventory_products").select("id,sku,name,cost_price,unit").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),
-  supabase.from("inventory_suppliers").select("id,name,phone,payment_terms").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),
-  supabase.from("purchase_orders").select("id,order_number,status,subtotal,created_at,supplier_id,branch_id,inventory_suppliers(name),branches(name),purchase_order_items(id,product_id,quantity_ordered,quantity_received,unit_cost,inventory_products(name,sku,unit))").eq("tenant_id",m.tenant_id).order("created_at",{ascending:false}).limit(50),
-  supabase.from("supplier_balances").select("supplier_id,outstanding_balance").eq("tenant_id",m.tenant_id)
+  supabase.from("branches").select("id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
+  supabase.from("inventory_products").select("id,sku,name,cost_price,unit").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
+  supabase.from("inventory_suppliers").select("id,name,phone,payment_terms").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
+  supabase.from("purchase_orders").select("id,order_number,status,subtotal,created_at,supplier_id,branch_id,inventory_suppliers(name),branches(name),purchase_order_items(id,product_id,quantity_ordered,quantity_received,unit_cost,inventory_products(name,sku,unit))").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(50),
+  supabase.from("supplier_balances").select("supplier_id,outstanding_balance").eq("tenant_id",tenantId)
  ]);
  const balances=new Map<string,number>();for(const e of ledger??[])balances.set(e.supplier_id,Number(e.outstanding_balance));
  const fmt=(n:number)=>"KSh "+n.toLocaleString("en-KE",{maximumFractionDigits:2});

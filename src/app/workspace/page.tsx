@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getVerifiedFirebaseUser } from "@/lib/firebase/session";
+import { getWorkspaceContext } from "@/lib/firebase/workspace-context";
 import WorkspaceDashboard from "./workspace-dashboard";
 
 type SearchParams = Promise<{ branch?: string }>;
@@ -8,31 +8,22 @@ type StockLine = { quantity: number | string; inventory_products: { name: string
 
 export default async function WorkspacePage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const firebaseUser = await getVerifiedFirebaseUser();
-  if (!firebaseUser) redirect("/login");
-
   const supabase = await createClient();
-  // This Supabase client uses Firebase accessToken; resolve the app UUID through the identity RPC.
-  const { data: userId, error: identityError } = await supabase.rpc("provision_firebase_identity", {
-    p_display_name: firebaseUser.name ?? null,
-  });
-  if (identityError || !userId) redirect("/login?error=identity");
-
-  const { data: membership } = await supabase
-    .from("tenant_members")
-    .select("tenant_id,role")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .limit(1)
-    .maybeSingle();
-  if (!membership) redirect("/onboarding");
+  const workspace = await getWorkspaceContext(supabase);
+  const { firebaseUser, userId, tenantId } = workspace;
+  const moduleCodes = ["repairs", "retail", "electronics"] as const;
+  const moduleChecks = await Promise.all(moduleCodes.map((moduleCode) =>
+    supabase.rpc("tenant_has_module", { p_tenant_id: tenantId, p_module_code: moduleCode })
+  ));
+  if (moduleChecks.some((result) => result.error)) throw new Error("Unable to verify workspace modules.");
+  const enabledModules = moduleCodes.filter((_, index) => moduleChecks[index].data === true);
 
   const [{ data: tenant }, { data: profile }, { data: branchRows }, customerCountResult, staffCountResult] = await Promise.all([
-    supabase.from("tenants").select("name").eq("id", membership.tenant_id).maybeSingle(),
+    supabase.from("tenants").select("name").eq("id", tenantId).maybeSingle(),
     supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
-    supabase.from("branches").select("id,name,is_main").eq("tenant_id", membership.tenant_id).eq("is_active", true).order("is_main", { ascending: false }),
-    supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id),
-    supabase.from("tenant_members").select("user_id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id).eq("status", "active"),
+    supabase.from("branches").select("id,name,is_main").eq("tenant_id", tenantId).eq("is_active", true).order("is_main", { ascending: false }),
+    supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
+    supabase.from("tenant_members").select("user_id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "active"),
   ]);
 
   const branches = (branchRows ?? []) as { id: string; name: string; is_main: boolean }[];
@@ -48,19 +39,19 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
 
   let salesQuery = supabase.from("sales")
     .select("id,receipt_number,total_amount,created_at,status,branches(name)")
-    .eq("tenant_id", membership.tenant_id)
+    .eq("tenant_id", tenantId)
     .gte("created_at", todayStart)
     .lt("created_at", tomorrowStart)
     .order("created_at", { ascending: false })
     .limit(8);
   let repairsQuery = supabase.from("repair_tickets")
     .select("id,ticket_number,device_type,brand,model,reported_fault,status,created_at,customers(full_name,phone),branches(name)")
-    .eq("tenant_id", membership.tenant_id)
+    .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
     .limit(8);
   let stockQuery = supabase.from("branch_stock")
     .select("quantity,inventory_products(name,sku,reorder_level,unit),branches(name)")
-    .eq("tenant_id", membership.tenant_id)
+    .eq("tenant_id", tenantId)
     .limit(500);
 
   if (branchFilter) {
@@ -75,14 +66,14 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     stockQuery,
     (() => {
       let query = supabase.from("repair_tickets").select("id", { count: "exact", head: true })
-        .eq("tenant_id", membership.tenant_id)
+        .eq("tenant_id", tenantId)
         .not("status", "in", "(collected,declined,cancelled,unrepairable)");
       if (branchFilter) query = query.eq("branch_id", branchFilter);
       return query;
     })(),
     (() => {
       let query = supabase.from("repair_tickets").select("id", { count: "exact", head: true })
-        .eq("tenant_id", membership.tenant_id).eq("status", "ready");
+        .eq("tenant_id", tenantId).eq("status", "ready");
       if (branchFilter) query = query.eq("branch_id", branchFilter);
       return query;
     })(),
@@ -104,7 +95,12 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   })) as StockLine[];
   const lowStock = stock.filter((line) => line.inventory_products && Number(line.quantity) <= Number(line.inventory_products.reorder_level));
   const salesTotal = sales.reduce((total, sale) => total + Number((sale as { total_amount: number | string }).total_amount), 0);
-  const warnings = [salesResult.error, repairsResult.error, stockResult.error, repairCountResult.error, readyCountResult.error].filter(Boolean);
+  const hasCommerce = enabledModules.includes("retail") || enabledModules.includes("electronics");
+  const warnings = [
+    ...(hasCommerce ? [salesResult.error] : []),
+    ...(enabledModules.includes("repairs") ? [repairsResult.error, repairCountResult.error, readyCountResult.error] : []),
+    stockResult.error,
+  ].filter(Boolean);
 
   return <WorkspaceDashboard
     businessName={tenant?.name ?? "Your business"}
@@ -121,5 +117,6 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     salesTotal={salesTotal}
     todayLabel={new Intl.DateTimeFormat("en-KE", { dateStyle: "full", timeZone: "Africa/Nairobi" }).format(now)}
     dataWarnings={warnings.map(() => "A dashboard query failed")}
+    enabledModules={enabledModules}
   />;
 }
