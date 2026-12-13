@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import WorkspaceSectionShell from "../workspace-section-shell";
 
-type SearchParams = Promise<{ q?: string }>;
+type SearchParams = Promise<{ q?: string; created?: string; error?: string }>;
 type Customer = {
   id: string; full_name: string; phone: string; email: string | null; created_at: string;
 };
