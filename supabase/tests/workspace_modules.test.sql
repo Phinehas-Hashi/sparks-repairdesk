@@ -58,7 +58,7 @@ select ok(
 );
 
 select throws_ok(
-  $$test$ public.create_repairdesk_workspace(
+  $$test$select public.create_repairdesk_workspace(
     'Invalid Workspace','invalid-workspace-test','Main Branch','electronics_shop',array['retail']::text[]
   )$$,
   '22023',
@@ -125,7 +125,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $test$ * from public.tenant_capacity_summary(
+  $test$select * from public.tenant_capacity_summary(
     (select id from public.tenants where slug='electronics-workspace-test')
   )$test$,
   '42501',
@@ -134,7 +134,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $test$ * from public.tenant_support_case_history(
+  $test$select * from public.tenant_support_case_history(
     (select id from public.tenants where slug='electronics-workspace-test')
   )$test$,
   '42501',
