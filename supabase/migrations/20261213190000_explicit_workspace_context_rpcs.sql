@@ -24,7 +24,7 @@ begin
   end if;
   select tm.role into v_role from public.tenant_members tm
   where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
-  if v_role is null or v_role not in ('owner','admin') then
+  if v_role is null or v_role is null or v_role not in ('owner','admin') then
     raise exception 'Owner or administrator access required' using errcode='42501';
   end if;
   perform 1 from public.tenants t where t.id=p_tenant_id for update;
@@ -61,7 +61,7 @@ begin
   if v_user is null or p_tenant_id is null then raise exception 'Authentication and workspace are required' using errcode='42501'; end if;
   select tm.role into v_actor_role from public.tenant_members tm
   where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
-  if v_actor_role is null or v_actor_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
+  if v_actor_role is null or v_actor_role is null or v_actor_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
   perform 1 from public.tenants t where t.id=p_tenant_id for update;
   if v_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then raise exception 'Enter a valid email address'; end if;
   if p_role not in ('admin','branch_manager','receptionist','technician','cashier','storekeeper','accountant') then raise exception 'Select a valid team role'; end if;
