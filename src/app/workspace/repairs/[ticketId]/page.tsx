@@ -38,34 +38,31 @@ function ActionForm({ticketId, action, label, variant="primary"}:{ticketId:strin
 export default async function RepairDetailPage({params,searchParams}:{params:Params;searchParams:Query}) {
   const {ticketId}=await params; const query=await searchParams;
   const supabase=await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
-  const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role")
-    .eq("user_id",userId).eq("status","active").limit(1).maybeSingle();
-  if(!membership) redirect("/onboarding");
+  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase);
 
   const {data:ticketData,error}=await supabase.from("repair_tickets")
     .select("id,tenant_id,branch_id,ticket_number,device_type,brand,model,serial_or_imei,reported_fault,device_condition,accessories,diagnosis,estimate_amount,approved_at,approval_method,approval_note,approved_by,assigned_to,status,warranty_days,quality_check_passed,quality_check_notes,collected_at,created_at,customers(full_name,phone,email),branches(name)")
-    .eq("id",ticketId).eq("tenant_id",membership.tenant_id).maybeSingle();
+    .eq("id",ticketId).eq("tenant_id",tenantId).maybeSingle();
   if(error||!ticketData) redirect("/workspace/repairs");
   const ticket=ticketData as unknown as Ticket;
 
   const [{data:events},{data:branchStaff}] = await Promise.all([
     supabase.from("repair_ticket_events").select("id,from_status,to_status,note,created_at")
-      .eq("ticket_id",ticketId).eq("tenant_id",membership.tenant_id).order("created_at",{ascending:false}),
-    supabase.from("branch_memberships").select("user_id").eq("tenant_id",membership.tenant_id).eq("branch_id",ticket.branch_id)
+      .eq("ticket_id",ticketId).eq("tenant_id",tenantId).order("created_at",{ascending:false}),
+    supabase.from("branch_memberships").select("user_id").eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id)
   ]);
   const staffIds=(branchStaff??[]).map(row=>row.user_id);
   const [{data:technicians},{data:profiles}] = await Promise.all([
-    staffIds.length ? supabase.from("tenant_members").select("user_id").eq("tenant_id",membership.tenant_id).eq("role","technician").eq("status","active").in("user_id",staffIds) : Promise.resolve({data:[]}),
+    staffIds.length ? supabase.from("tenant_members").select("user_id").eq("tenant_id",tenantId).eq("role","technician").eq("status","active").in("user_id",staffIds) : Promise.resolve({data:[]}),
     staffIds.length ? supabase.from("profiles").select("id,display_name").in("id",staffIds) : Promise.resolve({data:[]})
   ]);
   const names=new Map((profiles??[]).map(profile=>[profile.id,profile.display_name||profile.id.slice(0,8)]));
   const techs:Technician[]=(technicians??[]).map(person=>({id:person.user_id,name:names.get(person.user_id)||person.user_id.slice(0,8)}));
   const assignedName=ticket.assigned_to?names.get(ticket.assigned_to)||ticket.assigned_to.slice(0,8):"Not assigned";
-  const isManager=["owner","admin","branch_manager"].includes(membership.role);
-  const isReception=["owner","admin","branch_manager","receptionist"].includes(membership.role);
-  const isCashier=membership.role==="cashier";
-  const isTechnician=membership.role==="technician" && ticket.assigned_to===userId;
+  const isManager=["owner","admin","branch_manager"].includes(role);
+  const isReception=["owner","admin","branch_manager","receptionist"].includes(role);
+  const isCashier=role==="cashier";
+  const isTechnician=role==="technician" && ticket.assigned_to===userId;
   const isRepairStaff=isManager||isTechnician;
   const isTerminal=terminal.includes(ticket.status);
 
