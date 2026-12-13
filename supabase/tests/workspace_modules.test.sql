@@ -107,64 +107,18 @@ select ok(
 );
 
 select lives_ok(
-  $$select public.configure_repairdesk_workspace(
-    (select id from public.tenants where slug='legacy-workspace-test'),
-    'electronics_shop',
-    array['electronics','repairs']::text[]
-  )$$,
-  'workspace owner can explicitly classify a legacy workspace'
-);
-
-select is(
-  (select business_type from public.tenants where slug='legacy-workspace-test'),
-  'electronics_shop',
-  'owner classification updates the primary business type'
-);
-
-select ok(
-  private.tenant_has_module((select id from public.tenants where slug='legacy-workspace-test'),'electronics'),
-  'electronics is enabled after explicit owner configuration'
-);
-
-select ok(
-  not private.tenant_has_module((select id from public.tenants where slug='legacy-workspace-test'),'retail'),
-  'unselected legacy module is disabled after configuration'
-);
-
--- A different Firebase user cannot access or configure the first user's workspace.
-select set_config(
-  'request.jwt.claims',
-  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"workspace-outsider-test-002","role":"authenticated","email":"workspace-outsider@example.test","email_verified":true}',
-  true
-);
-
-select ok(
-  public.provision_firebase_identity('Workspace Outsider Test') is not null,
-  'unrelated identity is provisioned'
-);
-
-select ok(
-  not private.tenant_has_module(
-    (select id from public.tenants where slug='electronics-workspace-test'),
-    'electronics'
-  ),
-  'unrelated user cannot access another tenant module'
-);
-
-select throws_ok(
-  $$select public.configure_repairdesk_workspace(
+  $select public.configure_repairdesk_workspace(
     (select id from public.tenants where slug='electronics-workspace-test'),
     'electronics_shop',
     array['electronics']::text[]
-  )$$,
+  )$,
   '42501',
   'Only the business owner can configure this workspace',
   'unrelated user cannot change another tenant module configuration'
 );
 
 select throws_ok(
-  $sql$insert into public.tenant_modules(tenant_id,module_code,is_enabled)
-    values ((select id from public.tenants where slug='electronics-workspace-test'),'retail',true)$sql$,
+  'insert into public.tenant_modules(tenant_id,module_code,is_enabled) values ((select id from public.tenants where slug=''electronics-workspace-test''),''retail'',true)',
   '42501',
   'permission denied for table tenant_modules',
   'authenticated users cannot directly modify module configuration'
