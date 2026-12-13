@@ -96,3 +96,22 @@ export async function saveTrialAllowances(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/founder/subscriptions");
 }
+
+
+export async function reviewSubscriptionRequest(formData: FormData) {
+  const firebaseUser = await getVerifiedFirebaseUser();
+  if (!firebaseUser) throw new Error("Sign in required.");
+  const db = await createClient();
+  const { data: role, error: roleError } = await db.rpc("current_platform_operator_role");
+  if (roleError || role !== "owner") throw new Error("Founder access required.");
+  const requestId = String(formData.get("request_id") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  const notes = String(formData.get("founder_notes") ?? "").trim();
+  if (!requestId || !["approved","declined"].includes(decision)) throw new Error("Invalid subscription request decision.");
+  const { error } = await db.rpc("platform_founder_review_subscription_request", {
+    p_request_id: requestId, p_decision: decision, p_notes: notes || null,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/founder/subscriptions");
+  revalidatePath("/workspace/subscription");
+}
