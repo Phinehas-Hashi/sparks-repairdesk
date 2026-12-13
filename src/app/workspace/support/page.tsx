@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { LifeBuoy, Plus, Clock3, CheckCircle2, MessageSquareText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
@@ -33,17 +32,9 @@ export default async function BusinessSupportPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
-  const { data: membership } = await supabase
-    .from("tenant_members")
-    .select("tenant_id")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .limit(1)
-    .maybeSingle();
-  if (!membership) redirect("/onboarding");
+  await getWorkspaceIdentity(supabase);
 
-  const { data: caseData, error } = await supabase.rpc("tenant_support_case_history");
+  const { data: caseData, error } = await supabase.rpc("tenant_support_case_history", { p_tenant_id: (await getWorkspaceIdentity(supabase)).tenantId });
   const cases = (caseData ?? []) as SupportCase[];
   const openCount = cases.filter((item) => !["resolved", "closed"].includes(item.status)).length;
 
