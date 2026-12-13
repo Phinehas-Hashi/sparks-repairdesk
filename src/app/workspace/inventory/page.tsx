@@ -4,6 +4,7 @@ import { ArrowLeft, Boxes, PackagePlus, ArrowLeftRight, History, Truck, Wrench }
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import { createInventoryProduct, createInventorySupplier, recordStockMovement, transferBranchStock, allocateRepairPart } from "./actions";
+import Drawer from "@/components/drawer";
 
 type Params=Promise<{created?:string;error?:string}>;
 type Branch={id:string;name:string;is_main:boolean};
