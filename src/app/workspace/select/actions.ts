@@ -4,14 +4,19 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ACTIVE_WORKSPACE_COOKIE } from "@/lib/firebase/workspace-context";
-import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { getVerifiedFirebaseUser } from "@/lib/firebase/session";
 
 export async function selectWorkspace(formData: FormData) {
   const tenantId = String(formData.get("tenant_id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(tenantId)) redirect("/workspace/select?error=invalid");
 
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
+  const firebaseUser = await getVerifiedFirebaseUser();
+  if (!firebaseUser) redirect("/login");
+  const { data: userId, error: identityError } = await supabase.rpc("provision_firebase_identity", {
+    p_display_name: firebaseUser.name ?? null,
+  });
+  if (identityError || !userId) redirect("/login?error=identity");
   const { data: membership, error } = await supabase
     .from("tenant_members")
     .select("tenant_id")
