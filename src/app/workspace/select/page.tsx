@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { getVerifiedFirebaseUser } from "@/lib/firebase/session";
 import { selectWorkspace } from "./actions";
 
 export default async function WorkspaceSelectPage({
@@ -10,7 +10,12 @@ export default async function WorkspaceSelectPage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
+  const firebaseUser = await getVerifiedFirebaseUser();
+  if (!firebaseUser) redirect("/login");
+  const { data: userId, error: identityError } = await supabase.rpc("provision_firebase_identity", {
+    p_display_name: firebaseUser.name ?? null,
+  });
+  if (identityError || !userId) redirect("/login?error=identity");
   const { data: memberships, error } = await supabase
     .from("tenant_members")
     .select("tenant_id,role,tenants(name,business_type)")
