@@ -2,16 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Building2, MapPin, Phone, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import WorkspaceSectionShell from "../workspace-section-shell";
 
 type Branch = { id: string; name: string; code: string; phone: string | null; email: string | null; address: string | null; is_main: boolean; is_active: boolean; created_at: string };
 
 export default async function BranchesPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { userId } = await getWorkspaceIdentity(supabase);
   const { data: membership } = await supabase.from("tenant_members").select("tenant_id,role")
-    .eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
+    .eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
   if (!membership) redirect("/onboarding");
   const [{ data: branches, error }, { count: staffCount }] = await Promise.all([
     supabase.from("branches").select("id,name,code,phone,email,address,is_main,is_active,created_at")
