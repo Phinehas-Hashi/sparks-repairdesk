@@ -22,7 +22,7 @@ export default async function WorkspaceSubscriptionPage({searchParams}:{searchPa
   ]);
   const subscription=subscriptions?.[0];
   const allPlans=(plans??[]) as unknown as Plan[];
-  const published=allPlans.map(plan=>({...plan,versions:plan.platform_plan_versions.filter(v=>v.is_published&&new Date(v.effective_from)<=new Date()&&(!v.effective_until||new Date(v.effective_until)>new Date())).sort((a,b)=>b.version-a.version)})).filter(plan=>plan.versions.length>0);
+  const published=allPlans.map(plan=>({...plan,versions:plan.platform_plan_versions.filter(v=>v.is_published&&new Date(v.effective_from).getTime()<=Date.now()&&(!v.effective_until||new Date(v.effective_until).getTime()>Date.now())).sort((a,b)=>b.version-a.version)})).filter(plan=>plan.versions.length>0);
   const currentPlan=subscription?allPlans.find(p=>p.platform_plan_versions.some(v=>v.id===subscription.plan_version_id)):undefined;
   const currentVersion=currentPlan?.platform_plan_versions.find(v=>v.id===subscription?.plan_version_id);
   const addonRows=(addons??[]) as unknown as Addon[];
