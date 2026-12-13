@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { saveCommercialAddon } from "./actions";
+import Drawer from "@/components/drawer";
 
 export type Addon = {
   addon_id: string; code: string; name: string; description: string | null;
@@ -26,6 +27,7 @@ export default function AddonCatalog({ addons }: { addons: Addon[] }) {
       </article>)}
       {!addons.length && <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-xs text-white/40">No add-ons have been configured.</div>}
     </div>
+    <Drawer open={selected !== undefined} onOpenChange={(open) => { if (!open) setSelected(undefined); }} title={selected ? `Edit ${selected.name}` : "New add-on"} description="Configure add-on pricing and billing rules. Publishing creates a new price record." size="lg">
     {selected !== undefined && <div className="rounded-2xl border border-[#d8ad58]/20 bg-[#15181d] p-5">
       <div className="mb-4 flex items-center justify-between"><div><h3 className="font-semibold">{selected ? `Edit ${selected.name}` : "New add-on"}</h3><p className="mt-1 text-[10px] text-white/40">Publishing creates a new price record. Historical subscription items retain their captured unit price.</p></div><button type="button" onClick={()=>setSelected(undefined)} className="text-xs text-white/45">Close</button></div>
       <form action={async data=>{setMessage("");try{await saveCommercialAddon(data);setMessage(data.get("publish")==="true"?"Add-on price published.":"Add-on draft saved.");setSelected(undefined);}catch(e){setMessage(e instanceof Error?e.message:"Could not save add-on.");}}} className="grid gap-4 md:grid-cols-2">
@@ -40,5 +42,6 @@ export default function AddonCatalog({ addons }: { addons: Addon[] }) {
       </form>
       {message&&<p role="status" className="mt-3 text-xs text-white/60">{message}</p>}
     </div>}
+    </Drawer>
   </section>;
 }
