@@ -73,11 +73,20 @@ select ok(
   'public authenticated RPC denies disabled module'
 );
 
+select public.create_repairdesk_workspace(
+  'Repairs Only Workspace Test',
+  'repairs-only-workspace-test',
+  'Main Branch',
+  'repair_shop',
+  array['repairs']::text[]
+);
+
+
 select throws_ok(
   $test$insert into public.inventory_products(tenant_id,sku,name,created_by)
     values (
       (select id from public.tenants where slug='electronics-workspace-test'),
-      'MODULE-BLOCK-001','Disabled Retail Product',auth.uid()
+      'MODULE-BLOCK-001','Disabled Commerce Product',private.current_app_user_id()
     )$test$,
   '42501',
   'Workspace module access denied',
@@ -92,14 +101,14 @@ reset role;
 alter table public.inventory_products disable trigger enforce_module_inventory_products;
 insert into public.inventory_products(tenant_id,sku,name,created_by)
 select t.id,'MODULE-STOCK-001','Module Boundary Fixture',private.current_app_user_id()
-from public.tenants t where t.slug='electronics-workspace-test';
+from public.tenants t where t.slug='repairs-only-workspace-test';
 alter table public.inventory_products enable trigger enforce_module_inventory_products;
 
 set local role authenticated;
 
 select is(
   (select count(*)::integer from public.inventory_products
-   where tenant_id=(select id from public.tenants where slug='electronics-workspace-test')),
+   where tenant_id=(select id from public.tenants where slug='repairs-only-workspace-test')),
   1,
   'repairs module can read the spare-parts catalogue without enabling commerce'
 );
