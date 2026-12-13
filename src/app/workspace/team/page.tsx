@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, BriefcaseBusiness, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import WorkspaceSectionShell from "../workspace-section-shell";
 
 type Member = { user_id: string; role: string; status: string; joined_at: string | null; created_at: string };
@@ -13,10 +14,9 @@ const roleLabels: Record<string, string> = {
 
 export default async function TeamPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { userId } = await getWorkspaceIdentity(supabase);
   const { data: membership } = await supabase.from("tenant_members").select("tenant_id,role")
-    .eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
+    .eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
   if (!membership) redirect("/onboarding");
   const [{ data: members, error }, { data: branches }] = await Promise.all([
     supabase.from("tenant_members").select("user_id,role,status,joined_at,created_at")
