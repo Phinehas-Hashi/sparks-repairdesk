@@ -163,8 +163,8 @@ select throws_ok(
 );
 
 select throws_ok(
-  $insert into public.tenant_modules(tenant_id,module_code,is_enabled)
-    values ((select id from public.tenants where slug='electronics-workspace-test'),'retail',true)$,
+  $sql$insert into public.tenant_modules(tenant_id,module_code,is_enabled)
+    values ((select id from public.tenants where slug='electronics-workspace-test'),'retail',true)$sql$,
   '42501',
   'permission denied for table tenant_modules',
   'authenticated users cannot directly modify module configuration'
