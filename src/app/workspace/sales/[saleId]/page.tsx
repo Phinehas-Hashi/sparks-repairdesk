@@ -4,9 +4,10 @@ import {ArrowLeft,RotateCcw} from "lucide-react";
 import {createClient} from "@/lib/supabase/server";
 import {recordSalePayment,recordSaleReturn} from "../actions";
 import PrintButton from "../print-button";
+import {getWorkspaceIdentity} from "@/lib/firebase/workspace-identity";
 export default async function SaleReceiptPage({params,searchParams}:{params:Promise<{saleId:string}>;searchParams:Promise<{error?:string;returned?:string;payment?:string}>}){
- const {saleId}=await params;const query=await searchParams;const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:member}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(!member)redirect("/onboarding");
+ const {saleId}=await params;const query=await searchParams;const supabase=await createClient();const {userId}=await getWorkspaceIdentity(supabase);
+ const {data:member}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",userId).eq("status","active").limit(1).maybeSingle();if(!member)redirect("/onboarding");
  const {data:sale}=await supabase.from("sales").select("*,branches(name),customers(full_name,phone)").eq("id",saleId).eq("tenant_id",member.tenant_id).maybeSingle();if(!sale)notFound();
  const [{data:items},{data:payments},{data:returns}]=await Promise.all([
   supabase.from("sale_items").select("*").eq("sale_id",saleId).eq("tenant_id",member.tenant_id).order("created_at"),
