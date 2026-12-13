@@ -95,7 +95,12 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   })) as StockLine[];
   const lowStock = stock.filter((line) => line.inventory_products && Number(line.quantity) <= Number(line.inventory_products.reorder_level));
   const salesTotal = sales.reduce((total, sale) => total + Number((sale as { total_amount: number | string }).total_amount), 0);
-  const warnings = [salesResult.error, repairsResult.error, stockResult.error, repairCountResult.error, readyCountResult.error].filter(Boolean);
+  const hasCommerce = enabledModules.includes("retail") || enabledModules.includes("electronics");
+  const warnings = [
+    ...(hasCommerce ? [salesResult.error] : []),
+    ...(enabledModules.includes("repairs") ? [repairsResult.error, repairCountResult.error, readyCountResult.error] : []),
+    stockResult.error,
+  ].filter(Boolean);
 
   return <WorkspaceDashboard
     businessName={tenant?.name ?? "Your business"}
