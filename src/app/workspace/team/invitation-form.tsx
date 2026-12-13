@@ -11,7 +11,7 @@ export default function TeamInvitationForm({ branches }: { branches: BranchOptio
   const [state, action, pending] = useActionState(createTeamInvitation, initialState);
   const [role, setRole] = useState("technician");
   return <section className="rounded-xl border border-[#d8ad58]/20 bg-[#191b1f] p-5">
-    <div className="mb-4"><h2 className="text-sm font-semibold">Invite a team member</h2><p className="mt-1 text-xs text-white/40">Invitations are verified against the recipient's Firebase email and expire after seven days. Each invitation consumes a team seat.</p></div>
+    <div className="mb-4"><h2 className="text-sm font-semibold">Invite a team member</h2><p className="mt-1 text-xs text-white/40">Invitations are verified against the recipient&apos;s Firebase email and expire after seven days. Each invitation consumes a team seat.</p></div>
     <form action={action} className="grid gap-3 md:grid-cols-2">
       <input name="email" type="email" required placeholder="Team member email address" className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-xs text-white outline-none"/>
       <select name="role" value={role} onChange={e=>setRole(e.target.value)} className="rounded-xl border border-white/10 bg-[#101113] px-3 py-3 text-xs text-white">
