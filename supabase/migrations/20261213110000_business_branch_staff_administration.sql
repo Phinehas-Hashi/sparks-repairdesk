@@ -74,8 +74,9 @@ declare
   v_branches integer;
   v_members integer;
   v_status text;
+  v_trial_ends timestamptz;
 begin
-  select t.status into v_status from public.tenants t where t.id=p_tenant_id;
+  select t.status,t.trial_ends_at into v_status,v_trial_ends from public.tenants t where t.id=p_tenant_id;
   select s.id,pv.entitlements into v_subscription_id,v_entitlements
   from public.tenant_subscriptions s
   join public.platform_plan_versions pv on pv.id=s.plan_version_id
@@ -83,7 +84,7 @@ begin
   order by s.created_at desc limit 1;
 
   if v_subscription_id is null then
-    if v_status not in ('trial','active','grace') then
+    if v_status not in ('trial','active','grace') or (v_status='trial' and v_trial_ends<=now()) then
       return query select 0,0; return;
     end if;
     select ts.max_branches,ts.max_team_members into v_branches,v_members
@@ -125,6 +126,7 @@ begin
   select tm.tenant_id,tm.role into v_tenant,v_role from public.tenant_members tm
   where tm.user_id=v_user and tm.status='active' order by tm.created_at limit 1;
   if v_tenant is null or v_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
+  perform 1 from public.tenants t where t.id=v_tenant for update;
   if nullif(trim(p_name),'') is null or length(trim(p_name))>100 then raise exception 'Enter a valid branch name'; end if;
   if nullif(trim(p_code),'') is null or length(trim(p_code))>24 then raise exception 'Enter a valid branch code'; end if;
   select * into v_limit from private.tenant_capacity(v_tenant);
@@ -158,6 +160,7 @@ begin
   select tm.tenant_id,tm.role into v_tenant,v_actor_role from public.tenant_members tm
   where tm.user_id=v_user and tm.status='active' order by tm.created_at limit 1;
   if v_tenant is null or v_actor_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
+  perform 1 from public.tenants t where t.id=v_tenant for update;
   if v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then raise exception 'Enter a valid email address'; end if;
   if p_role not in ('admin','branch_manager','receptionist','technician','cashier','storekeeper','accountant') then raise exception 'Select a valid team role'; end if;
   if p_role='admin' and v_actor_role<>'owner' then raise exception 'Only the business owner can invite an administrator' using errcode='42501'; end if;
@@ -166,6 +169,7 @@ begin
   if p_role not in ('admin') and cardinality(coalesce(p_branch_ids,'{}'::uuid[]))=0 then raise exception 'Assign at least one branch'; end if;
   select * into v_limit from private.tenant_capacity(v_tenant);
   select count(*) into v_count from public.tenant_members tm where tm.tenant_id=v_tenant and tm.status in ('active','invited');
+  v_count := v_count + (select count(*) from public.tenant_invitations ti where ti.tenant_id=v_tenant and ti.status='pending' and ti.expires_at>now());
   select count(*) into v_branch_count from public.tenant_invitations ti where ti.tenant_id=v_tenant and ti.email=v_email and ti.status='pending' and ti.expires_at>now();
   if v_count >= v_limit.max_team_members then raise exception 'Team member allowance reached. Upgrade your plan or add team capacity.' using errcode='P0001'; end if;
   if v_branch_count>0 or exists(select 1 from public.tenant_members tm join private.app_users au on au.id=tm.user_id where tm.tenant_id=v_tenant and lower(au.email)=v_email and tm.status in ('active','invited')) then raise exception 'This email already belongs to the business or has a pending invitation'; end if;
@@ -196,6 +200,8 @@ begin
   if v_invitation.id is null or v_invitation.status<>'pending' or v_invitation.expires_at<=now() then raise exception 'Invitation is invalid or expired'; end if;
   if v_invitation.email<>v_email then raise exception 'This invitation belongs to a different email address' using errcode='42501'; end if;
   if exists(select 1 from public.tenant_members tm where tm.tenant_id=v_invitation.tenant_id and tm.user_id=v_user) then raise exception 'You already belong to this business'; end if;
+  perform 1 from public.tenants t where t.id=v_invitation.tenant_id for update;
+  if (select count(*) from public.tenant_members tm where tm.tenant_id=v_invitation.tenant_id and tm.status in ('active','invited')) + (select count(*) from public.tenant_invitations ti where ti.tenant_id=v_invitation.tenant_id and ti.status='pending' and ti.expires_at>now() and ti.id<>v_invitation.id) >= (select c.max_team_members from private.tenant_capacity(v_invitation.tenant_id) c) then raise exception 'Team member allowance has changed. Ask the business owner to increase capacity.'; end if;
   insert into public.tenant_members(tenant_id,user_id,role,status,invited_by,joined_at)
   values(v_invitation.tenant_id,v_user,v_invitation.role,'active',v_invitation.invited_by,now());
   foreach v_branch in array v_invitation.branch_ids loop
