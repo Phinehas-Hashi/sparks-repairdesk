@@ -126,7 +126,7 @@ using (exists(
 create or replace function public.tenant_subscription_request_history()
 returns table(id uuid,plan_name text,plan_version integer,billing_interval text,status text,created_at timestamptz,founder_notes text)
 language plpgsql stable security definer set search_path=''
-as $
+as $$
 declare v_user uuid := private.current_app_user_id(); v_tenant uuid; v_role text;
 begin
   select tm.tenant_id,tm.role into v_tenant,v_role from public.tenant_members tm
@@ -139,7 +139,7 @@ begin
   join public.platform_plans p on p.id=pv.plan_id
   where r.tenant_id=v_tenant order by r.created_at desc limit 50;
 end;
-$;
+$$
 revoke all on function public.tenant_subscription_request_history() from public,anon;
 grant execute on function public.tenant_subscription_request_history() to authenticated;
 
