@@ -11,8 +11,10 @@ export default async function OnboardingPage() {
     p_display_name: user.name ?? null,
   });
   if (error || !appUserId) redirect("/login?error=identity");
-  const { data: memberships } = await supabase
-    .from("tenant_members").select("tenant_id").eq("user_id", appUserId).eq("status", "active").limit(1);
-  if (memberships?.length) redirect("/workspace");
+  const { data: memberships, error: membershipError } = await supabase
+    .from("tenant_members").select("tenant_id").eq("user_id", appUserId).eq("status", "active");
+  if (membershipError) redirect("/login?error=workspace");
+  if ((memberships?.length ?? 0) > 1) redirect("/workspace/select");
+  if (memberships?.length === 1) redirect("/workspace");
   return <OnboardingForm email={user.email ?? ""} />;
 }
