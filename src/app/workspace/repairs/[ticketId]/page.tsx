@@ -38,7 +38,7 @@ function ActionForm({ticketId, action, label, variant="primary"}:{ticketId:strin
 export default async function RepairDetailPage({params,searchParams}:{params:Params;searchParams:Query}) {
   const {ticketId}=await params; const query=await searchParams;
   const supabase=await createClient();
-  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase);
+  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase, ["repairs"]);
 
   const {data:ticketData,error}=await supabase.from("repair_tickets")
     .select("id,tenant_id,branch_id,ticket_number,device_type,brand,model,serial_or_imei,reported_fault,device_condition,accessories,diagnosis,estimate_amount,approved_at,approval_method,approval_note,approved_by,assigned_to,status,warranty_days,quality_check_passed,quality_check_notes,collected_at,created_at,customers(full_name,phone,email),branches(name)")
