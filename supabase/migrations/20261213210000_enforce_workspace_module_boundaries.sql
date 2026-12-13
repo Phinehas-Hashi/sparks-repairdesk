@@ -70,10 +70,19 @@ on public.repair_ticket_parts as restrictive for all to authenticated
 using ((select private.tenant_has_module(tenant_id,'repairs')))
 with check ((select private.tenant_has_module(tenant_id,'repairs')));
 
-create policy "module boundary inventory products"
-on public.inventory_products as restrictive for all to authenticated
+create policy "module boundary inventory products read"
+on public.inventory_products as restrictive for select to authenticated
+using ((select private.tenant_has_module(tenant_id,'repairs') or private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics')));
+create policy "module boundary inventory products insert"
+on public.inventory_products as restrictive for insert to authenticated
+with check ((select private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics')));
+create policy "module boundary inventory products update"
+on public.inventory_products as restrictive for update to authenticated
 using ((select private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics')))
 with check ((select private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics')));
+create policy "module boundary inventory products delete"
+on public.inventory_products as restrictive for delete to authenticated
+using ((select private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics')));
 
 create policy "module boundary inventory suppliers"
 on public.inventory_suppliers as restrictive for all to authenticated
@@ -87,8 +96,12 @@ with check ((select private.tenant_has_module(tenant_id,'repairs') or private.te
 
 create policy "module boundary stock movements"
 on public.stock_movements as restrictive for all to authenticated
-using ((select private.tenant_has_module(tenant_id,'repairs') or private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics')))
-with check ((select private.tenant_has_module(tenant_id,'repairs') or private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics')));
+using ((select case when movement_type='repair_use'
+  then private.tenant_has_module(tenant_id,'repairs')
+  else private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics') end))
+with check ((select case when movement_type='repair_use'
+  then private.tenant_has_module(tenant_id,'repairs')
+  else private.tenant_has_module(tenant_id,'retail') or private.tenant_has_module(tenant_id,'electronics') end));
 
 create policy "module boundary sales"
 on public.sales as restrictive for all to authenticated
