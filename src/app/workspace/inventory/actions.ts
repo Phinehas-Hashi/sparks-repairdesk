@@ -7,12 +7,9 @@ import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 async function context(allowTechnician = false) {
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
-  const { data: membership } = await supabase.from("tenant_members").select("tenant_id,role")
-    .eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
-  if (!membership) redirect("/onboarding");
-  if (!["owner","admin","branch_manager","storekeeper", ...(allowTechnician ? ["technician"] : [])].includes(membership.role)) redirect("/workspace/inventory?error=access");
-  return { supabase, userId, tenantId: membership.tenant_id };
+  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase);
+  if (!["owner","admin","branch_manager","storekeeper", ...(allowTechnician ? ["technician"] : [])].includes(role)) redirect("/workspace/inventory?error=access");
+  return { supabase, userId, tenantId };
 }
 
 export async function createInventoryProduct(formData: FormData) {
