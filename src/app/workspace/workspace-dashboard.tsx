@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   Activity, Boxes, BriefcaseBusiness,
   Building2, ChevronDown, CircleDollarSign, ClipboardList, LayoutDashboard,
-  LogOut, Menu, ShieldCheck, Smartphone, Users, Wrench, X,
+  LogOut, Menu, ShieldCheck, Smartphone, Users, Wrench, X, CreditCard,
 } from "lucide-react";
 
 type Branch = { id: string; name: string; is_main?: boolean };
@@ -76,6 +76,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
     { label: "Team", href: "/workspace/team", icon: BriefcaseBusiness },
     { label: "Branches", href: "/workspace/branches", icon: Building2 },
     { label: "Finance", href: "/workspace/finance", icon: Activity },
+    { label: "Packages & billing", href: "/workspace/subscription", icon: CreditCard },
   ];
 
   return <div className="min-h-screen bg-[#101113] text-[#f5f3ee] lg:flex">

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/auth/actions";
-import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X } from "lucide-react";
+import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X, CreditCard } from "lucide-react";
 
 const links = [
   { href: "/workspace", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -16,6 +16,7 @@ const links = [
   { href: "/workspace/team", label: "Team", icon: BriefcaseBusiness },
   { href: "/workspace/branches", label: "Branches", icon: Building2 },
   { href: "/workspace/finance", label: "Finance", icon: Activity },
+  { href: "/workspace/subscription", label: "Packages & billing", icon: CreditCard },
 ];
 
 export default function WorkspaceSectionShell({ children }: { children: React.ReactNode }) {
