@@ -16,22 +16,19 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   const params = await searchParams;
   const query = (params.q ?? "").replace(/[^a-zA-Z0-9@.+ _-]/g, " ").trim().slice(0, 80);
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
-  const { data: membership } = await supabase.from("tenant_members")
-    .select("tenant_id,role").eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
-  if (!membership) redirect("/onboarding");
+  const { tenantId } = await getWorkspaceIdentity(supabase);
 
   let customerQuery = supabase.from("customers")
     .select("id,full_name,phone,email,created_at")
-    .eq("tenant_id", membership.tenant_id)
+    .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
     .limit(500);
   if (query) customerQuery = customerQuery.or(`full_name.ilike.%${query}%,phone.ilike.%${query}%,email.ilike.%${query}%`);
   const [{ data: customers, error }, { count: totalCount }, { data: recentTickets }] = await Promise.all([
     customerQuery,
-    supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id),
+    supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
     supabase.from("repair_tickets").select("customer_id,ticket_number,status,created_at")
-      .eq("tenant_id", membership.tenant_id).order("created_at", { ascending: false }).limit(500),
+      .eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(500),
   ]);
   const latestByCustomer = new Map<string, { ticket_number: string; status: string; created_at: string }>();
   for (const ticket of recentTickets ?? []) if (!latestByCustomer.has(ticket.customer_id)) latestByCustomer.set(ticket.customer_id, ticket);
