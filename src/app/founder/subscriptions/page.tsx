@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import SubscriptionDirectory from "./subscription-directory";
 import CommercialCatalog from "./commercial-catalog";
-import AddonCatalog from "./addon-catalog";
+import AddonCatalog, { type Addon } from "./addon-catalog";
 
 type Subscription = {
   id: string;
@@ -41,7 +41,7 @@ export default async function FounderSubscriptions() {
       {plansError && <div role="alert" className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">The commercial catalogue could not be loaded. Confirm the founder pricing migration has been applied.</div>}
       <CommercialCatalog plans={(plans ?? []) as Plan[]}/>
       {addonsError && <div role="alert" className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">The add-on catalogue could not be loaded. Confirm the founder pricing migration has been applied.</div>}
-      <AddonCatalog addons={(addons ?? []) as import("./addon-catalog").default extends (props: {addons: infer A}) => unknown ? A : never}/>
+      <AddonCatalog addons={(addons ?? []) as Addon[]}/>
       <div className="border-t border-white/[.08] pt-7">
         <div className="mb-5"><h2 className="text-xl font-semibold">Business subscriptions</h2><p className="mt-1 text-xs text-white/40">Trial periods, renewals and subscription exceptions.</p></div>
         {error && <div role="alert" className="mb-4 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm text-amber-200">Subscription records are unavailable. Confirm the billing read policies and founder role.</div>}
