@@ -15,7 +15,7 @@ export async function createSale(formData:FormData){
  const branchId=String(formData.get("branch_id")??"");const customerId=String(formData.get("customer_id")??"")||null;const discount=Number(formData.get("discount")??0);
  if(!branchId||!Array.isArray(items)||!Array.isArray(payments)||!Number.isFinite(discount)||discount<0)redirect("/workspace/sales?error=invalid");
  const {data,error}=await supabase.rpc("create_repairdesk_sale",{p_tenant_id:tenantId,p_branch_id:branchId,p_customer_id:customerId,p_items:items as never,p_payments:payments as never,p_discount:discount});
- if(error||!data)redirect("/workspace/sales?error=checkout");
+ if(error||!data){console.error("[sales] checkout failed",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint});const message=(error?.message??"").toLowerCase();const reason=error?.code==="42501"?"access":message.includes("insufficient stock")?"stock":message.includes("product unavailable")?"product":message.includes("payment")?"payment":message.includes("branch")?"branch":"checkout";redirect("/workspace/sales?error="+reason);}
  revalidatePath("/workspace/sales");redirect("/workspace/sales/"+data);
 }
 export async function recordSaleReturn(formData:FormData){
