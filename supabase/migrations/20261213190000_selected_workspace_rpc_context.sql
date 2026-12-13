@@ -46,7 +46,7 @@ begin
   if v_user is null or v_actor_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
   perform 1 from public.tenants t where t.id=p_tenant_id for update;
   if not found then raise exception 'Workspace not found' using errcode='42501'; end if;
-  if v_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+ then raise exception 'Enter a valid email address'; end if;
+  if v_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then raise exception 'Enter a valid email address'; end if;
   if p_role not in ('admin','branch_manager','receptionist','technician','cashier','storekeeper','accountant') then raise exception 'Select a valid team role'; end if;
   if p_role='admin' and v_actor_role<>'owner' then raise exception 'Only the business owner can invite an administrator' using errcode='42501'; end if;
   if cardinality(coalesce(p_branch_ids,'{}'::uuid[]))>50 then raise exception 'Too many branch assignments'; end if;
