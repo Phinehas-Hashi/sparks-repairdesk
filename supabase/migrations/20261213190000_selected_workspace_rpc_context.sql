@@ -182,7 +182,7 @@ language plpgsql
 stable
 security definer
 set search_path=''
-as $
+as $$
 declare
   v_actor uuid := private.current_app_user_id();
   v_count integer;
@@ -202,81 +202,81 @@ begin
   end if;
   return v_tenant;
 end;
-$;
+$$;
 
 revoke all on function private.require_single_active_tenant() from public,anon,authenticated;
 
 create or replace function public.create_tenant_branch(
   p_name text,p_code text,p_phone text default null,p_email text default null,p_address text default null
 ) returns uuid language plpgsql security definer set search_path=''
-as $
+as $$
 begin
   return public.create_tenant_branch(private.require_single_active_tenant(),p_name,p_code,p_phone,p_email,p_address);
 end;
-$;
+$$;
 
 create or replace function public.create_tenant_invitation(
   p_email text,p_role text,p_branch_ids uuid[] default '{}'::uuid[]
 ) returns table(invitation_id uuid,invite_token text,expires_at timestamptz)
 language plpgsql security definer set search_path=''
-as $
+as $$
 begin
   return query select * from public.create_tenant_invitation(private.require_single_active_tenant(),p_email,p_role,p_branch_ids);
 end;
-$;
+$$;
 
 create or replace function public.list_tenant_invitations()
 returns table(id uuid,email text,role text,status text,expires_at timestamptz,created_at timestamptz)
 language plpgsql stable security definer set search_path=''
-as $
+as $$
 begin
   return query select * from public.list_tenant_invitations(private.require_single_active_tenant());
 end;
-$;
+$$;
 
 create or replace function public.request_tenant_subscription_change(p_plan_version_id uuid,p_billing_interval text)
 returns uuid language plpgsql security definer set search_path=''
-as $
+as $$
 begin
   return public.request_tenant_subscription_change(private.require_single_active_tenant(),p_plan_version_id,p_billing_interval);
 end;
-$;
+$$;
 
 create or replace function public.tenant_capacity_summary()
 returns table(branch_count bigint,branch_limit integer,team_count bigint,team_limit integer)
 language plpgsql stable security definer set search_path=''
-as $
+as $$
 begin
   return query select * from public.tenant_capacity_summary(private.require_single_active_tenant());
 end;
-$;
+$$;
 
 create or replace function public.tenant_subscription_request_history()
 returns table(id uuid,plan_name text,plan_version integer,billing_interval text,status text,created_at timestamptz,founder_notes text)
 language plpgsql stable security definer set search_path=''
-as $
+as $$
 begin
   return query select * from public.tenant_subscription_request_history(private.require_single_active_tenant());
 end;
-$;
+$$;
 
 create or replace function public.tenant_support_case_create(
   p_subject text,p_description text,p_category text default 'general'
 ) returns uuid language plpgsql security definer set search_path=''
-as $
+as $$
 begin
   return public.tenant_support_case_create(private.require_single_active_tenant(),p_subject,p_description,p_category);
 end;
-$;
+$$;
 
 create or replace function public.tenant_support_case_history()
 returns table(case_id uuid,subject text,description text,category text,priority text,status text,created_at timestamptz,updated_at timestamptz,resolved_at timestamptz)
 language plpgsql stable security definer set search_path=''
-as $
+as $$
 begin
   return query select * from public.tenant_support_case_history(private.require_single_active_tenant());
 end;
-$;
+$$;
 
 revoke all on function public.create_tenant_branch(text,text,text,text,text) from public,anon;
 revoke all on function public.create_tenant_invitation(text,text,uuid[]) from public,anon;
