@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import { createRepairTicket } from "./actions";
+import Drawer from "@/components/drawer";
 
 type SearchParams = Promise<{ created?: string; error?: string }>;
 type TicketRow = {
@@ -73,7 +74,23 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
           <Link href="/workspace" className="rounded-lg border border-white/10 p-2 text-white/60 hover:text-white"><ArrowLeft size={17}/></Link>
           <div><p className="text-sm font-semibold">Repair management</p><p className="mt-1 text-[10px] text-white/35">Live workspace · persistent repair records</p></div>
         </div>
-        <a href="#new-ticket" className="inline-flex items-center gap-2 rounded-lg bg-[#d8ad58] px-3 py-2.5 text-xs font-semibold text-[#171717]"><Plus size={15}/> New ticket</a>
+        <Drawer title="Register a repair" description="Capture the customer's details and device condition. The ticket and customer profile are saved together." trigger={<button type="button" className="inline-flex items-center gap-2 rounded-lg bg-[#d8ad58] px-3 py-2.5 text-xs font-semibold text-[#171717]"><Plus size={15}/> New ticket</button>} size="lg">
+        <div className="mb-5"><h2 className="text-base font-semibold">Register a repair</h2><p className="mt-1 text-xs text-white/40">Customer and ticket are saved together in one database transaction.</p></div>
+        {!branches?.length ? <p className="rounded-lg border border-amber-300/20 bg-amber-300/[.06] p-4 text-xs text-amber-100/80">No active branch is available to this account. Ask the business owner to configure branch access before receiving devices.</p> : <form action={createRepairTicket} className="grid gap-4 sm:grid-cols-2">
+          <label className="text-xs text-white/55">Branch<select name="branch_id" required className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white">{branches.map((branch)=><option key={branch.id} value={branch.id}>{branch.name}{branch.is_main ? " · Main" : ""}</option>)}</select></label>
+          <label className="text-xs text-white/55">Customer name<input name="customer_name" required minLength={2} maxLength={120} placeholder="Customer full name" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55">Customer phone<input name="customer_phone" required minLength={7} maxLength={24} type="tel" placeholder="07xx xxx xxx" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55">Device type<input name="device_type" required minLength={2} maxLength={80} placeholder="Smartphone" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55">Brand<input name="brand" maxLength={80} placeholder="Samsung, Tecno, Apple..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55">Model<input name="model" maxLength={100} placeholder="Galaxy A14" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55">IMEI / serial (optional)<input name="serial_or_imei" maxLength={80} placeholder="Record only when required" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55">Accessories received<input name="accessories" maxLength={500} placeholder="Phone only, charger, cover..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55 sm:col-span-2">Reported fault<textarea name="reported_fault" required minLength={3} maxLength={2000} rows={3} placeholder="Describe the problem reported by the customer..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55 sm:col-span-2">Device condition at intake<textarea name="device_condition" maxLength={1000} rows={2} placeholder="Visible scratches, cracks, existing damage..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <div className="sm:col-span-2"><button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-[#d8ad58] px-5 py-3 text-sm font-semibold text-[#171717] hover:bg-[#f0cb7b]"><Plus size={16}/> Save repair ticket</button></div>
+        </form>}
+
+      </Drawer>
       </div>
     </header>
 
@@ -107,22 +124,7 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
         </div>}
       </section>
 
-      <section id="new-ticket" className="mt-6 rounded-xl border border-white/[.08] bg-[#191b1f] p-5 sm:p-7">
-        <div className="mb-5"><h2 className="text-base font-semibold">Register a repair</h2><p className="mt-1 text-xs text-white/40">Customer and ticket are saved together in one database transaction.</p></div>
-        {!branches?.length ? <p className="rounded-lg border border-amber-300/20 bg-amber-300/[.06] p-4 text-xs text-amber-100/80">No active branch is available to this account. Ask the business owner to configure branch access before receiving devices.</p> : <form action={createRepairTicket} className="grid gap-4 sm:grid-cols-2">
-          <label className="text-xs text-white/55">Branch<select name="branch_id" required className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white">{branches.map((branch)=><option key={branch.id} value={branch.id}>{branch.name}{branch.is_main ? " · Main" : ""}</option>)}</select></label>
-          <label className="text-xs text-white/55">Customer name<input name="customer_name" required minLength={2} maxLength={120} placeholder="Customer full name" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55">Customer phone<input name="customer_phone" required minLength={7} maxLength={24} type="tel" placeholder="07xx xxx xxx" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55">Device type<input name="device_type" required minLength={2} maxLength={80} placeholder="Smartphone" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55">Brand<input name="brand" maxLength={80} placeholder="Samsung, Tecno, Apple..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55">Model<input name="model" maxLength={100} placeholder="Galaxy A14" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55">IMEI / serial (optional)<input name="serial_or_imei" maxLength={80} placeholder="Record only when required" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55">Accessories received<input name="accessories" maxLength={500} placeholder="Phone only, charger, cover..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55 sm:col-span-2">Reported fault<textarea name="reported_fault" required minLength={3} maxLength={2000} rows={3} placeholder="Describe the problem reported by the customer..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55 sm:col-span-2">Device condition at intake<textarea name="device_condition" maxLength={1000} rows={2} placeholder="Visible scratches, cracks, existing damage..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <div className="sm:col-span-2"><button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-[#d8ad58] px-5 py-3 text-sm font-semibold text-[#171717] hover:bg-[#f0cb7b]"><Plus size={16}/> Save repair ticket</button></div>
-        </form>}
-      </section>
+
     </div>
   </main>;
 }

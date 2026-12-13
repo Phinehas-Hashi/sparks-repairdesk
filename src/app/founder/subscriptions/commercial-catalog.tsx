@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { saveCommercialPlan } from "./actions";
+import Drawer from "@/components/drawer";
 
 type Plan = {
   plan_id: string; code: string; name: string; description: string | null;
@@ -27,7 +28,9 @@ export default function CommercialCatalog({ plans }: { plans: Plan[] }) {
         <button type="button" onClick={() => {setSelected(plan);setMessage("");}} className="mt-4 w-full rounded-xl border border-white/10 py-2.5 text-xs text-white/70 hover:bg-white/[.04]">Edit plan & pricing</button>
       </article>)}
       {!plans.length && <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-xs text-white/40">No commercial plans exist yet. Create the first plan here.</div>}
+      <article className="rounded-2xl border border-dashed border-[#d8ad58]/25 bg-[#15181d] p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Enterprise</h3><span className="rounded-full border border-[#d8ad58]/20 bg-[#d8ad58]/5 px-2 py-1 text-[9px] text-[#e8c77e]">Negotiated</span></div><p className="mt-2 text-xs text-white/45">Custom branch and team capacity, onboarding, integrations and support arrangements. Businesses contact the Founder for a tailored quotation. No public price or self-service checkout.</p></article>
     </div>
+    <Drawer open={selected !== undefined} onOpenChange={(open) => { if (!open) setSelected(undefined); }} title={selected ? `Edit ${selected.name}` : "New plan"} description="Edit package prices, entitlements and included features. Publishing creates a new immutable version." size="lg">
     {selected !== undefined && <div className="rounded-2xl border border-[#d8ad58]/20 bg-[#15181d] p-5">
       <div className="mb-4 flex items-center justify-between"><div><h3 className="font-semibold">{selected ? `Edit ${selected.name}` : "New plan"}</h3><p className="mt-1 text-[10px] text-white/40">Publishing makes this version available to business owners. Existing subscriptions retain their recorded version and price.</p></div><button type="button" onClick={() => setSelected(undefined)} className="text-xs text-white/45">Close</button></div>
       <form action={async (data) => { setMessage(""); try { await saveCommercialPlan(data); setMessage(data.get("publish")==="true" ? "Plan version published." : "Draft version saved."); setSelected(undefined as unknown as null); } catch(e) { setMessage(e instanceof Error ? e.message : "Could not save plan."); } }} className="grid gap-4 md:grid-cols-2">
@@ -43,5 +46,6 @@ export default function CommercialCatalog({ plans }: { plans: Plan[] }) {
       </form>
       {message && <p role="status" className="mt-3 text-xs text-white/60">{message}</p>}
     </div>}
+    </Drawer>
   </section>;
 }

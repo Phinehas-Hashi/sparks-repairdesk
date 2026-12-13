@@ -21,3 +21,13 @@ body {
 }
 button, input { font: inherit; }
 ::selection { background: rgba(216,173,88,.3); }
+
+
+@keyframes drawer-in {
+  from { transform: translateX(24px); opacity: .65; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes drawer-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

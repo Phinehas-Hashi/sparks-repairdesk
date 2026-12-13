@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { saveCommercialAddon } from "./actions";
+import Drawer from "@/components/drawer";
 
 export type Addon = {
   addon_id: string; code: string; name: string; description: string | null;
@@ -25,7 +26,14 @@ export default function AddonCatalog({ addons }: { addons: Addon[] }) {
         <button type="button" onClick={()=>{setSelected(addon);setMessage("");}} className="mt-4 w-full rounded-xl border border-white/10 py-2.5 text-xs text-white/70">Edit add-on & pricing</button>
       </article>)}
       {!addons.length && <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-xs text-white/40">No add-ons have been configured.</div>}
+      <article className="rounded-2xl border border-dashed border-[#d8ad58]/25 bg-[#15181d] p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Business website setup</h3><span className="rounded-full border border-[#d8ad58]/20 bg-[#d8ad58]/5 px-2 py-1 text-[9px] text-[#e8c77e]">From KSh 15,000</span></div><p className="mt-2 text-xs text-white/45">A professionally configured business website. Final scope and quote are confirmed before work begins.</p></article>
+      <article className="rounded-2xl border border-dashed border-[#d8ad58]/25 bg-[#15181d] p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Custom branding & configuration</h3><span className="rounded-full border border-[#d8ad58]/20 bg-[#d8ad58]/5 px-2 py-1 text-[9px] text-[#e8c77e]">From KSh 5,000</span></div><p className="mt-2 text-xs text-white/45">Brand-aligned workspace setup, business identity and configuration tailored to the customer.</p></article>
+      <article className="rounded-2xl border border-dashed border-white/10 bg-[#15181d] p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Additional operational training</h3><span className="rounded-full border border-white/10 px-2 py-1 text-[9px] text-white/50">Quotation</span></div><p className="mt-2 text-xs text-white/45">Role-based workflows, advanced team coaching and follow-up training scoped to the business.</p></article>
+      <article className="rounded-2xl border border-dashed border-white/10 bg-[#15181d] p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Hardware & accessories integration</h3><span className="rounded-full border border-white/10 px-2 py-1 text-[9px] text-white/50">Quotation</span></div><p className="mt-2 text-xs text-white/45">Assessment and integration of compatible printers, scanners, payment devices and shop hardware.</p></article>
+      <article className="rounded-2xl border border-dashed border-[#d8ad58]/25 bg-[#15181d] p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Custom integrations</h3><span className="rounded-full border border-[#d8ad58]/20 bg-[#d8ad58]/5 px-2 py-1 text-[9px] text-[#e8c77e]">Quotation</span></div><p className="mt-2 text-xs text-white/45">Custom integrations are scoped and priced individually by the Founder. This is an enquiry item, not a zero-priced add-on.</p></article>
+      <article className="rounded-2xl border border-dashed border-white/10 bg-[#15181d] p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">SMS / WhatsApp credits</h3><span className="rounded-full border border-white/10 px-2 py-1 text-[9px] text-white/50">Usage-based</span></div><p className="mt-2 text-xs text-white/45">Prepaid usage credits. Per-message and bundle pricing will be configured after provider rates and delivery costs are confirmed.</p></article>
     </div>
+    <Drawer open={selected !== undefined} onOpenChange={(open) => { if (!open) setSelected(undefined); }} title={selected ? `Edit ${selected.name}` : "New add-on"} description="Configure add-on pricing and billing rules. Publishing creates a new price record." size="lg">
     {selected !== undefined && <div className="rounded-2xl border border-[#d8ad58]/20 bg-[#15181d] p-5">
       <div className="mb-4 flex items-center justify-between"><div><h3 className="font-semibold">{selected ? `Edit ${selected.name}` : "New add-on"}</h3><p className="mt-1 text-[10px] text-white/40">Publishing creates a new price record. Historical subscription items retain their captured unit price.</p></div><button type="button" onClick={()=>setSelected(undefined)} className="text-xs text-white/45">Close</button></div>
       <form action={async data=>{setMessage("");try{await saveCommercialAddon(data);setMessage(data.get("publish")==="true"?"Add-on price published.":"Add-on draft saved.");setSelected(undefined);}catch(e){setMessage(e instanceof Error?e.message:"Could not save add-on.");}}} className="grid gap-4 md:grid-cols-2">
@@ -40,5 +48,6 @@ export default function AddonCatalog({ addons }: { addons: Addon[] }) {
       </form>
       {message&&<p role="status" className="mt-3 text-xs text-white/60">{message}</p>}
     </div>}
+    </Drawer>
   </section>;
 }
