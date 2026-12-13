@@ -114,7 +114,7 @@ select set_config(
 select public.provision_firebase_identity('Workspace Other Test');
 
 select throws_ok(
-  $test$ public.configure_repairdesk_workspace(
+  $test$select public.configure_repairdesk_workspace(
     (select id from public.tenants where slug='electronics-workspace-test'),
     'electronics_shop',
     array['electronics']::text[]
