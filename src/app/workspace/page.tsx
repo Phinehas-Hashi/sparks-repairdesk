@@ -16,8 +16,8 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     supabase.from("tenants").select("name").eq("id", tenantId).maybeSingle(),
     supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     supabase.from("branches").select("id,name,is_main").eq("tenant_id", tenantId).eq("is_active", true).order("is_main", { ascending: false }),
-    supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id),
-    supabase.from("tenant_members").select("user_id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id).eq("status", "active"),
+    supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
+    supabase.from("tenant_members").select("user_id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "active"),
   ]);
 
   const branches = (branchRows ?? []) as { id: string; name: string; is_main: boolean }[];
@@ -33,19 +33,19 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
 
   let salesQuery = supabase.from("sales")
     .select("id,receipt_number,total_amount,created_at,status,branches(name)")
-    .eq("tenant_id", membership.tenant_id)
+    .eq("tenant_id", tenantId)
     .gte("created_at", todayStart)
     .lt("created_at", tomorrowStart)
     .order("created_at", { ascending: false })
     .limit(8);
   let repairsQuery = supabase.from("repair_tickets")
     .select("id,ticket_number,device_type,brand,model,reported_fault,status,created_at,customers(full_name,phone),branches(name)")
-    .eq("tenant_id", membership.tenant_id)
+    .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
     .limit(8);
   let stockQuery = supabase.from("branch_stock")
     .select("quantity,inventory_products(name,sku,reorder_level,unit),branches(name)")
-    .eq("tenant_id", membership.tenant_id)
+    .eq("tenant_id", tenantId)
     .limit(500);
 
   if (branchFilter) {
@@ -60,14 +60,14 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     stockQuery,
     (() => {
       let query = supabase.from("repair_tickets").select("id", { count: "exact", head: true })
-        .eq("tenant_id", membership.tenant_id)
+        .eq("tenant_id", tenantId)
         .not("status", "in", "(collected,declined,cancelled,unrepairable)");
       if (branchFilter) query = query.eq("branch_id", branchFilter);
       return query;
     })(),
     (() => {
       let query = supabase.from("repair_tickets").select("id", { count: "exact", head: true })
-        .eq("tenant_id", membership.tenant_id).eq("status", "ready");
+        .eq("tenant_id", tenantId).eq("status", "ready");
       if (branchFilter) query = query.eq("branch_id", branchFilter);
       return query;
     })(),
