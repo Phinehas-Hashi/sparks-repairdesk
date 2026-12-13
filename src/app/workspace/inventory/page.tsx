@@ -20,7 +20,7 @@ function Select({name,items,placeholder}:{name:string;items:{id:string;label:str
 }
 export default async function InventoryPage({searchParams}:{searchParams:Params}){
  const params=await searchParams;const supabase=await createClient();
- const { tenantId, role } = await getWorkspaceIdentity(supabase);
+ const { tenantId, role } = await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
  if(!["owner","admin","branch_manager","storekeeper","technician"].includes(role))redirect("/workspace");
  const [{data:branches},{data:productRows},{data:stockRows},{data:supplierRows},{data:movementRows},{data:ticketRows}]=await Promise.all([
   supabase.from("branches").select("id,name,is_main").eq("tenant_id",tenantId).eq("is_active",true).order("is_main",{ascending:false}),
