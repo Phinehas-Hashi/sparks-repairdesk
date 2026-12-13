@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Building2, MapPin, Phone, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import WorkspaceSectionShell from "../workspace-section-shell";
 
 type Branch = { id: string; name: string; code: string; phone: string | null; email: string | null; address: string | null; is_main: boolean; is_active: boolean; created_at: string };
 
@@ -19,7 +20,7 @@ export default async function BranchesPage() {
       .eq("tenant_id", membership.tenant_id).eq("status", "active"),
   ]);
   const rows = (branches ?? []) as Branch[];
-  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
+  return <WorkspaceSectionShell><main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
     <header className="border-b border-white/[.08] px-4 py-4 sm:px-7"><div className="mx-auto flex max-w-[1450px] items-center justify-between">
       <div className="flex items-center gap-3"><Link href="/workspace" className="rounded-lg border border-white/10 p-2 text-white/60"><ArrowLeft size={17}/></Link><div><p className="text-sm font-semibold">Branch management</p><p className="mt-1 text-[10px] text-white/35">Business locations and branch details</p></div></div>
       <span className="rounded-lg border border-white/10 px-3 py-2 text-[10px] text-white/45">Owner / admin view</span>
@@ -40,5 +41,5 @@ export default async function BranchesPage() {
       </section>
       <p className="text-[10px] leading-5 text-white/30">Branch creation, editing, deactivation and staff assignment require additional owner-authorised workflows. This view is read-only until those controls are added and validated.</p>
     </div>
-  </main>;
+  </main></WorkspaceSectionShell>;
 }
