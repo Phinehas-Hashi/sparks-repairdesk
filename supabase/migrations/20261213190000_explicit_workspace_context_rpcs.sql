@@ -24,7 +24,7 @@ begin
   end if;
   select tm.role into v_role from public.tenant_members tm
   where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
-  if v_role is null or v_role is null or v_role not in ('owner','admin') then
+  if coalesce(v_role,'') not in ('owner','admin') then
     raise exception 'Owner or administrator access required' using errcode='42501';
   end if;
   perform 1 from public.tenants t where t.id=p_tenant_id for update;
@@ -61,7 +61,7 @@ begin
   if v_user is null or p_tenant_id is null then raise exception 'Authentication and workspace are required' using errcode='42501'; end if;
   select tm.role into v_actor_role from public.tenant_members tm
   where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
-  if v_actor_role is null or v_actor_role is null or v_actor_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
+  if coalesce(v_actor_role,'') not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
   perform 1 from public.tenants t where t.id=p_tenant_id for update;
   if v_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then raise exception 'Enter a valid email address'; end if;
   if p_role not in ('admin','branch_manager','receptionist','technician','cashier','storekeeper','accountant') then raise exception 'Select a valid team role'; end if;
@@ -94,7 +94,7 @@ declare v_user uuid := private.current_app_user_id(); v_role text;
 begin
   select tm.role into v_role from public.tenant_members tm
   where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
-  if v_user is null or p_tenant_id is null or v_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
+  if v_user is null or p_tenant_id is null or coalesce(v_role,'') not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
   return query select ti.id,ti.email,ti.role,
     case when ti.status='pending' and ti.expires_at<=now() then 'expired' else ti.status end,
     ti.expires_at,ti.created_at
@@ -113,7 +113,7 @@ declare v_user uuid := private.current_app_user_id(); v_role text; v_request_id 
 begin
   select tm.role into v_role from public.tenant_members tm
   where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
-  if v_user is null or p_tenant_id is null or v_role not in ('owner','admin') then raise exception 'Business owner access required' using errcode='42501'; end if;
+  if v_user is null or p_tenant_id is null or coalesce(v_role,'') not in ('owner','admin') then raise exception 'Business owner access required' using errcode='42501'; end if;
   if p_billing_interval not in ('month','year') then raise exception 'Select monthly or annual billing'; end if;
   if not exists(
     select 1 from public.platform_plan_versions pv join public.platform_plans p on p.id=pv.plan_id
@@ -137,7 +137,7 @@ declare v_user uuid := private.current_app_user_id(); v_role text; v_limit recor
 begin
   select tm.role into v_role from public.tenant_members tm
   where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
-  if v_user is null or p_tenant_id is null or v_role not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
+  if v_user is null or p_tenant_id is null or coalesce(v_role,'') not in ('owner','admin') then raise exception 'Owner or administrator access required' using errcode='42501'; end if;
   select * into v_limit from private.tenant_capacity(p_tenant_id);
   return query
   select (select count(*) from public.branches b where b.tenant_id=p_tenant_id and b.is_active),
@@ -156,7 +156,7 @@ declare v_user uuid := private.current_app_user_id(); v_role text;
 begin
   select tm.role into v_role from public.tenant_members tm
   where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
-  if v_user is null or p_tenant_id is null or v_role not in ('owner','admin') then raise exception 'Business owner access required' using errcode='42501'; end if;
+  if v_user is null or p_tenant_id is null or coalesce(v_role,'') not in ('owner','admin') then raise exception 'Business owner access required' using errcode='42501'; end if;
   return query
   select r.id,p.name,pv.version,r.billing_interval,r.status,r.created_at,r.founder_notes
   from public.tenant_subscription_requests r
