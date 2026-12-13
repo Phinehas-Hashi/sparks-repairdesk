@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { saveCommercialPlan } from "./actions";
+import Drawer from "@/components/drawer";
 
 type Plan = {
   plan_id: string; code: string; name: string; description: string | null;
@@ -28,6 +29,7 @@ export default function CommercialCatalog({ plans }: { plans: Plan[] }) {
       </article>)}
       {!plans.length && <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-xs text-white/40">No commercial plans exist yet. Create the first plan here.</div>}
     </div>
+    <Drawer open={selected !== undefined} onOpenChange={(open) => { if (!open) setSelected(undefined); }} title={selected ? `Edit ${selected.name}` : "New plan"} description="Edit package prices, entitlements and included features. Publishing creates a new immutable version." size="lg">
     {selected !== undefined && <div className="rounded-2xl border border-[#d8ad58]/20 bg-[#15181d] p-5">
       <div className="mb-4 flex items-center justify-between"><div><h3 className="font-semibold">{selected ? `Edit ${selected.name}` : "New plan"}</h3><p className="mt-1 text-[10px] text-white/40">Publishing makes this version available to business owners. Existing subscriptions retain their recorded version and price.</p></div><button type="button" onClick={() => setSelected(undefined)} className="text-xs text-white/45">Close</button></div>
       <form action={async (data) => { setMessage(""); try { await saveCommercialPlan(data); setMessage(data.get("publish")==="true" ? "Plan version published." : "Draft version saved."); setSelected(undefined as unknown as null); } catch(e) { setMessage(e instanceof Error ? e.message : "Could not save plan."); } }} className="grid gap-4 md:grid-cols-2">
@@ -43,5 +45,6 @@ export default function CommercialCatalog({ plans }: { plans: Plan[] }) {
       </form>
       {message && <p role="status" className="mt-3 text-xs text-white/60">{message}</p>}
     </div>}
+    </Drawer>
   </section>;
 }
