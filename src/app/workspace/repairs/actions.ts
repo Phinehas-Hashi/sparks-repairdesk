@@ -7,19 +7,7 @@ import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 export async function createRepairTicket(formData: FormData) {
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
-
-  const { data: membership, error: membershipError } = await supabase
-    .from("tenant_members")
-    .select("tenant_id")
-    .eq("user_id", userId)
-    .eq("status", "active")
-    .limit(1)
-    .maybeSingle();
-
-  if (membershipError || !membership) {
-    redirect("/onboarding");
-  }
+  const { userId, tenantId } = await getWorkspaceIdentity(supabase);
 
   const branchId = String(formData.get("branch_id") ?? "");
   let customerName = String(formData.get("customer_name") ?? "").trim();
@@ -27,7 +15,7 @@ export async function createRepairTicket(formData: FormData) {
   const customerId = String(formData.get("customer_id") ?? "").trim();
   if (customerId) {
     const { data: selectedCustomer, error: customerError } = await supabase.from("customers")
-      .select("id,full_name,phone").eq("id", customerId).eq("tenant_id", membership.tenant_id).maybeSingle();
+      .select("id,full_name,phone").eq("id", customerId).eq("tenant_id", tenantId).maybeSingle();
     if (customerError || !selectedCustomer) redirect("/workspace/repairs?error=customer");
     customerName = selectedCustomer.full_name;
     customerPhone = selectedCustomer.phone;
@@ -45,7 +33,7 @@ export async function createRepairTicket(formData: FormData) {
   }
 
   const { error } = await supabase.rpc("create_repair_ticket", {
-    p_tenant_id: membership.tenant_id,
+    p_tenant_id: tenantId,
     p_branch_id: branchId,
     p_customer_name: customerName,
     p_customer_phone: customerPhone,
@@ -77,10 +65,8 @@ export async function updateRepairTicket(formData: FormData) {
 
   const ticketId = String(formData.get("ticket_id") ?? "");
   const action = String(formData.get("action") ?? "");
-  const { data: membership } = await supabase
-    .from("tenant_members").select("tenant_id").eq("user_id", userId)
-    .eq("status", "active").limit(1).maybeSingle();
-  if (!membership || !ticketId) redirect("/workspace/repairs?error=access");
+  const { tenantId } = await getWorkspaceIdentity(supabase);
+  if (!ticketId) redirect("/workspace/repairs?error=access");
 
   const patch: Record<string, string | number | boolean | null> = {};
   const diagnosis = String(formData.get("diagnosis") ?? "").trim();
@@ -158,7 +144,7 @@ export async function updateRepairTicket(formData: FormData) {
   }
 
   const { error } = await supabase.from("repair_tickets").update(patch as never)
-    .eq("id", ticketId).eq("tenant_id", membership.tenant_id).select("id").single();
+    .eq("id", ticketId).eq("tenant_id", tenantId).select("id").single();
   if (error) redirect(`/workspace/repairs/${ticketId}?error=${error.code === "42501" ? "access" : "transition"}`);
 
   revalidatePath("/workspace/repairs");
