@@ -16,7 +16,7 @@ async function context(allowTechnician = false) {
 }
 
 export async function createInventoryProduct(formData: FormData) {
-  const { supabase, user, tenantId } = await context();
+  const { supabase, userId, tenantId } = await context();
   const sku=String(formData.get("sku")??"").trim().toUpperCase();
   const name=String(formData.get("name")??"").trim();
   const cost=Number(formData.get("cost_price")??0), price=Number(formData.get("selling_price")??0), reorder=Number(formData.get("reorder_level")??0);
