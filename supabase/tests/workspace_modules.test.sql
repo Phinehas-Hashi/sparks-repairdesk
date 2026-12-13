@@ -58,18 +58,18 @@ select ok(
 );
 
 select throws_ok(
-  $$test$select public.create_repairdesk_workspace(
+  $test$select public.create_repairdesk_workspace(
     'Invalid Workspace','invalid-workspace-test','Main Branch','electronics_shop',array['retail']::text[]
-  )$$,
+  )$test$,
   '22023',
   'The primary business module must be enabled',
   'primary module cannot be omitted from enabled modules'
 );
 
 select throws_ok(
-  $$test$ public.create_repairdesk_workspace(
+  $test$select public.create_repairdesk_workspace(
     'Invalid Workspace','invalid-type-workspace-test','Main Branch','other_shop',array['repairs']::text[]
-  )$$,
+  )$test$,
   '22023',
   'Select a valid primary business type',
   'unsupported business type is rejected'
