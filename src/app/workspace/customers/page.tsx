@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Search, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import WorkspaceSectionShell from "../workspace-section-shell";
 
 type SearchParams = Promise<{ q?: string }>;
 type Customer = {
@@ -36,7 +37,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   const moneyDate = (value: string) => new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" }).format(new Date(value));
   const statuses: Record<string, string> = { received: "Received", diagnosing: "Diagnosing", awaiting_approval: "Awaiting approval", awaiting_parts: "Awaiting parts", in_repair: "In repair", quality_check: "Quality check", ready: "Ready", collected: "Collected", declined: "Declined", cancelled: "Cancelled", unrepairable: "Unrepairable" };
 
-  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
+  return <WorkspaceSectionShell><main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
     <header className="border-b border-white/[.08] px-4 py-4 sm:px-7"><div className="mx-auto flex max-w-[1450px] items-center justify-between">
       <div className="flex items-center gap-3"><Link href="/workspace" className="rounded-lg border border-white/10 p-2 text-white/60"><ArrowLeft size={17}/></Link><div><p className="text-sm font-semibold">Customer directory</p><p className="mt-1 text-[10px] text-white/35">Customer profiles and repair relationship history</p></div></div>
       <Link href="/workspace/sales" className="rounded-lg bg-[#d8ad58] px-3 py-2.5 text-xs font-semibold text-[#171717]">Open POS</Link>
@@ -56,5 +57,5 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         <div className="border-t border-white/[.07] px-5 py-3 text-[10px] text-white/30">Showing up to 500 matching customer records. Data is scoped to your active business workspace.</div>
       </section>
     </div>
-  </main>;
+  </main></WorkspaceSectionShell>;
 }
