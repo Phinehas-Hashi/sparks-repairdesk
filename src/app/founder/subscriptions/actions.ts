@@ -115,3 +115,15 @@ export async function reviewSubscriptionRequest(formData: FormData) {
   revalidatePath("/founder/subscriptions");
   revalidatePath("/workspace/subscription");
 }
+
+export async function reconcileXdigitexPayment(formData: FormData) {
+ const user=await getVerifiedFirebaseUser(); if(!user) throw new Error("Sign in required.");
+ const db=await createClient(); const {data:role,error:roleError}=await db.rpc("current_platform_operator_role");
+ if(roleError||role!=="owner") throw new Error("Founder access required.");
+ const invoiceId=String(formData.get("invoice_id")??""); const reference=String(formData.get("provider_reference")??"").trim();
+ const amount=Number(formData.get("confirmed_amount")); const note=String(formData.get("founder_note")??"").trim();
+ if(!/^[0-9a-f-]{36}$/i.test(invoiceId)||!reference||reference.length>120||!Number.isFinite(amount)||amount<=0) throw new Error("Enter the invoice, verified transaction reference and exact amount.");
+ const {error}=await db.rpc("platform_founder_reconcile_xdigitex_payment",{p_invoice_id:invoiceId,p_provider_reference:reference,p_confirmed_amount:amount,p_founder_note:note||null});
+ if(error) throw new Error(error.message);
+ revalidatePath("/founder/subscriptions"); revalidatePath("/workspace/subscription");
+}
