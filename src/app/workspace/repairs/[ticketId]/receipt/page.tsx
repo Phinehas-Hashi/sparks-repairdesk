@@ -8,14 +8,11 @@ import PrintButton from "../../../sales/print-button";
 export default async function RepairCollectionReceipt({ params }: { params: Promise<{ ticketId: string }> }) {
   const { ticketId } = await params;
   const supabase = await createClient();
-  const { userId } = await getWorkspaceIdentity(supabase);
-  const { data: membership } = await supabase.from("tenant_members")
-    .select("tenant_id").eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
-  if (!membership) redirect("/onboarding");
+  const { tenantId } = await getWorkspaceIdentity(supabase);
 
   const { data: ticket } = await supabase.from("repair_tickets")
     .select("ticket_number,device_type,brand,model,serial_or_imei,reported_fault,diagnosis,estimate_amount,warranty_days,collected_at,created_at,status,customers(full_name,phone),branches(name)")
-    .eq("id", ticketId).eq("tenant_id", membership.tenant_id).maybeSingle();
+    .eq("id", ticketId).eq("tenant_id", tenantId).maybeSingle();
   if (!ticket || ticket.status !== "collected") notFound();
 
   const customer = ticket.customers as unknown as { full_name: string; phone: string } | null;
