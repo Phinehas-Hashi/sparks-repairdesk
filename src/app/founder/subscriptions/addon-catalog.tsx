@@ -15,7 +15,7 @@ export default function AddonCatalog({ addons }: { addons: Addon[] }) {
   const [message, setMessage] = useState("");
   return <section className="space-y-4">
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div><p className="text-xs text-white/35">Founder controls</p><h2 className="mt-1 text-xl font-semibold">Add-ons & extra capacity</h2><p className="mt-1 text-xs text-white/40">Set separate prices for branches, seats, messaging and professional services.</p></div>
+      <div><p className="text-xs text-white/35">Founder controls</p><h2 className="mt-1 text-xl font-semibold">Add-ons & extra capacity</h2><p className="mt-1 text-xs text-white/40">Set separate prices for branches, seats, messaging and professional services. Use the codes extra_branch and extra_team_member for automatic capacity increases.</p></div>
       <button type="button" onClick={() => {setSelected(null);setMessage("");}} className="rounded-xl border border-[#d8ad58]/30 bg-[#d8ad58]/10 px-4 py-2.5 text-xs font-medium text-[#e8c77e]">Create an add-on</button>
     </div>
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
