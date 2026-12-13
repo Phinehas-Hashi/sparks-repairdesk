@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { signOut } from "@/app/auth/actions";
-import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Users, Wrench } from "lucide-react";
+import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X } from "lucide-react";
 
 const links = [
   { href: "/workspace", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -19,8 +20,9 @@ const links = [
 
 export default function WorkspaceSectionShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
   return <div className="min-h-screen bg-[#101113] text-[#f5f3ee] lg:flex">
-    <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-white/[.08] bg-[#151619] lg:flex">
+    {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden"><button aria-label="Close navigation overlay" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/70"/><aside className="absolute inset-y-0 left-0 flex w-[min(88vw,300px)] flex-col border-r border-white/[.08] bg-[#151619]">
       <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/[.08] px-5">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#d8ad58]/50 bg-[#d8ad58]/10 text-lg font-bold text-[#f0cb7b]">S</div>
         <div><p className="text-xs font-bold tracking-[.13em]">SPARK <span className="text-[#d8ad58]">REPAIRDESK</span></p><p className="mt-1 text-[9px] tracking-[.16em] text-white/35">BUSINESS WORKSPACE</p></div>
@@ -36,7 +38,7 @@ export default function WorkspaceSectionShell({ children }: { children: React.Re
         <form action={signOut}><button type="submit" className="flex w-full items-center gap-3 rounded-lg border border-white/[.08] px-3 py-2.5 text-left text-xs text-white/55 transition hover:border-red-400/25 hover:bg-red-400/[.06] hover:text-red-200"><LogOut size={15}/>Sign out</button></form>
         <p className="mt-3 text-center text-[9px] tracking-wide text-white/25">POWERED BY SPARK STACK</p>
       </div>
-    </aside>
-    <div className="min-w-0 flex-1">{children}</div>
+    </aside></div>}
+    <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-white/[.08] bg-[#151619] lg:flex">
   </div>;
 }
