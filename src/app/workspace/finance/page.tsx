@@ -10,15 +10,15 @@ const money=(v:number)=>"KSh "+v.toLocaleString("en-KE",{minimumFractionDigits:2
 export default async function FinancePage({searchParams}:{searchParams:Search}){
  const params=await searchParams;const supabase=await createClient();const { userId } = await getWorkspaceIdentity(supabase);
  const {data:m}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id", userId).eq("status","active").limit(1).maybeSingle();if(!m)redirect("/onboarding");
- const role=m.role;const canExpense=["owner","admin","branch_manager","accountant"].includes(role);const canOpen=["owner","admin","branch_manager","cashier"].includes(role);const canClose=["owner","admin","branch_manager","cashier","accountant"].includes(role);
+ const role=role;const canExpense=["owner","admin","branch_manager","accountant"].includes(role);const canOpen=["owner","admin","branch_manager","cashier"].includes(role);const canClose=["owner","admin","branch_manager","cashier","accountant"].includes(role);
  const localMonth=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit"}).format(new Date());const from=localMonth+"-01T00:00:00+03:00";const start=new Date(from);
  const [{data:branches},{data:sales},{data:returns},{data:expenses},{data:sessions},{data:payables}]=await Promise.all([
-  supabase.from("branches").select("id,name").eq("tenant_id",m.tenant_id).eq("is_active",true).order("name"),
-  supabase.from("sales").select("id,branch_id,total_amount,status,created_at,sale_items(quantity,unit_cost)").eq("tenant_id",m.tenant_id).gte("created_at",from).order("created_at",{ascending:false}),
-  supabase.from("sale_returns").select("id,branch_id,refund_amount,restock,created_at,sale_return_items(quantity,sale_items(unit_cost))").eq("tenant_id",m.tenant_id).gte("created_at",from),
-  supabase.from("expenses").select("id,branch_id,category,description,amount,payment_method,expense_date,branches(name)").eq("tenant_id",m.tenant_id).gte("expense_date",from).order("expense_date",{ascending:false}).limit(1000),
-  supabase.from("cash_sessions").select("id,branch_id,opened_at,opening_float,closed_at,expected_cash,counted_cash,variance,cash_sales,cash_refunds,cash_expenses,branches(name)").eq("tenant_id",m.tenant_id).order("opened_at",{ascending:false}).limit(30),
-  supabase.from("supplier_balances").select("outstanding_balance").eq("tenant_id",m.tenant_id)
+  supabase.from("branches").select("id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
+  supabase.from("sales").select("id,branch_id,total_amount,status,created_at,sale_items(quantity,unit_cost)").eq("tenant_id",tenantId).gte("created_at",from).order("created_at",{ascending:false}),
+  supabase.from("sale_returns").select("id,branch_id,refund_amount,restock,created_at,sale_return_items(quantity,sale_items(unit_cost))").eq("tenant_id",tenantId).gte("created_at",from),
+  supabase.from("expenses").select("id,branch_id,category,description,amount,payment_method,expense_date,branches(name)").eq("tenant_id",tenantId).gte("expense_date",from).order("expense_date",{ascending:false}).limit(1000),
+  supabase.from("cash_sessions").select("id,branch_id,opened_at,opening_float,closed_at,expected_cash,counted_cash,variance,cash_sales,cash_refunds,cash_expenses,branches(name)").eq("tenant_id",tenantId).order("opened_at",{ascending:false}).limit(30),
+  supabase.from("supplier_balances").select("outstanding_balance").eq("tenant_id",tenantId)
  ]);
  const gross=(sales??[]).reduce((n,s)=>n+Number(s.total_amount),0);const refundTotal=(returns??[]).reduce((n,r)=>n+Number(r.refund_amount),0);
  const soldCost=(sales??[]).reduce((n,s)=>n+((s.sale_items??[]) as {quantity:number;unit_cost:number}[]).reduce((a,i)=>a+Number(i.quantity)*Number(i.unit_cost),0),0);
