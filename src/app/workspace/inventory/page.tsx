@@ -32,7 +32,7 @@ export default async function InventoryPage({searchParams}:{searchParams:Params}
  ]);
  const productList=(productRows??[]) as unknown as Product[],stock=(stockRows??[]) as unknown as Stock[],moves=(movementRows??[]) as unknown as Movement[],branchList=(branches??[]) as Branch[];
  const lowStock=stock.filter(s=>s.quantity<=Number(s.inventory_products?.reorder_level??0));
- const canManage=["owner","admin","branch_manager","storekeeper"].includes(membership.role);
+ const canManage=["owner","admin","branch_manager","storekeeper"].includes(role);
  const notices:Record<string,string>={product:"Product could not be saved. Check SKU uniqueness and field values.",supplier:"Supplier could not be saved.",movement:"Check the selected branch, product and quantity.",stock:"Stock movement failed. Check permissions and available quantity.",transfer:"Transfer failed. Check both branches and available stock.",allocation:"Part allocation failed. Check ticket status, assignment and branch stock.",access:"Your role cannot manage inventory."};
  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
   <header className="sticky top-0 z-20 border-b border-white/[.08] bg-[#101113]/95 px-4 py-4 backdrop-blur sm:px-7"><div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3">
