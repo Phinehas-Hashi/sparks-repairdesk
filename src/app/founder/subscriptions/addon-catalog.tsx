@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { saveCommercialAddon } from "./actions";
 
-type Addon = {
+export type Addon = {
   addon_id: string; code: string; name: string; description: string | null;
   billing_type: string; is_active: boolean; price_id: string | null;
   currency: string | null; unit_price: number | null; unit_label: string | null;
