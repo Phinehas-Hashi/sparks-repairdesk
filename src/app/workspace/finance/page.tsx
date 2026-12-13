@@ -9,7 +9,7 @@ type Search=Promise<{error?:string;saved?:string}>;
 const money=(v:number)=>"KSh "+v.toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2});
 export default async function FinancePage({searchParams}:{searchParams:Search}){
  const params=await searchParams;const supabase=await createClient();const { tenantId, role } = await getWorkspaceIdentity(supabase);
- const role=role;const canExpense=["owner","admin","branch_manager","accountant"].includes(role);const canOpen=["owner","admin","branch_manager","cashier"].includes(role);const canClose=["owner","admin","branch_manager","cashier","accountant"].includes(role);
+const canExpense=["owner","admin","branch_manager","accountant"].includes(role);const canOpen=["owner","admin","branch_manager","cashier"].includes(role);const canClose=["owner","admin","branch_manager","cashier","accountant"].includes(role);
  const localMonth=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi",year:"numeric",month:"2-digit"}).format(new Date());const from=localMonth+"-01T00:00:00+03:00";const start=new Date(from);
  const [{data:branches},{data:sales},{data:returns},{data:expenses},{data:sessions},{data:payables}]=await Promise.all([
   supabase.from("branches").select("id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
