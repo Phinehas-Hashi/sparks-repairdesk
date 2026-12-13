@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   Activity, Boxes, BriefcaseBusiness,
   Building2, ChevronDown, CircleDollarSign, ClipboardList, LayoutDashboard,
-  LogOut, Menu, ShieldCheck, Smartphone, Users, Wrench, X, CreditCard,
+  LogOut, Menu, ShieldCheck, Smartphone, Users, Wrench, X, CreditCard, LifeBuoy,
 } from "lucide-react";
 
 type Branch = { id: string; name: string; is_main?: boolean };
@@ -77,6 +77,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
     { label: "Branches", href: "/workspace/branches", icon: Building2 },
     { label: "Finance", href: "/workspace/finance", icon: Activity },
     { label: "Packages & billing", href: "/workspace/subscription", icon: CreditCard },
+    { label: "Support", href: "/workspace/support", icon: LifeBuoy },
   ];
   const visibleNav = nav.filter(({ href }) => {
     if (href === "/workspace/repairs") return enabledModules.includes("repairs");
@@ -126,17 +127,17 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
         {dataWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-400/20 bg-amber-400/[.06] p-3 text-xs text-amber-100">Some dashboard data could not be loaded. Refresh or open the relevant module to check its records.</div>}
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Metric label="Recent sales" value={money(salesTotal)} note="Latest 8 transactions today" icon={CircleDollarSign} tone="gold"/>
-          <Metric label="Active repairs" value={String(activeRepairCount)} note="Open workshop tickets" icon={Wrench} tone="blue"/>
-          <Metric label="Ready for collection" value={String(readyCount)} note="Customers to follow up" icon={Smartphone} tone="green"/>
+          {(enabledModules.includes("retail") || enabledModules.includes("electronics")) && <Metric label="Recent sales" value={money(salesTotal)} note="Latest 8 transactions today" icon={CircleDollarSign} tone="gold"/>}
+          {enabledModules.includes("repairs") && <Metric label="Active repairs" value={String(activeRepairCount)} note="Open workshop tickets" icon={Wrench} tone="blue"/>}
+          {enabledModules.includes("repairs") && <Metric label="Ready for collection" value={String(readyCount)} note="Customers to follow up" icon={Smartphone} tone="green"/>}
           <Metric label="Low-stock lines" value={String(lowStock.length)} note="At or below reorder level" icon={Boxes} tone="amber"/>
         </section>
 
         <section className="grid gap-5 xl:grid-cols-[1.45fr_.85fr]">
-          <article className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
+          {enabledModules.includes("repairs") && <article className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
             <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><h2 className="text-sm font-semibold">Recent repair tickets</h2><p className="mt-1 text-[11px] text-white/35">Latest records from your workshop</p></div><Link href="/workspace/repairs" className="text-xs text-[#d8ad58]">View all</Link></div>
             {repairs.length === 0 ? <p className="p-8 text-center text-xs text-white/40">No repair tickets recorded yet. Create your first ticket to start tracking workshop activity.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left"><thead className="text-[10px] uppercase tracking-wider text-white/30"><tr><th className="px-5 py-3 font-medium">Ticket / customer</th><th className="px-3 py-3 font-medium">Device</th><th className="px-3 py-3 font-medium">Branch</th><th className="px-5 py-3 font-medium">Status</th></tr></thead><tbody>{repairs.map((ticket) => <tr key={ticket.id} className="border-t border-white/[.05] text-xs"><td className="px-5 py-3.5"><p className="font-medium">{ticket.customers?.full_name ?? "Customer"}</p><p className="mt-1 text-[10px] text-white/35">{ticket.ticket_number}</p></td><td className="px-3 py-3.5 text-white/65">{[ticket.brand, ticket.model, ticket.device_type].filter(Boolean).join(" ")}</td><td className="px-3 py-3.5 text-white/45">{ticket.branches?.name ?? "—"}</td><td className="px-5 py-3.5"><StatusPill status={ticket.status}/></td></tr>)}</tbody></table></div>}
-          </article>
+          </article>}
           <article className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
             <div className="flex items-center justify-between"><div><h2 className="text-sm font-semibold">Stock attention</h2><p className="mt-1 text-[11px] text-white/35">Products at reorder level</p></div><Boxes size={17} className="text-[#d8ad58]"/></div>
             {lowStock.length === 0 ? <p className="py-8 text-center text-xs text-white/40">No low-stock alerts in the current view.</p> : <div className="mt-5 space-y-4">{lowStock.slice(0,6).map((line,index) => <div key={line.inventory_products?.sku ?? index} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-xs font-medium">{line.inventory_products?.name ?? "Product"}</p><p className="mt-1 text-[10px] text-white/35">{line.branches?.name ?? "Branch"} · reorder at {line.inventory_products?.reorder_level ?? 0}</p></div><span className="whitespace-nowrap text-xs font-semibold text-amber-200">{line.quantity} {line.inventory_products?.unit ?? ""}</span></div>)}</div>}
@@ -150,10 +151,10 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
           <Link href="/workspace/branches" className="rounded-xl border border-white/[.08] bg-[#191b1f] p-4 hover:border-[#d8ad58]/30"><div className="flex items-center justify-between"><span className="text-xs text-white/45">Branches</span><Building2 size={17} className="text-[#d8ad58]"/></div><p className="mt-3 text-2xl font-semibold">{branches.length}</p><p className="mt-1 text-[10px] text-white/35">Active locations</p></Link>
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
+        {(enabledModules.includes("retail") || enabledModules.includes("electronics")) && <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
           <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><h2 className="text-sm font-semibold">Recent POS sales</h2><p className="mt-1 text-[11px] text-white/35">Latest completed checkout records</p></div><Link href="/workspace/sales" className="text-xs text-[#d8ad58]">Open POS</Link></div>
           {sales.length === 0 ? <p className="p-8 text-center text-xs text-white/40">No sales have been recorded for this date.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-xs"><thead className="text-[10px] uppercase tracking-wider text-white/30"><tr><th className="px-5 py-3">Receipt</th><th className="px-3 py-3">Branch</th><th className="px-3 py-3">Date</th><th className="px-5 py-3 text-right">Total</th></tr></thead><tbody>{sales.map((sale) => <tr key={sale.id} className="border-t border-white/[.05]"><td className="px-5 py-3.5 font-medium">{sale.receipt_number}</td><td className="px-3 py-3.5 text-white/45">{sale.branches?.name ?? "—"}</td><td className="px-3 py-3.5 text-white/45">{new Date(sale.created_at).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })}</td><td className="px-5 py-3.5 text-right font-medium">{money(Number(sale.total_amount))}</td></tr>)}</tbody></table></div>}
-        </section>
+        </section>}
         <p className="text-[10px] leading-5 text-white/30">Figures reflect records available to your account and selected branch. Sales are based on recorded POS transactions; repair estimates are not counted as collected revenue.</p>
       </div>
     </main>
