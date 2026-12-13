@@ -1,0 +1,166 @@
+begin;
+
+create extension if not exists pgtap with schema extensions;
+select plan(20);
+
+-- First owner: create a typed electronics workspace using a verified Firebase identity.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"workspace-owner-test-001","role":"authenticated","email":"workspace-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+
+select ok(
+  public.provision_firebase_identity('Workspace Owner Test') is not null,
+  'workspace owner identity is provisioned'
+);
+
+select ok(
+  public.create_repairdesk_workspace(
+    'Electronics Workspace Test',
+    'electronics-workspace-test',
+    'Main Branch',
+    'electronics_shop',
+    array['electronics','repairs']::text[]
+  ) is not null,
+  'typed workspace is created atomically'
+);
+
+select is(
+  (select business_type from public.tenants where slug='electronics-workspace-test'),
+  'electronics_shop',
+  'primary business type is stored'
+);
+
+select ok(
+  private.tenant_has_module(
+    (select id from public.tenants where slug='electronics-workspace-test'),
+    'electronics'
+  ),
+  'primary electronics module is enabled'
+);
+
+select ok(
+  private.tenant_has_module(
+    (select id from public.tenants where slug='electronics-workspace-test'),
+    'repairs'
+  ),
+  'optional repairs module can be enabled'
+);
+
+select ok(
+  not private.tenant_has_module(
+    (select id from public.tenants where slug='electronics-workspace-test'),
+    'retail'
+  ),
+  'unselected retail module remains disabled'
+);
+
+select throws_ok(
+  $$select public.create_repairdesk_workspace(
+    'Invalid Workspace','invalid-workspace-test','Main Branch','electronics_shop',array['retail']::text[]
+  )$$,
+  '22023',
+  'The primary business module must be enabled',
+  'primary module cannot be omitted from enabled modules'
+);
+
+select throws_ok(
+  $$select public.create_repairdesk_workspace(
+    'Invalid Workspace','invalid-type-workspace-test','Main Branch','other_shop',array['repairs']::text[]
+  )$$,
+  '22023',
+  'Select a valid primary business type',
+  'unsupported business type is rejected'
+);
+
+-- Seed a legacy workspace without assigning a type. Existing operational access is preserved.
+reset role;
+insert into public.tenants(name,slug,created_by)
+select 'Legacy Workspace Test','legacy-workspace-test',private.current_app_user_id();
+insert into public.tenant_members(tenant_id,user_id,role,status,joined_at)
+select id,private.current_app_user_id(),'owner','active',now()
+from public.tenants where slug='legacy-workspace-test';
+
+set local role authenticated;
+
+select is(
+  (select workspace_configuration_status from public.tenants where slug='legacy-workspace-test'),
+  'legacy_pending',
+  'existing workspaces remain pending owner classification'
+);
+
+select ok(
+  private.tenant_has_module((select id from public.tenants where slug='legacy-workspace-test'),'repairs'),
+  'legacy workspace retains repairs access'
+);
+
+select ok(
+  private.tenant_has_module((select id from public.tenants where slug='legacy-workspace-test'),'retail'),
+  'legacy workspace retains retail access'
+);
+
+select ok(
+  not private.tenant_has_module((select id from public.tenants where slug='legacy-workspace-test'),'electronics'),
+  'legacy workspace does not silently enable electronics'
+);
+
+select lives_ok(
+  $$select public.configure_repairdesk_workspace(
+    (select id from public.tenants where slug='legacy-workspace-test'),
+    'electronics_shop',
+    array['electronics','repairs']::text[]
+  )$$,
+  'workspace owner can explicitly classify a legacy workspace'
+);
+
+select is(
+  (select business_type from public.tenants where slug='legacy-workspace-test'),
+  'electronics_shop',
+  'owner classification updates the primary business type'
+);
+
+select ok(
+  private.tenant_has_module((select id from public.tenants where slug='legacy-workspace-test'),'electronics'),
+  'electronics is enabled after explicit owner configuration'
+);
+
+select ok(
+  not private.tenant_has_module((select id from public.tenants where slug='legacy-workspace-test'),'retail'),
+  'unselected legacy module is disabled after configuration'
+);
+
+-- A different Firebase user cannot access or configure the first user's workspace.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"workspace-outsider-test-002","role":"authenticated","email":"workspace-outsider@example.test","email_verified":true}',
+  true
+);
+
+select ok(
+  public.provision_firebase_identity('Workspace Outsider Test') is not null,
+  'unrelated identity is provisioned'
+);
+
+select ok(
+  not private.tenant_has_module(
+    (select id from public.tenants where slug='electronics-workspace-test'),
+    'electronics'
+  ),
+  'unrelated user cannot access another tenant module'
+);
+
+select throws_ok(
+  $$select public.configure_repairdesk_workspace(
+    (select id from public.tenants where slug='electronics-workspace-test'),
+    'electronics_shop',
+    array['electronics']::text[]
+  )$$,
+  '42501',
+  'Only the business owner can configure this workspace',
+  'unrelated user cannot change another tenant module configuration'
+);
+
+select * from finish();
+rollback;
