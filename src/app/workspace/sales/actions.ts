@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 async function context(allowed:string[]){
- const supabase=await createClient(); const {tenantId,role}=await getWorkspaceIdentity(supabase);
+ const supabase=await createClient(); const {tenantId,role}=await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
  if(!allowed.includes(role))redirect("/workspace");
  return {supabase,tenantId};
 }
