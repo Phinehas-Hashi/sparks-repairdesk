@@ -12,13 +12,16 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   if (!firebaseUser) redirect("/login");
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  // This Supabase client uses Firebase accessToken; resolve the app UUID through the identity RPC.
+  const { data: userId, error: identityError } = await supabase.rpc("provision_firebase_identity", {
+    p_display_name: firebaseUser.name ?? null,
+  });
+  if (identityError || !userId) redirect("/login?error=identity");
 
   const { data: membership } = await supabase
     .from("tenant_members")
     .select("tenant_id,role")
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .eq("status", "active")
     .limit(1)
     .maybeSingle();
@@ -26,7 +29,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
 
   const [{ data: tenant }, { data: profile }, { data: branchRows }, customerCountResult, staffCountResult] = await Promise.all([
     supabase.from("tenants").select("name").eq("id", membership.tenant_id).maybeSingle(),
-    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     supabase.from("branches").select("id,name,is_main").eq("tenant_id", membership.tenant_id).eq("is_active", true).order("is_main", { ascending: false }),
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id),
     supabase.from("tenant_members").select("user_id", { count: "exact", head: true }).eq("tenant_id", membership.tenant_id).eq("status", "active"),
@@ -105,7 +108,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
 
   return <WorkspaceDashboard
     businessName={tenant?.name ?? "Your business"}
-    ownerName={profile?.display_name ?? firebaseUser.name ?? user.email?.split("@")[0] ?? "Owner"}
+    ownerName={profile?.display_name ?? firebaseUser.name ?? firebaseUser.email?.split("@")[0] ?? "Owner"}
     branches={branches}
     selectedBranch={selectedBranch}
     sales={sales as never}
