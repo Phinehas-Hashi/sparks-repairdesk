@@ -8,7 +8,7 @@ import Drawer from "@/components/drawer";
 import {getWorkspaceIdentity} from "@/lib/firebase/workspace-identity";
 type Params=Promise<{error?:string;created?:string}>;
 export default async function PurchasesPage({searchParams}:{searchParams:Params}){
- const params=await searchParams;const supabase=await createClient();const {tenantId,role}=await getWorkspaceIdentity(supabase);
+ const params=await searchParams;const supabase=await createClient();const {tenantId,role}=await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
  const manager=["owner","admin","branch_manager","storekeeper"].includes(role);const accountant=["owner","admin","branch_manager","accountant"].includes(role);
  const [{data:branches},{data:products},{data:suppliers},{data:orders},{data:ledger}]=await Promise.all([
   supabase.from("branches").select("id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
