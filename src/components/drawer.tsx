@@ -4,7 +4,9 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 type DrawerProps = {
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   description?: string;
   children: ReactNode;
@@ -26,8 +28,15 @@ export default function Drawer({
   children,
   size = "lg",
   triggerClassName,
+  open: controlledOpen,
+  onOpenChange,
 }: DrawerProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   const titleId = useId();
   const descriptionId = useId();
 
@@ -47,7 +56,7 @@ export default function Drawer({
 
   return (
     <>
-      <span className={triggerClassName} onClick={() => setOpen(true)}>{trigger}</span>
+      {trigger && <span className={triggerClassName} onClick={() => setOpen(true)}>{trigger}</span>}
       {open && (
         <div className="fixed inset-0 z-[100]">
           <button
