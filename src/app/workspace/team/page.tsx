@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, BriefcaseBusiness, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import WorkspaceSectionShell from "../workspace-section-shell";
 
 type Member = { user_id: string; role: string; status: string; joined_at: string | null; created_at: string };
 const roleLabels: Record<string, string> = {
@@ -32,7 +33,7 @@ export default async function TeamPage() {
     if (branchName) names.push(branchName);
     branchAssignments.set(assignment.user_id, names);
   }
-  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
+  return <WorkspaceSectionShell><main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
     <header className="border-b border-white/[.08] px-4 py-4 sm:px-7"><div className="mx-auto flex max-w-[1450px] items-center justify-between">
       <div className="flex items-center gap-3"><Link href="/workspace" className="rounded-lg border border-white/10 p-2 text-white/60"><ArrowLeft size={17}/></Link><div><p className="text-sm font-semibold">Team & permissions</p><p className="mt-1 text-[10px] text-white/35">Active workspace members and assigned roles</p></div></div>
       <span className="rounded-lg border border-white/10 px-3 py-2 text-[10px] text-white/45">Access overview</span>
@@ -49,5 +50,5 @@ export default async function TeamPage() {
       </section>
       <div className="rounded-xl border border-white/[.07] bg-white/[.025] p-4"><div className="flex items-center gap-2"><BriefcaseBusiness size={15} className="text-[#d8ad58]"/><p className="text-xs font-medium">Team administration is intentionally read-only in this release.</p></div><p className="mt-2 text-xs leading-5 text-white/40">Invitations, role changes, account suspension and branch reassignment will be added with server-side owner checks and an auditable permission workflow. No access changes can be made from this screen.</p></div>
     </div>
-  </main>;
+  </main></WorkspaceSectionShell>;
 }
