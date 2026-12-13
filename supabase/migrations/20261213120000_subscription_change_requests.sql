@@ -139,7 +139,7 @@ begin
   join public.platform_plans p on p.id=pv.plan_id
   where r.tenant_id=v_tenant order by r.created_at desc limit 50;
 end;
-$;
+$$;
 revoke all on function public.tenant_subscription_request_history() from public,anon;
 grant execute on function public.tenant_subscription_request_history() to authenticated;
 
