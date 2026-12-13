@@ -44,7 +44,7 @@ function moneyDate(value: string) {
 export default async function RepairsPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { tenantId } = await getWorkspaceIdentity(supabase);
+  const { tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
 
   const [{ data: branches }, { data: ticketData, error: ticketError }, { data: customerData }] = await Promise.all([
     supabase.from("branches").select("id,name,is_main").eq("tenant_id", tenantId).eq("is_active", true).order("is_main", { ascending: false }),
