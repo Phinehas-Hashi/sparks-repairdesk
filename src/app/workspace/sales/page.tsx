@@ -2,10 +2,11 @@ import Link from "next/link";
 import {redirect} from "next/navigation";
 import {ArrowLeft,ReceiptText,ShoppingCart} from "lucide-react";
 import {createClient} from "@/lib/supabase/server";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import PosTerminal from "./pos-terminal";
 export default async function SalesPage({searchParams}:{searchParams:Promise<{error?:string}>}){
- const params=await searchParams;const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();if(!membership)redirect("/onboarding");
+ const params=await searchParams;const supabase=await createClient();const { userId } = await getWorkspaceIdentity(supabase);
+ const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id", userId).eq("status","active").limit(1).maybeSingle();if(!membership)redirect("/onboarding");
  const allowed=["owner","admin","branch_manager","receptionist","cashier"];if(!allowed.includes(membership.role))redirect("/workspace");
  const [{data:branches},{data:products},{data:stock},{data:customers},{data:sales}]=await Promise.all([
   supabase.from("branches").select("id,name").eq("tenant_id",membership.tenant_id).eq("is_active",true).order("name"),

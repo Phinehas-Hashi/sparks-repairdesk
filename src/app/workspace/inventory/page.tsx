@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Boxes, PackagePlus, ArrowLeftRight, History, Truck, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import { createInventoryProduct, createInventorySupplier, recordStockMovement, transferBranchStock, allocateRepairPart } from "./actions";
 
 type Params=Promise<{created?:string;error?:string}>;
@@ -18,8 +19,8 @@ function Select({name,items,placeholder}:{name:string;items:{id:string;label:str
 }
 export default async function InventoryPage({searchParams}:{searchParams:Params}){
  const params=await searchParams;const supabase=await createClient();
- const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();
+ const { userId } = await getWorkspaceIdentity(supabase);
+ const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role").eq("user_id", userId).eq("status","active").limit(1).maybeSingle();
  if(!membership)redirect("/onboarding");
  if(!["owner","admin","branch_manager","storekeeper","technician"].includes(membership.role))redirect("/workspace");
  const [{data:branches},{data:productRows},{data:stockRows},{data:supplierRows},{data:movementRows},{data:ticketRows}]=await Promise.all([
