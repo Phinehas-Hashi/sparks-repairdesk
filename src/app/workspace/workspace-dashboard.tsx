@@ -115,7 +115,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
       <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7">
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div><p className="text-xs text-white/40">{todayLabel} · Business overview</p><h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Welcome, {ownerName.split(" ")[0] || "Owner"}</h1><p className="mt-2 text-sm text-white/45">Your operating position, based on recorded business activity.</p></div>
-          <div className="flex flex-wrap gap-2"><Link href="/workspace/repairs#new-ticket" className="rounded-lg bg-[#d8ad58] px-4 py-2.5 text-xs font-semibold text-[#171717]">New repair ticket</Link><Link href="/workspace/sales" className="rounded-lg border border-white/15 px-4 py-2.5 text-xs text-white/75">Open POS</Link></div>
+          <div className="flex flex-wrap gap-2"><Link href="/workspace/repairs" className="rounded-lg bg-[#d8ad58] px-4 py-2.5 text-xs font-semibold text-[#171717]">New repair ticket</Link><Link href="/workspace/sales" className="rounded-lg border border-white/15 px-4 py-2.5 text-xs text-white/75">Open POS</Link></div>
         </section>
 
         {dataWarnings.length > 0 && <div role="status" className="rounded-lg border border-amber-400/20 bg-amber-400/[.06] p-3 text-xs text-amber-100">Some dashboard data could not be loaded. Refresh or open the relevant module to check its records.</div>}
