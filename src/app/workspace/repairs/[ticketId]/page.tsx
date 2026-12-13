@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
+import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 type Params = Promise<{ ticketId: string }>;
 type Query = Promise<{ updated?: string; error?: string }>;
@@ -37,10 +38,9 @@ function ActionForm({ticketId, action, label, variant="primary"}:{ticketId:strin
 export default async function RepairDetailPage({params,searchParams}:{params:Params;searchParams:Query}) {
   const {ticketId}=await params; const query=await searchParams;
   const supabase=await createClient();
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) redirect("/login");
+  const { userId } = await getWorkspaceIdentity(supabase);
   const {data:membership}=await supabase.from("tenant_members").select("tenant_id,role")
-    .eq("user_id",user.id).eq("status","active").limit(1).maybeSingle();
+    .eq("user_id",userId).eq("status","active").limit(1).maybeSingle();
   if(!membership) redirect("/onboarding");
 
   const {data:ticketData,error}=await supabase.from("repair_tickets")
@@ -65,7 +65,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   const isManager=["owner","admin","branch_manager"].includes(membership.role);
   const isReception=["owner","admin","branch_manager","receptionist"].includes(membership.role);
   const isCashier=membership.role==="cashier";
-  const isTechnician=membership.role==="technician" && ticket.assigned_to===user.id;
+  const isTechnician=membership.role==="technician" && ticket.assigned_to===userId;
   const isRepairStaff=isManager||isTechnician;
   const isTerminal=terminal.includes(ticket.status);
 
