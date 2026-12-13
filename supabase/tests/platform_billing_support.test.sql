@@ -63,10 +63,10 @@ select ok(
   'support operator can update status, priority and self-assignment'
 );
 select ok(
-  public.platform_support_case_add_note((select id from public.platform_support_cases limit 1),'Contacted the shop and requested a device error log.') is not null,
+  public.platform_support_case_add_note((select case_id from public.platform_support_case_queue(50) limit 1),'Contacted the shop and requested a device error log.') is not null,
   'support operator can add an internal note'
 );
-select is((select count(*)::int from public.platform_support_case_notes((select id from public.platform_support_cases limit 1))),1,
+select is((select count(*)::int from public.platform_support_case_notes((select case_id from public.platform_support_case_queue(50) limit 1))),1,
   'support operator can read internal note history');
 select is((select note_count::int from public.platform_support_case_queue(50) limit 1),1,
   'internal note count is reflected in the audited case workflow');
