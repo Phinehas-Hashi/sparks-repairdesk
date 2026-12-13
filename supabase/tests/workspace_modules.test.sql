@@ -84,12 +84,7 @@ select throws_ok(
   'disabled commerce module blocks direct inventory writes'
 );
 
-select is(
-  (select count(*)::integer from public.inventory_products
-   where tenant_id=(select id from public.tenants where slug='electronics-workspace-test')),
-  0,
-  'disabled commerce module blocks inventory reads'
-);
+-- Inventory product visibility is intentionally retained for repair-part lookup.
 
 -- Seed a fixture while bypassing the module trigger, then prove that a SECURITY DEFINER
 -- stock RPC cannot bypass the module entitlement.
@@ -101,6 +96,13 @@ from public.tenants t where t.slug='electronics-workspace-test';
 alter table public.inventory_products enable trigger enforce_module_inventory_products;
 
 set local role authenticated;
+
+select is(
+  (select count(*)::integer from public.inventory_products
+   where tenant_id=(select id from public.tenants where slug='electronics-workspace-test')),
+  1,
+  'repairs module can read the spare-parts catalogue without enabling commerce'
+);
 
 select throws_ok(
   $test$select public.record_stock_movement(
