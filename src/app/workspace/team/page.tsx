@@ -19,15 +19,17 @@ export default async function TeamPage() {
   const { data: membership } = await supabase.from("tenant_members").select("tenant_id,role")
     .eq("user_id", userId).eq("status", "active").limit(1).maybeSingle();
   if (!membership) redirect("/onboarding");
-  const [{ data: members, error }, { data: branches }, { data: availableBranches }, { data: invitations }] = await Promise.all([
+  const [{ data: members, error }, { data: branches }, { data: availableBranches }, { data: invitations }, { data: capacity }] = await Promise.all([
     supabase.from("tenant_members").select("user_id,role,status,joined_at,created_at")
       .eq("tenant_id", membership.tenant_id).order("created_at", { ascending: true }),
     supabase.from("branch_memberships").select("user_id,branch_id,branches(name)")
       .eq("tenant_id", membership.tenant_id),
     supabase.from("branches").select("id,name").eq("tenant_id",membership.tenant_id).eq("is_active",true).order("name"),
     supabase.rpc("list_tenant_invitations"),
+    supabase.rpc("tenant_capacity_summary"),
   ]);
   const rows = (members ?? []) as Member[];
+  const limits = capacity?.[0] as {branch_count:number;branch_limit:number;team_count:number;team_limit:number} | undefined;
   const branchAssignments = new Map<string, string[]>();
   for (const assignment of branches ?? []) {
     const names = branchAssignments.get(assignment.user_id) ?? [];
@@ -47,7 +49,8 @@ export default async function TeamPage() {
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Active members</p><p className="mt-3 text-2xl font-semibold">{rows.filter((member) => member.status === "active").length}</p></div>
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Branch assignments</p><p className="mt-3 text-2xl font-semibold">{branches?.length ?? 0}</p></div>
       </section>
-      {["owner","admin"].includes(membership.role) && <TeamInvitationForm branches={(availableBranches ?? []) as {id:string;name:string}[]}/>}
+      {["owner","admin"].includes(membership.role) && <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-medium">Team capacity</p><p className="mt-1 text-[10px] text-white/40">Active members and pending invitations both reserve seats.</p></div><p className="text-sm font-semibold">{limits ? `${limits.team_count} / ${limits.team_limit}` : `${rows.length} members`} <span className="text-[10px] font-normal text-white/35">seats used</span></p></div></section>
+      <TeamInvitationForm branches={(availableBranches ?? []) as {id:string;name:string}[]}/>}
       {["owner","admin"].includes(membership.role) && Array.isArray(invitations) && invitations.length > 0 && <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><h2 className="text-sm font-semibold">Recent invitations</h2><div className="mt-3 divide-y divide-white/[.06]">{invitations.map((invitation:{id:string;email:string;role:string;status:string;expires_at:string})=><div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs"><div><p className="text-white/75">{invitation.email}</p><p className="mt-1 text-[10px] text-white/35">{roleLabels[invitation.role] ?? invitation.role} · expires {new Date(invitation.expires_at).toLocaleDateString("en-KE",{timeZone:"Africa/Nairobi"})}</p></div><span className="text-[10px] capitalize text-white/50">{invitation.status}</span></div>)}</div></section>}
       <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
         <div className="border-b border-white/[.07] p-5"><div className="flex items-center gap-2"><Users size={17} className="text-[#d8ad58]"/><h1 className="text-base font-semibold">Workspace members</h1></div><p className="mt-1 text-xs text-white/40">Role assignments and branch access currently recorded for this business.</p></div>
