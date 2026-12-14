@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(17);
 
 -- Provision a Firebase-backed owner identity for this disposable test transaction.
 select set_config(
