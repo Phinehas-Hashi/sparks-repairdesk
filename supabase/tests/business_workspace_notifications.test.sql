@@ -50,6 +50,13 @@ values(current_setting('test.tenant_id')::uuid,'TEST-NOTIFY-INVOICE','KES',1500,
 update public.platform_invoices set status='paid'
 where invoice_number='TEST-NOTIFY-INVOICE';
 
+insert into public.sales(
+  tenant_id,branch_id,receipt_number,subtotal,total_amount,amount_paid,payment_status,sold_by
+) values (
+  current_setting('test.tenant_id')::uuid,current_setting('test.branch_id')::uuid,
+  'TEST-NOTIFY-RECEIPT',250,250,250,'paid',private.current_app_user_id()
+);
+
 insert into public.platform_support_cases(
   tenant_id,opened_by_app_user_id,subject,description,category,priority,status
 ) values (
@@ -72,6 +79,13 @@ select ok(
   (select count(*) = 1 from public.business_notifications
    where tenant_id=current_setting('test.tenant_id')::uuid
      and recipient_user_id=private.current_app_user_id()
+     and category='sales' and title='Sale recorded'),
+  'sale creation creates a sales notification for business members'
+);
+select ok(
+  (select count(*) = 1 from public.business_notifications
+   where tenant_id=current_setting('test.tenant_id')::uuid
+     and recipient_user_id=private.current_app_user_id()
      and category='support' and title='Support request updated'),
   'support case resolution creates a support notification for business owners'
 );
@@ -82,7 +96,7 @@ select ok(
 );
 select is(
   public.business_mark_all_notifications_read(current_setting('test.tenant_id')::uuid),
-  3,
+  4,
   'business member can mark own workspace notifications read'
 );
 select is(
