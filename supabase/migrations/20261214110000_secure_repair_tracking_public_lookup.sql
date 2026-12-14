@@ -89,8 +89,8 @@ begin
 end;
 $function$;
 
-revoke all on function public.lookup_repair_tracking_token(text, text) from public, authenticated;
-grant execute on function public.lookup_repair_tracking_token(text, text) to anon;
+revoke all on function public.lookup_repair_tracking_token(text, text) from public, anon, authenticated;
+grant execute on function public.lookup_repair_tracking_token(text, text) to service_role;
 
 comment on function public.lookup_repair_tracking_token(text, text) is
   'Public bearer-token lookup. Returns only ticket reference, broad customer-safe status and update time; invalid tokens return no rows and attempts are rate limited.';
