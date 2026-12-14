@@ -52,58 +52,7 @@ begin
   end if;
 
   if p_tenant_id is null or p_ticket_id is null
-     or p_token_hash is null or p_token_hash !~ '^[a-f0-9]{64}
-    raise exception 'Invalid tracking token request' using errcode = '22023';
-  end if;
-
-  select t.id, t.tenant_id, t.branch_id, t.status
-    into v_ticket
-  from public.repair_tickets t
-  where t.id = p_ticket_id and t.tenant_id = p_tenant_id
-  for update;
-
-  if not found then
-    raise exception 'Repair ticket not found' using errcode = 'P0002';
-  end if;
-
-  select tm.role into v_role
-  from public.tenant_members tm
-  where tm.tenant_id = p_tenant_id
-    and tm.user_id = v_actor
-    and tm.status = 'active';
-
-  if coalesce(v_role, '') not in ('owner', 'admin', 'branch_manager', 'receptionist')
-     or not private.can_access_branch(p_tenant_id, v_ticket.branch_id) then
-    raise exception 'Tracking token issuance is not permitted for this ticket' using errcode = '42501';
-  end if;
-
-  -- Re-issuing a token invalidates every prior token for this ticket.
-  update private.repair_tracking_tokens
-  set revoked_at = now()
-  where tenant_id = p_tenant_id
-    and ticket_id = p_ticket_id
-    and revoked_at is null;
-
-  insert into private.repair_tracking_tokens(
-    tenant_id, branch_id, ticket_id, token_hash, issued_by, customer_consent_confirmed_at, expires_at
-  ) values (
-    p_tenant_id, v_ticket.branch_id, p_ticket_id, p_token_hash, v_actor, now(), v_expiry
-  ) returning id into v_token_id;
-
-  return query select v_token_id, v_expiry;
-end;
-$function$;
-
-revoke all on function public.issue_repair_tracking_token(uuid, uuid, text, boolean) from public, anon;
-grant execute on function public.issue_repair_tracking_token(uuid, uuid, text) to authenticated;
-
-comment on table private.repair_tracking_tokens is
-  'Private bearer-token hashes for customer repair tracking. Raw tokens are never stored.';
-comment on function public.issue_repair_tracking_token(uuid, uuid, text) is
-  'Issues a 30-day tracking token for a ticket after Firebase identity, tenant role, branch access and explicit customer-consent confirmation; reissue revokes prior tokens.';
-
-commit;
-
+     or p_token_hash is null or p_token_hash !~ '^[a-f0-9]{64}$'
      or p_customer_consent is not true then
     raise exception 'Invalid tracking token request' using errcode = '22023';
   end if;
@@ -137,21 +86,23 @@ commit;
     and revoked_at is null;
 
   insert into private.repair_tracking_tokens(
-    tenant_id, branch_id, ticket_id, token_hash, issued_by, expires_at
+    tenant_id, branch_id, ticket_id, token_hash, issued_by,
+    customer_consent_confirmed_at, expires_at
   ) values (
-    p_tenant_id, v_ticket.branch_id, p_ticket_id, p_token_hash, v_actor, v_expiry
+    p_tenant_id, v_ticket.branch_id, p_ticket_id, p_token_hash,
+    v_actor, now(), v_expiry
   ) returning id into v_token_id;
 
   return query select v_token_id, v_expiry;
 end;
 $function$;
 
-revoke all on function public.issue_repair_tracking_token(uuid, uuid, text) from public, anon;
-grant execute on function public.issue_repair_tracking_token(uuid, uuid, text) to authenticated;
+revoke all on function public.issue_repair_tracking_token(uuid, uuid, text, boolean) from public, anon;
+grant execute on function public.issue_repair_tracking_token(uuid, uuid, text, boolean) to authenticated;
 
 comment on table private.repair_tracking_tokens is
   'Private bearer-token hashes for customer repair tracking. Raw tokens are never stored.';
-comment on function public.issue_repair_tracking_token(uuid, uuid, text) is
-  'Issues a 30-day tracking token for a ticket after Firebase identity, tenant role and branch access checks; reissue revokes prior tokens.';
+comment on function public.issue_repair_tracking_token(uuid, uuid, text, boolean) is
+  'Issues a 30-day tracking token after Firebase identity, tenant role, branch access and explicit customer-consent confirmation; reissue revokes prior tokens.';
 
 commit;
