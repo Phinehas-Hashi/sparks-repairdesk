@@ -49,6 +49,11 @@ Spark RepairDesk is a multi-tenant SaaS platform. Each business gets an isolated
 - The latest recorded GitHub Actions run passed type checking, lint, production build, clean local database migration reset and database regression tests.
 - Pilot readiness is still being verified. In particular, customer-facing repair tracking is currently a demonstration-only page and must not be represented as live ticket tracking. See [docs/PILOT_READINESS.md](docs/PILOT_READINESS.md) for the release gates and manual acceptance plan.
 
+## Official business documentation
+
+- [Business Portal Onboarding & User Guide](docs/BUSINESS_PORTAL_USER_GUIDE.md) — onboarding and day-to-day operating instructions for owners, managers and staff.
+- [Pilot readiness and acceptance plan](docs/PILOT_READINESS.md) — release gates and manual acceptance evidence.
+
 ## Local development
 
 Requirements: Node.js 24-compatible runtime and npm.
@@ -71,6 +76,5 @@ Spark Stack International Tech Firm owns the reusable Spark RepairDesk platform 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Security requirements](docs/SECURITY.md)
 - [Database setup](docs/DATABASE_SETUP.md)
-- [Pilot readiness and acceptance plan](docs/PILOT_READINESS.md)
 - [Purchasing and supplier management](docs/PURCHASING.md)
 - [Finance and cash reconciliation](docs/FINANCE.md)
