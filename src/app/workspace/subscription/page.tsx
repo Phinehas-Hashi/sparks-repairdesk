@@ -9,7 +9,8 @@ type PlanVersion = {id:string;version:number;monthly_price:number;annual_price:n
 type Plan = {id:string;code:string;name:string;description:string|null;platform_plan_versions:PlanVersion[]};
 type AddonPrice = {id:string;unit_price:number;currency:string;unit_label:string;billing_interval:string;is_published:boolean;effective_from:string;effective_until:string|null};
 type Addon = {id:string;code:string;name:string;description:string|null;billing_type:string;platform_addon_prices:AddonPrice[]};
-type InvoiceItem={description:string;quantity:number;line_total:number};\ntype Invoice={id:string;invoice_number:string;total_amount:number;amount_paid:number;currency:string;status:string;created_at:string;subscription_request_id:string|null;platform_invoice_items?:InvoiceItem[]};
+type InvoiceItem={description:string;quantity:number;line_total:number};
+type Invoice={id:string;invoice_number:string;total_amount:number;amount_paid:number;currency:string;status:string;created_at:string;subscription_request_id:string|null;platform_invoice_items?:InvoiceItem[]};
 
 export default async function WorkspaceSubscriptionPage({searchParams}:{searchParams:Promise<{invoice?:string;reference?:string}>}) {
   const params=await searchParams;
