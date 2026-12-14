@@ -161,16 +161,12 @@ reset role;
 
 -- Public lookup is executable only through the server role.
 set local role service_role;
-do $
-begin
-  perform set_config(
-    'test.tracking_valid',
-    (select result || ':' || ticket_number || ':' || public_status
-     from public.lookup_repair_tracking_token(repeat('a', 64), repeat('1', 64))),
-    true
-  );
-end;
-$;
+select set_config(
+  'test.tracking_valid',
+  (select 'valid:' || ticket_number || ':' || public_status
+   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('1', 64))),
+  true
+);
 select set_config(
   'test.tracking_unknown',
   (select count(*)::text
@@ -179,7 +175,7 @@ select set_config(
 );
 reset role;
 
-select is(current_setting('test.tracking_valid'), 'ok:SR-TEST-001:received',
+select is(current_setting('test.tracking_valid'), 'valid:SR-TEST-001:received',
   'valid token returns only ticket reference and broad public status');
 select is(current_setting('test.tracking_unknown'), '0',
   'unknown token returns no public ticket record');
@@ -210,21 +206,17 @@ select set_config(
    from public.lookup_repair_tracking_token(repeat('a', 64), repeat('3', 64))),
   true
 );
-do $
-begin
-  perform set_config(
-    'test.tracking_reissued',
-    (select result || ':' || ticket_number
-     from public.lookup_repair_tracking_token(repeat('d', 64), repeat('4', 64))),
-    true
-  );
-end;
-$;
+select set_config(
+  'test.tracking_reissued',
+  (select 'valid:' || ticket_number
+   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('4', 64))),
+  true
+);
 reset role;
 
 select is(current_setting('test.tracking_revoked'), '0',
   're-issuing a token invalidates the previous token');
-select is(current_setting('test.tracking_reissued'), 'ok:SR-TEST-001',
+select is(current_setting('test.tracking_reissued'), 'valid:SR-TEST-001',
   'replacement token returns the bound ticket');
 
 -- Expired token responses are also empty, matching unknown and revoked tokens.
