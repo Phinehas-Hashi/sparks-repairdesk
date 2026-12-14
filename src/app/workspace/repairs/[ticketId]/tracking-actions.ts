@@ -5,8 +5,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
-export async function issueRepairTrackingToken(ticketId: string) {
-  if (!/^[0-9a-f-]{36}$/i.test(ticketId)) {
+export async function issueRepairTrackingToken(ticketId: string, customerConsent: boolean) {
+  if (!/^[0-9a-f-]{36}$/i.test(ticketId) || customerConsent !== true) {
     return { ok: false as const, error: "Invalid repair ticket." };
   }
 
@@ -19,6 +19,7 @@ export async function issueRepairTrackingToken(ticketId: string) {
     p_tenant_id: tenantId,
     p_ticket_id: ticketId,
     p_token_hash: tokenHash,
+    p_customer_consent: customerConsent,
   });
 
   if (error || !data?.[0]?.token_id || !data?.[0]?.expires_at) {
