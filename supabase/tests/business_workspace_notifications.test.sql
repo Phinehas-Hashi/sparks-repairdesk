@@ -38,7 +38,7 @@ select public.create_repair_ticket(
 select ok(
   (select count(*) = 1 from public.business_notifications
    where tenant_id=current_setting('test.tenant_id')::uuid
-     and recipient_user_id=auth.uid()
+     and recipient_user_id=private.current_app_user_id()
      and category='repairs'
      and title='New repair ticket received'),
   'new repair intake creates a notification for the authorized business member'
@@ -56,7 +56,7 @@ select is(
 select is(
   (select count(*)::integer from public.business_notifications
    where tenant_id=current_setting('test.tenant_id')::uuid
-     and recipient_user_id=auth.uid()
+     and recipient_user_id=private.current_app_user_id()
      and read_at is null),
   0,
   'mark all read persists the recipient read state'
