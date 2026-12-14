@@ -4,8 +4,7 @@ import WorkspaceSectionShellClient from "./workspace-section-shell-client";
 
 export default async function WorkspaceSectionShell({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  const { tenantId } = await getWorkspaceContext(supabase);
-  const { userId } = await getWorkspaceContext(supabase);
+  const { tenantId, userId } = await getWorkspaceContext(supabase);
   const codes = ["repairs", "retail", "electronics"] as const;
   const checks = await Promise.all(codes.map((moduleCode) =>
     supabase.rpc("tenant_has_module", { p_tenant_id: tenantId, p_module_code: moduleCode })
