@@ -46,16 +46,16 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 
 - [x] Valid token returns only approved public fields.
 - [x] Invalid, expired, revoked, and unknown tokens return indistinguishable responses.
-- [ ] Token cannot be used for another ticket or tenant.
+- [x] Tenant-bound issuance rejects a ticket ID paired with another tenant ID; token rows are joined on tenant, branch and ticket.
 - [x] Re-issued token invalidates the previous token.
 - [x] Authorized staff can revoke an active token; revoked tokens return no public record.
 - [x] Issue/revoke audit events are recorded without raw tokens.
-- [ ] Unauthenticated users cannot issue tokens; staff from another tenant or branch cannot issue.
+- [x] Anonymous users cannot execute issuance; staff assigned to a different branch are rejected. Cross-tenant ticket/tenant mismatch is rejected.
 - [x] Browser/anon roles cannot execute the lookup RPC or read private token/attempt tables.
-- [ ] No public endpoint can query by ticket number alone.
-- [ ] IP and token rate limits, concurrency, expiry and replay behavior are tested.
-- [ ] Response headers prevent caching and indexing.
-- [ ] Logs and error reports never contain raw tokens or sensitive ticket fields.
+- [x] Public lookup accepts only a bearer token; the legacy ticket-number route is information-only.
+- [x] Per-IP and per-token rate limits, expiry, re-issue invalidation and revocation are covered by SQL regression tests. Concurrency behavior still requires load verification.
+- [ ] Verify deployed API response headers (`no-store`, `noindex`, `no-referrer`) in a live HTTP test.
+- [ ] Verify production logs/error reporting contain no bearer token, request body or sensitive ticket fields.
 
 ## Activation gate
 
