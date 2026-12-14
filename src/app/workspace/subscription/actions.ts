@@ -20,3 +20,16 @@ export async function submitXdigitexReference(formData:FormData){
  const {error}=await db.rpc("tenant_submit_xdigitex_reference",{p_tenant_id:tenantId,p_invoice_id:invoiceId,p_provider_reference:reference});
  if(error) throw new Error(error.message); revalidatePath("/workspace/subscription"); redirect("/workspace/subscription?reference=1");
 }
+
+export async function startAddonCheckout(formData:FormData){
+ const db=await createClient(); const {tenantId,role}=await getWorkspaceIdentity(db);
+ if(!["owner","admin"].includes(role)) throw new Error("Business owner access required.");
+ const priceId=String(formData.get("addon_price_id")??"");
+ const quantity=Number(formData.get("quantity")??1);
+ if(!/^[0-9a-f-]{36}$/i.test(priceId)||!Number.isInteger(quantity)||quantity<1||quantity>20) throw new Error("Select a valid add-on and quantity.");
+ const {data,error}=await db.rpc("create_xdigitex_addon_checkout",{p_tenant_id:tenantId,p_addon_price_id:priceId,p_quantity:quantity});
+ if(error) throw new Error(error.message);
+ if(!(data as {invoice_id?:string}|null)?.invoice_id) throw new Error("The add-on invoice could not be created.");
+ revalidatePath("/workspace/subscription");
+ redirect("/workspace/subscription?invoice=created");
+}
