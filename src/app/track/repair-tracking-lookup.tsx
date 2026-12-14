@@ -6,7 +6,7 @@ import { ArrowLeft, CheckCircle2, Clock3, ShieldCheck } from "lucide-react";
 
 type TrackingResult = {
   ticketNumber: string;
-  status: "received" | "in_progress" | "ready_for_collection" | "completed";
+  status: "received" | "in_progress" | "ready_for_collection" | "completed" | "closed";
   lastUpdatedAt: string;
 };
 
@@ -14,7 +14,8 @@ const statusLabels: Record<TrackingResult["status"], string> = {
   received: "Received by the shop",
   in_progress: "Repair in progress",
   ready_for_collection: "Ready for collection",
-  completed: "Repair process completed",
+  completed: "Repair collected and process completed",
+  closed: "Repair closed. Contact the shop for details.",
 };
 
 export default function RepairTrackingLookup() {
