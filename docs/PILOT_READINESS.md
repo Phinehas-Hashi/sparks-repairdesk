@@ -16,7 +16,7 @@ This document separates implemented application areas from checks that still req
 | Repairs, customers, inventory and POS | Application pages, server actions and transactional database functions exist. | Manual acceptance still required |
 | Tenant and branch security | Firebase identity bridge, tenant membership, branch membership and RLS foundations exist; automated coverage is strongest for identity and platform workflows. | Security test expansion required |
 | Xdigitex payment confirmation | Customer submits a reference; founder verifies against merchant history and reconciles. Redirects and customer-entered references are not proof of payment. | Manual founder verification |
-| Customer-facing ticket tracking | Public route replaced with a static information page; it does not query tickets or reveal whether a ticket exists. | **Safely disabled; secure token implementation still required** |
+| Customer-facing ticket tracking | Branch contains private token issuance, server-only lookup, rate limits and minimal public status projection; migration and service-role environment activation are pending. | **Not production-active; end-to-end tests outstanding** |
 | Backups and restore | No completed production restore drill is evidenced in this repository review. | Evidence required |
 | Privacy and customer terms | Security requirements are documented, but published customer-facing terms/privacy and data-processing documents were not verified. | Evidence required |
 
@@ -103,16 +103,17 @@ Run with at least two unrelated test tenants and users assigned to different bra
 
 ## Gate 3 — Customer-facing ticket tracking blocker
 
-The public tracking route is now a static information page. It contains no sample tickets, does not query live records, and does not reveal whether a ticket exists. Do not advertise it as a live tracking service.
+The legacy /track/[ticketNumber] route remains an information-only page. The new /track token flow is implemented on the pilot-readiness branch but is not production-active. It uses a 32-byte random bearer token, server-side SHA-256 hashing, 30-day expiry, reissue invalidation, a private lookup function, a service-role-only server API, and a minimal public status projection. The staff panel requires customer contact confirmation and consent.
 
-Before enabling live tracking:
+Before enabling live tracking in production:
 
-1. Add a server-side verification flow using a one-time code sent to the customer's registered phone, or a high-entropy, revocable tracking token issued at intake.
-2. Never rely on the ticket number or the last four phone digits alone as the only authorization factor.
-3. Return only a minimal status summary; never expose IMEI, reported fault, customer contact details, internal notes, payment data or staff identities.
-4. Add rate limiting, attempt throttling, expiry, replay prevention and audit logging.
-5. Add tests for wrong code, expired token, repeated attempts, cross-tenant ticket IDs and data minimization.
-6. Replace demo copy only after the server-side flow and tests pass.
+1. Review and apply the tracking token issuance and public lookup migrations to the correct RepairDesk Supabase project only after branch CI passes.
+2. Configure the server-only SUPABASE_SERVICE_ROLE_KEY in the RepairDesk Vercel project; never expose it to client code.
+3. Verify that browser/anon roles cannot execute the lookup RPC or read private token and attempt tables.
+4. Test valid, invalid, expired, revoked, reissued, cross-tenant and wrong-branch cases; confirm invalid-token responses are indistinguishable.
+5. Test per-IP and per-token throttling, request size limits, cache/noindex/referrer headers, and absence of sensitive fields in responses/logs.
+6. Add the remaining separate revoke control and auditable issue/revoke events.
+7. Complete the regression checklist in docs/SECURE_REPAIR_TRACKING.md before promoting the feature to production.
 
 ## Gate 4 — Reliability and operations
 
