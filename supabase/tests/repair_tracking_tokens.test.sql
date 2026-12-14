@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(20);
 
 -- Provision a Firebase-backed owner identity for this disposable test transaction.
 select set_config(
@@ -116,16 +116,29 @@ select is(
 );
 
 select throws_ok(
-  $$select * from public.issue_repair_tracking_token(
+  $select * from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('b', 64),
     false
-  )$$,
+  )$,
   '22023',
   'Invalid tracking token request',
   'token issuance rejects missing customer consent'
 );
+
+reset role;
+set local role service_role;
+select is(
+  (select count(*)::int from private.repair_tracking_token_events
+   where tenant_id = '10000000-0000-4000-8000-000000000001'
+     and ticket_id = '40000000-0000-4000-8000-000000000001'
+     and event_type = 'issued'),
+  1,
+  'token issuance creates a private audit event'
+);
+reset role;
+set local role authenticated;
 
 select set_config(
   'request.jwt.claims',
@@ -245,6 +258,44 @@ select is(current_setting('test.tracking_expired'), '0',
   'expired token returns no public ticket record');
 select is(current_setting('test.tracking_limited'), 'rate_limited',
   'lookup attempts are throttled after the per-IP limit');
+
+-- Issue a fresh token and revoke it through the staff-only RPC.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select is(
+  (select public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('9', 64),
+    true
+  ) is not null),
+  true,
+  'owner can issue a replacement token before revocation'
+);
+select is(
+  public.revoke_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001'
+  ),
+  true,
+  'authorized owner can revoke the active tracking token'
+);
+reset role;
+
+set local role service_role;
+select set_config(
+  'test.tracking_manually_revoked',
+  (select count(*)::text
+   from public.lookup_repair_tracking_token(repeat('9', 64), repeat('7', 64))),
+  true
+);
+reset role;
+select is(current_setting('test.tracking_manually_revoked'), '0',
+  'manually revoked token returns no public ticket record');
 
 select * from finish();
 rollback;
