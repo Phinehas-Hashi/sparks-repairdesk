@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { updateRepairTicket } from "../actions";\nimport TrackingTokenPanel from "./tracking-token-panel";
+import { updateRepairTicket } from "../actions";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 type Params = Promise<{ ticketId: string }>;
