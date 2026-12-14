@@ -231,7 +231,7 @@ select throws_ok(
 );
 select throws_ok(
   $q$select * from public.issue_repair_tracking_token(
-    '10000000-0000-4000-8000-000000000002',
+    (select id from public.tenants where slug='other-tracking-shop'),
     '40000000-0000-4000-8000-000000000002',
     repeat('c', 64),
     true
