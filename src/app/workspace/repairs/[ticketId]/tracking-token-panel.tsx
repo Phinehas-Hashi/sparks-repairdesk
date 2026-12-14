@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Copy, Link2, ShieldCheck } from "lucide-react";
-import { issueRepairTrackingToken } from "./tracking-actions";
+import { issueRepairTrackingToken, revokeRepairTrackingToken } from "./tracking-actions";
 
 export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
   const [pending, startTransition] = useTransition();
@@ -45,6 +45,25 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
     }
   }
 
+  function revoke() {
+    if (!window.confirm("Revoke the active customer tracking link? The customer will no longer be able to use it.")) return;
+    setMessage("");
+    startTransition(async () => {
+      try {
+        const result = await revokeRepairTrackingToken(ticketId);
+        if (!result.ok) {
+          setMessage(result.error);
+          return;
+        }
+        setLink("");
+        setExpiresAt("");
+        setMessage("The active tracking link has been revoked.");
+      } catch {
+        setMessage("Unable to revoke the tracking link. Please try again.");
+      }
+    });
+  }
+
   return (
     <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
       <div className="flex items-center gap-2">
@@ -61,6 +80,10 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
       <button type="button" onClick={issue} disabled={pending || !customerConsent}
         className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#d8ad58] px-4 py-3 text-xs font-semibold text-[#171717] disabled:opacity-50">
         <Link2 size={14} /> {pending ? "Generating…" : "Generate tracking link"}
+      </button>
+      <button type="button" onClick={revoke} disabled={pending}
+        className="ml-2 mt-4 inline-flex items-center gap-2 rounded-lg border border-rose-400/25 px-4 py-3 text-xs font-semibold text-rose-200 disabled:opacity-50">
+        {pending ? "Please wait…" : "Revoke active link"}
       </button>
       {link && (
         <div className="mt-4 space-y-2">
