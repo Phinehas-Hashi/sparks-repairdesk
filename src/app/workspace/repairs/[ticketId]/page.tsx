@@ -121,7 +121,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
             {isReception&&["received","diagnosing","awaiting_approval","awaiting_parts","in_repair","quality_check"].includes(ticket.status)&&<div className="flex flex-wrap gap-2 border-t border-white/[.07] pt-4"><ActionForm ticketId={ticket.id} action="cancel" label="Cancel ticket" variant="secondary"/>{isManager&&<ActionForm ticketId={ticket.id} action="unrepairable" label="Unrepairable" variant="secondary"/>}</div>}
           </div>}
         </section>
-        {isReception && <TrackingTokenPanel ticketId={ticket.id} />}\n        <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+        <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <h2 className="text-sm font-semibold">Estimate & warranty</h2>
           <div className="mt-4 flex justify-between text-xs"><span className="text-white/40">Estimate</span><span>KSh {ticket.estimate_amount===null?"—":Number(ticket.estimate_amount).toLocaleString("en-KE")}</span></div>
           <div className="mt-3 flex justify-between text-xs"><span className="text-white/40">Customer approval</span><span>{ticket.approved_at?`Recorded · ${ticket.approval_method??"method not set"}`:"Pending / not required"}</span></div>{ticket.approval_note&&<p className="mt-2 text-xs text-white/45">Approval note: {ticket.approval_note}</p>}{ticket.approved_at&&<p className="mt-1 text-[10px] text-white/35">Recorded {date(ticket.approved_at)}</p>}
