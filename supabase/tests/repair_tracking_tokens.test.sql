@@ -169,7 +169,7 @@ select throws_ok(
   )$,
   '42501',
   'Tracking token issuance is not permitted for this ticket',
-  'staff without branch membership cannot issue a tracking token'
+  'staff assigned to another branch cannot issue a token for this branch ticket'
 );
 reset role;
 
