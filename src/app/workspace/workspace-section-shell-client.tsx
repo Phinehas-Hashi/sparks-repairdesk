@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/auth/actions";
-import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X, CreditCard, LifeBuoy } from "lucide-react";
+import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X, CreditCard, LifeBuoy, Bell } from "lucide-react";
 
 const links = [
   { href: "/workspace", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/workspace/notifications", label: "Notifications", icon: Bell },
   { href: "/workspace/repairs", label: "Repairs", icon: Wrench },
   { href: "/workspace/sales", label: "Point of sale", icon: CircleDollarSign },
   { href: "/workspace/inventory", label: "Inventory", icon: Boxes },
