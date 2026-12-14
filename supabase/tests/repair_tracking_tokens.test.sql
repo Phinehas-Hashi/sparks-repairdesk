@@ -168,6 +168,11 @@ select is(current_setting('test.tracking_unknown'), '0',
   'unknown token returns no public ticket record');
 
 -- Re-issue with a new hash. The first token must stop working immediately.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
 set local role authenticated;
 select is(
   (select count(*)::int from public.issue_repair_tracking_token(
