@@ -7,7 +7,7 @@ export default async function BusinessNotificationsPage() {
   const { tenantId, userId } = await getWorkspaceContext(supabase);
   const { data, error } = await supabase
     .from("business_notifications")
-    .select("id,category,severity,title,message,action_url,metadata,created_at,read_at,branch_id")
+    .select("id,category,severity,title,message,action_url,created_at,read_at")
     .eq("tenant_id", tenantId)
     .eq("recipient_user_id", userId)
     .is("archived_at", null)
