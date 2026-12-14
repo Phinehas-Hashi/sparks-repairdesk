@@ -161,12 +161,16 @@ reset role;
 
 -- Public lookup is executable only through the server role.
 set local role service_role;
-select set_config(
-  'test.tracking_valid',
-  (select result || ':' || ticket_number || ':' || public_status
-   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('1', 64))),
-  true
-);
+do $
+begin
+  perform set_config(
+    'test.tracking_valid',
+    (select result || ':' || ticket_number || ':' || public_status
+     from public.lookup_repair_tracking_token(repeat('a', 64), repeat('1', 64))),
+    true
+  );
+end;
+$;
 select set_config(
   'test.tracking_unknown',
   (select count(*)::text
@@ -206,12 +210,16 @@ select set_config(
    from public.lookup_repair_tracking_token(repeat('a', 64), repeat('3', 64))),
   true
 );
-select set_config(
-  'test.tracking_reissued',
-  (select result || ':' || ticket_number
-   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('4', 64))),
-  true
-);
+do $
+begin
+  perform set_config(
+    'test.tracking_reissued',
+    (select result || ':' || ticket_number
+     from public.lookup_repair_tracking_token(repeat('d', 64), repeat('4', 64))),
+    true
+  );
+end;
+$;
 reset role;
 
 select is(current_setting('test.tracking_revoked'), '0',
