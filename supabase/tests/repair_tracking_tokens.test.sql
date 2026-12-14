@@ -14,7 +14,7 @@ select ok(public.provision_firebase_identity('Tracking Test Owner') is not null,
   'tracking test owner identity is provisioned');
 reset role;
 
--- A second receptionist has tenant membership but deliberately has no branch membership.
+-- A second receptionist is assigned to a different branch in the same tenant.
 select set_config(
   'request.jwt.claims',
   '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-receptionist-001","role":"authenticated","email":"tracking-receptionist@example.test","email_verified":true}',
