@@ -16,7 +16,7 @@ This document separates implemented application areas from checks that still req
 | Repairs, customers, inventory and POS | Application pages, server actions and transactional database functions exist. | Manual acceptance still required |
 | Tenant and branch security | Firebase identity bridge, tenant membership, branch membership and RLS foundations exist; automated coverage is strongest for identity and platform workflows. | Security test expansion required |
 | Xdigitex payment confirmation | Customer submits a reference; founder verifies against merchant history and reconciles. Redirects and customer-entered references are not proof of payment. | Manual founder verification |
-| Customer-facing ticket tracking | Branch contains private token issuance, server-only lookup, rate limits and minimal public status projection; migration and service-role environment activation are pending. | **Not production-active; end-to-end tests outstanding** |
+| Customer-facing ticket tracking | Branch contains private token issuance, staff revocation, append-only issue/revoke audit events, server-only lookup, rate limits and minimal public status projection; migrations and service-role environment activation are pending. | **Not production-active; end-to-end tests outstanding** |
 | Backups and restore | No completed production restore drill is evidenced in this repository review. | Evidence required |
 | Privacy and customer terms | Security requirements are documented, but published customer-facing terms/privacy and data-processing documents were not verified. | Evidence required |
 
@@ -112,7 +112,7 @@ Before enabling live tracking in production:
 3. Verify that browser/anon roles cannot execute the lookup RPC or read private token and attempt tables.
 4. Test valid, invalid, expired, revoked, reissued, cross-tenant and wrong-branch cases; confirm invalid-token responses are indistinguishable.
 5. Test per-IP and per-token throttling, request size limits, cache/noindex/referrer headers, and absence of sensitive fields in responses/logs.
-6. Add the remaining separate revoke control and auditable issue/revoke events.
+6. Verify the staff revoke control and append-only issue/revoke audit events with regression tests.
 7. Complete the regression checklist in docs/SECURE_REPAIR_TRACKING.md before promoting the feature to production.
 
 ## Gate 4 — Reliability and operations
