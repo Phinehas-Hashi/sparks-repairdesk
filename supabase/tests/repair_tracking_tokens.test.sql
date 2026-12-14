@@ -298,13 +298,26 @@ select is(current_setting('test.tracking_manually_revoked'), '0',
   'manually revoked token returns no public ticket record');
 
 -- Closed repair outcomes must not be presented as completed collections.
+-- The earlier token was deliberately revoked; issue a fresh token for this assertion.
+set local role authenticated;
+select is(
+  (select count(*)::int from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('8', 64),
+    true
+  )),
+  1,
+  'owner can issue a fresh token for terminal-status lookup'
+);
+reset role;
 update public.repair_tickets set status = 'cancelled'
 where id = '40000000-0000-4000-8000-000000000001';
 set local role service_role;
 select set_config(
   'test.tracking_closed',
   (select public_status
-   from public.lookup_repair_tracking_token(repeat('9', 64), repeat('8', 64))),
+   from public.lookup_repair_tracking_token(repeat('8', 64), repeat('8', 64))),
   true
 );
 reset role;
