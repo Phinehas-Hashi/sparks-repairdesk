@@ -78,12 +78,12 @@ begin
     update public.tenant_subscription_requests set status='invoiced',updated_at=now() where id=r.id;
   else
     select * into a from public.platform_payment_attempts
-    where invoice_id=i.id and provider='xdigitex_paylink'
+    where invoice_id=i.id and provider='xdigitex_paylink' and status in ('created','pending')
     order by created_at desc limit 1;
     if not found then
       insert into public.platform_payment_attempts(
         invoice_id,provider,idempotency_key,amount,currency,status
-      ) values(i.id,'xdigitex_paylink','xdigitex-subscription:'||r.id::text,i.total_amount,i.currency,'pending')
+      ) values(i.id,'xdigitex_paylink','xdigitex-subscription-retry:'||gen_random_uuid()::text,i.total_amount,i.currency,'pending')
       returning * into a;
     end if;
   end if;
