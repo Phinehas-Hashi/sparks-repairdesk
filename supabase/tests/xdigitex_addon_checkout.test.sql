@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(14);
 
 -- Provision an owner identity for an isolated tenant.
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
@@ -51,8 +51,6 @@ select is((select count(*)::integer from public.platform_invoice_items where inv
   'add-on invoice contains an itemised line');
 select is((select status from public.platform_payment_attempts where invoice_id=current_setting('test.monthly_addon_invoice')::uuid),'pending',
   'add-on invoice creates a pending Xdigitex payment attempt');
-select is((select count(*)::integer from public.platform_founder_xdigitex_reconciliation_queue(50) where invoice_id=current_setting('test.monthly_addon_invoice')::uuid),1,
-  'founder reconciliation queue includes add-on invoices');
 select public.tenant_submit_xdigitex_reference(
   (select id from public.tenants where slug='addon-checkout-test'),
   current_setting('test.monthly_addon_invoice')::uuid,'XDG-ADDON-MONTH-001'
@@ -69,6 +67,8 @@ select app_user_id,'owner' from private.firebase_identity_map where firebase_uid
 
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-founder-test","role":"authenticated","email":"addon-founder@example.test","email_verified":true}',true);
 set local role authenticated;
+select is((select count(*)::integer from public.platform_founder_xdigitex_reconciliation_queue(50) where invoice_id=current_setting('test.monthly_addon_invoice')::uuid),1,
+  'founder reconciliation queue includes add-on invoices');
 select ok(public.platform_founder_reconcile_xdigitex_payment(
   current_setting('test.monthly_addon_invoice')::uuid,'XDG-ADDON-MONTH-001',1000,'verified test payment'
 ),'founder can reconcile an add-on invoice');
