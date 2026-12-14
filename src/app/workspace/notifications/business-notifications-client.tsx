@@ -13,10 +13,8 @@ type Notification = {
   title: string;
   message: string;
   action_url: string | null;
-  metadata: Record<string, unknown>;
   created_at: string;
   read_at: string | null;
-  branch_id: string | null;
 };
 
 const categories = [
@@ -47,6 +45,7 @@ export default function BusinessNotificationsClient({ notifications, tenantId }:
   const router = useRouter();
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
   const unreadCount = notifications.filter((item) => !item.read_at).length;
   const visible = useMemo(() => notifications.filter((item) =>
     filter === "all" ? true : filter === "unread" ? !item.read_at : item.category === filter
@@ -62,19 +61,21 @@ export default function BusinessNotificationsClient({ notifications, tenantId }:
 
   async function markRead(id: string) {
     setBusy(id);
+    setActionError("");
     const supabase = createClient();
     const { error } = await supabase.rpc("business_mark_notification_read", { p_notification_id: id });
     setBusy(null);
-    if (error) return;
+    if (error) { setActionError("Unable to update this notification. Refresh and try again."); return; }
     router.refresh();
   }
 
   async function markAllRead() {
     setBusy("all");
+    setActionError("");
     const supabase = createClient();
     const { error } = await supabase.rpc("business_mark_all_notifications_read", { p_tenant_id: tenantId });
     setBusy(null);
-    if (error) return;
+    if (error) { setActionError("Unable to mark notifications as read. Refresh and try again."); return; }
     router.refresh();
   }
 
@@ -83,6 +84,7 @@ export default function BusinessNotificationsClient({ notifications, tenantId }:
       <div><p className="text-[10px] uppercase tracking-[.2em] text-[#d8ad58]">Workspace centre</p><h1 className="mt-2 text-2xl font-semibold">Notifications</h1><p className="mt-2 text-sm text-white/45">Operational updates for your business and accessible branches.</p></div>
       <div className="flex items-center gap-3"><span className="text-xs text-white/45">{unreadCount} unread</span><button type="button" disabled={unreadCount === 0 || busy === "all"} onClick={() => void markAllRead()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-white/70 hover:border-[#d8ad58]/30 hover:text-[#f0cb7b] disabled:opacity-40"><CheckCheck size={15}/>Mark all read</button></div>
     </header>
+    {actionError && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.06] p-3 text-xs text-rose-200">{actionError}</p>}
     <div className="flex flex-wrap gap-2" aria-label="Notification filters">
       {categories.map((item) => <button key={item.value} type="button" onClick={() => setFilter(item.value)} className={`rounded-full border px-3 py-2 text-[11px] transition ${filter === item.value ? "border-[#d8ad58]/35 bg-[#d8ad58]/10 text-[#f0cb7b]" : "border-white/10 text-white/50 hover:text-white"}`}>{item.label}{item.value === "unread" ? ` (${unreadCount})` : ""}</button>)}
     </div>
