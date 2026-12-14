@@ -21,7 +21,7 @@ const links = [
   { href: "/workspace/support", label: "Support", icon: LifeBuoy },
 ];
 
-export default function WorkspaceSectionShellClient({ children, enabledModules }: { children: React.ReactNode; enabledModules: string[] }) {
+export default function WorkspaceSectionShellClient({ children, enabledModules, unreadCount }: { children: React.ReactNode; enabledModules: string[]; unreadCount: number }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const visibleLinks = links.filter(({ href }) => {
@@ -31,7 +31,7 @@ export default function WorkspaceSectionShellClient({ children, enabledModules }
   });
   const navigation = (mobile = false) => <nav aria-label="Business workspace navigation" className="mt-3 space-y-1">{visibleLinks.map(({ href, label, icon: Icon, exact }) => {
     const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-    return <Link key={href} href={href} onClick={mobile ? () => setMobileOpen(false) : undefined} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}><Icon size={17}/><span>{label}</span></Link>;
+    return <Link key={href} href={href} onClick={mobile ? () => setMobileOpen(false) : undefined} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}><Icon size={17}/><span className="flex-1">{label}</span>{label === "Notifications" && unreadCount > 0 && <span className="min-w-5 rounded-full bg-[#d8ad58] px-1.5 py-0.5 text-center text-[10px] font-bold text-[#15120b]">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>;
   })}</nav>;
   const sidebar = (mobile = false) => <div className="flex h-full min-h-0 flex-col">
     <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/[.08] px-5">
