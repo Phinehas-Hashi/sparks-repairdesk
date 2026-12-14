@@ -44,7 +44,7 @@ Spark RepairDesk is a multi-tenant SaaS platform. Each business gets an isolated
 ## Current release status
 
 - Production application: https://sparks-repairdesk.vercel.app
-- Production deployment from `main` commit `cd089956c56fbeac82f00c2cfb07bc0125e3a58d` completed successfully on 14 December 2026 (UTC deployment record: 13 December 2026).
+- Latest recorded production deployment is READY from `main` commit `cd089956c56fbeac82f00c2cfb07bc0125e3a58d`.
 - The subscription checkout and founder reconciliation workflow has been tested by the product owner and confirmed active.
 - The latest recorded GitHub Actions run passed type checking, lint, production build, clean local database migration reset and database regression tests.
 - Pilot readiness is still being verified. In particular, customer-facing repair tracking is currently a demonstration-only page and must not be represented as live ticket tracking. See [docs/PILOT_READINESS.md](docs/PILOT_READINESS.md) for the release gates and manual acceptance plan.
