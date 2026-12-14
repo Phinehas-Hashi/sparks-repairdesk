@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, Clock3, Package, Wrench, CreditCard, ShoppingCart } from "lucide-react";
+import { Bell, CheckCheck, Clock3, Package, Wrench, CreditCard, ShoppingCart, LifeBuoy } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Notification = {
@@ -24,13 +24,14 @@ const categories = [
   { value: "sales", label: "Sales" },
   { value: "inventory", label: "Inventory" },
   { value: "billing", label: "Billing" },
+  { value: "support", label: "Support" },
   { value: "team", label: "Team" },
   { value: "system", label: "System" },
 ];
 
 function CategoryIcon({ category }: { category: string }) {
   const Icon = category === "repairs" ? Wrench : category === "sales" ? ShoppingCart :
-    category === "inventory" ? Package : category === "billing" ? CreditCard : Bell;
+    category === "inventory" ? Package : category === "billing" ? CreditCard : category === "support" ? LifeBuoy : Bell;
   return <Icon size={17}/>;
 }
 
