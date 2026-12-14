@@ -5,6 +5,7 @@ import WorkspaceSectionShellClient from "./workspace-section-shell-client";
 export default async function WorkspaceSectionShell({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const { tenantId } = await getWorkspaceContext(supabase);
+  const { userId } = await getWorkspaceContext(supabase);
   const codes = ["repairs", "retail", "electronics"] as const;
   const checks = await Promise.all(codes.map((moduleCode) =>
     supabase.rpc("tenant_has_module", { p_tenant_id: tenantId, p_module_code: moduleCode })
@@ -13,5 +14,8 @@ export default async function WorkspaceSectionShell({ children }: { children: Re
     throw new Error("Unable to load workspace module navigation.");
   }
   const enabledModules = codes.filter((_, index) => checks[index].data === true);
-  return <WorkspaceSectionShellClient enabledModules={enabledModules}>{children}</WorkspaceSectionShellClient>;
+  const { count: unreadCount } = await supabase.from("business_notifications")
+    .select("id", { count: "exact", head: true }).eq("tenant_id", tenantId)
+    .eq("recipient_user_id", userId).is("read_at", null).is("archived_at", null);
+  return <WorkspaceSectionShellClient enabledModules={enabledModules} unreadCount={unreadCount ?? 0}>{children}</WorkspaceSectionShellClient>;
 }
