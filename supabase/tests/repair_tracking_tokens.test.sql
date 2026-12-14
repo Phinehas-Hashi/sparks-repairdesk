@@ -14,6 +14,28 @@ select ok(public.provision_firebase_identity('Tracking Test Owner') is not null,
   'tracking test owner identity is provisioned');
 reset role;
 
+-- Provision a separate tenant owner so cross-tenant isolation is tested against
+-- a real repair-enabled tenant rather than an unentitled fixture.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-002","role":"authenticated","email":"tracking-owner-002@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select ok(public.provision_firebase_identity('Other Tracking Owner') is not null,
+  'second tenant owner identity is provisioned');
+select ok(
+  public.create_repairdesk_workspace(
+    'Other Tracking Shop',
+    'other-tracking-shop',
+    'Other Main Branch',
+    'repair_shop',
+    array['repairs']::text[]
+  ) is not null,
+  'second repair-enabled tenant is created'
+);
+reset role;
+
 -- A second receptionist is assigned to a different branch in the same tenant.
 select set_config(
   'request.jwt.claims',
@@ -87,27 +109,16 @@ select
 from private.firebase_identity_map
 where firebase_uid = 'tracking-owner-001';
 
--- A second tenant has its own branch, customer and ticket. The first tenant's
--- owner is deliberately not a member of this tenant.
-insert into public.tenants(id, name, slug, created_by)
-select '10000000-0000-4000-8000-000000000002',
-       'Other Tracking Shop', 'other-tracking-shop', app_user_id
-from private.firebase_identity_map
-where firebase_uid = 'tracking-owner-001';
-
-insert into public.branches(id, tenant_id, name, code, is_main)
-values (
-  '20000000-0000-4000-8000-000000000003',
-  '10000000-0000-4000-8000-000000000002',
-  'Other Tenant Branch', 'OTHER-MAIN', true
-);
-
+-- Add a ticket to the second repair-enabled tenant. Its owner is distinct
+-- from the first tenant's owner and receptionist.
 insert into public.customers(id, tenant_id, full_name, phone)
-values (
+select
   '30000000-0000-4000-8000-000000000002',
-  '10000000-0000-4000-8000-000000000002',
-  'Other Tenant Customer', '+254700000002'
-);
+  t.id,
+  'Other Tenant Customer',
+  '+254700000002'
+from public.tenants t
+where t.slug = 'other-tracking-shop';
 
 insert into public.repair_tickets(
   id, tenant_id, branch_id, customer_id, ticket_number,
@@ -115,12 +126,18 @@ insert into public.repair_tickets(
 )
 select
   '40000000-0000-4000-8000-000000000002',
-  '10000000-0000-4000-8000-000000000002',
-  '20000000-0000-4000-8000-000000000003',
+  t.id,
+  b.id,
   '30000000-0000-4000-8000-000000000002',
-  'SR-TEST-002', 'Phone', 'Other tenant test fault', app_user_id
-from private.firebase_identity_map
-where firebase_uid = 'tracking-owner-001';
+  'SR-TEST-002',
+  'Phone',
+  'Other tenant test fault',
+  u.app_user_id
+from public.tenants t
+join public.branches b on b.tenant_id = t.id
+join private.firebase_identity_map u on u.firebase_uid = 'tracking-owner-002'
+where t.slug = 'other-tracking-shop'
+limit 1;
 
 select ok(
   not has_function_privilege('anon', 'public.issue_repair_tracking_token(uuid,uuid,text,boolean)', 'EXECUTE'),
