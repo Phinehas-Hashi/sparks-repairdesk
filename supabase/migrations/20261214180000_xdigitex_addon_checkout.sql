@@ -138,7 +138,7 @@ begin
   return query
   select i.id,i.tenant_id,t.name,i.invoice_number,i.total_amount,i.currency,i.status,i.created_at,
     coalesce(p.name,'Add-ons: '||nullif(lines.description,''),'Add-on purchase'),
-    coalesce(r.billing_interval,'one_time'),
+    coalesce(r.billing_interval,lines.billing_interval,'one_time'),
     a.provider_reference,a.status
   from public.platform_invoices i
   join public.tenants t on t.id=i.tenant_id
@@ -146,7 +146,8 @@ begin
   left join public.platform_plan_versions pv on pv.id=r.requested_plan_version_id
   left join public.platform_plans p on p.id=pv.plan_id
   left join lateral(
-    select string_agg(ii.description,', ' order by ii.id) as description
+    select string_agg(ii.description,', ' order by ii.id) as description,
+      max(ii.price_reference->>'billing_interval') as billing_interval
     from public.platform_invoice_items ii where ii.invoice_id=i.id
   ) lines on true
   left join lateral(
