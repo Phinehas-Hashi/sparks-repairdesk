@@ -48,6 +48,20 @@ values (
   'Tracking Test Branch', 'MAIN', true
 );
 
+insert into public.branches(id, tenant_id, name, code, is_main)
+values (
+  '20000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000001',
+  'Tracking Other Branch', 'OTHER', false
+);
+
+-- The receptionist belongs to a different branch, not the ticket's branch.
+insert into public.branch_memberships(tenant_id, branch_id, user_id)
+select '10000000-0000-4000-8000-000000000001',
+       '20000000-0000-4000-8000-000000000002', app_user_id
+from private.firebase_identity_map
+where firebase_uid = 'tracking-receptionist-001';
+
 insert into public.branch_memberships(tenant_id, branch_id, user_id)
 select '10000000-0000-4000-8000-000000000001',
        '20000000-0000-4000-8000-000000000001', app_user_id
@@ -147,15 +161,39 @@ select set_config(
 );
 
 select throws_ok(
-  $$select * from public.issue_repair_tracking_token(
+  $select * from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('c', 64),
     true
-  )$$,
+  )$,
   '42501',
   'Tracking token issuance is not permitted for this ticket',
   'staff without branch membership cannot issue a tracking token'
+);
+reset role;
+
+select throws_ok(
+  $select * from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('c', 64),
+    true
+  )$,
+  '42501',
+  'Tracking token issuance is not permitted for this ticket',
+  'staff assigned to a different branch cannot issue a token for this branch ticket'
+);
+select throws_ok(
+  $select * from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000002',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('c', 64),
+    true
+  )$,
+  'P0002',
+  'Repair ticket not found',
+  'a tenant cannot issue a token for another tenant ticket'
 );
 reset role;
 
@@ -258,6 +296,49 @@ select is(current_setting('test.tracking_expired'), '0',
   'expired token returns no public ticket record');
 select is(current_setting('test.tracking_limited'), 'rate_limited',
   'lookup attempts are throttled after the per-IP limit');
+
+-- A single bearer token is also rate-limited across distinct client fingerprints.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select is(
+  (select count(*)::int from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('7', 64),
+    true
+  )),
+  1,
+  'owner issues a token for per-token throttle testing'
+);
+reset role;
+set local role service_role;
+do $
+begin
+  for i in 1..15 loop
+    perform 1
+    from public.lookup_repair_tracking_token(
+      repeat('7', 64),
+      encode(digest('tracking-client-' || i::text, 'sha256'), 'hex')
+    );
+  end loop;
+end;
+$;
+select set_config(
+  'test.tracking_token_limited',
+  (select result
+   from public.lookup_repair_tracking_token(
+     repeat('7', 64),
+     encode(digest('tracking-client-16', 'sha256'), 'hex')
+   )),
+  true
+);
+reset role;
+select is(current_setting('test.tracking_token_limited'), 'rate_limited',
+  'lookup attempts are throttled per token across different client fingerprints');
 
 -- Issue a fresh token and revoke it through the staff-only RPC.
 select set_config(
