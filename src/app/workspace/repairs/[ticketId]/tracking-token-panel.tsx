@@ -19,16 +19,20 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
     setMessage("");
     setLink("");
     startTransition(async () => {
-      const result = await issueRepairTrackingToken(ticketId, customerConsent);
-      if (!result.ok) {
-        setMessage(result.error);
-        return;
+      try {
+        const result = await issueRepairTrackingToken(ticketId, customerConsent);
+        if (!result.ok) {
+          setMessage(result.error);
+          return;
+        }
+        const url = new URL("/track", window.location.origin);
+        url.hash = new URLSearchParams({ token: result.token }).toString();
+        setLink(url.toString());
+        setExpiresAt(result.expiresAt);
+        setMessage("Link generated. Copy and send it to the customer now; it will not be shown again.");
+      } catch {
+        setMessage("Unable to issue a tracking link. Please try again.");
       }
-      const url = new URL("/track", window.location.origin);
-      url.hash = new URLSearchParams({ token: result.token }).toString();
-      setLink(url.toString());
-      setExpiresAt(result.expiresAt);
-      setMessage("Link generated. Copy and send it to the customer now; it will not be shown again.");
     });
   }
 
