@@ -110,7 +110,13 @@ from private.firebase_identity_map
 where firebase_uid = 'tracking-owner-001';
 
 -- Add a ticket to the second repair-enabled tenant. Its owner is distinct
--- from the first tenant's owner and receptionist.
+-- from the first tenant's owner and receptionist. Restore that owner's JWT
+-- context so the module-boundary trigger evaluates the correct tenant member.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-002","role":"authenticated","email":"tracking-owner-002@example.test","email_verified":true}',
+  true
+);
 insert into public.customers(id, tenant_id, full_name, phone)
 select
   '30000000-0000-4000-8000-000000000002',
@@ -232,7 +238,7 @@ select throws_ok(
   )$q$,
   '42501',
   'Tracking token issuance is not permitted for this ticket',
-  'a tenant owner cannot issue a token for another tenant ticket'
+  'tenant staff cannot issue a token for another tenant ticket'
 );
 reset role;
 
