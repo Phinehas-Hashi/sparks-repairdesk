@@ -116,12 +116,12 @@ select is(
 );
 
 select throws_ok(
-  $select * from public.issue_repair_tracking_token(
+  $$select * from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('b', 64),
     false
-  )$,
+  )$$,
   '22023',
   'Invalid tracking token request',
   'token issuance rejects missing customer consent'
