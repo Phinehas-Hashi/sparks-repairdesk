@@ -74,7 +74,16 @@ begin
     and tm.status = 'active';
 
   if coalesce(v_role, '') not in ('owner', 'admin', 'branch_manager', 'receptionist')
-     or not private.can_access_branch(p_tenant_id, v_ticket.branch_id) then
+     or (
+       v_role not in ('owner', 'admin')
+       and not exists (
+         select 1
+         from public.branch_memberships bm
+         where bm.tenant_id = p_tenant_id
+           and bm.branch_id = v_ticket.branch_id
+           and bm.user_id = v_actor
+       )
+     ) then
     raise exception 'Tracking token issuance is not permitted for this ticket' using errcode = '42501';
   end if;
 
