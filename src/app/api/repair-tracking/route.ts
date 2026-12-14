@@ -44,14 +44,14 @@ export async function POST(request: NextRequest) {
     }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !anonKey) {
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !serviceRoleKey) {
       return json({ error: "Tracking is temporarily unavailable. Please contact the shop." }, 503);
     }
 
     const tokenHash = createHash("sha256").update(body.token, "utf8").digest("hex");
     const requestFingerprint = createHash("sha256").update(clientIp, "utf8").digest("hex");
-    const supabase = createSupabaseClient(url, anonKey, {
+    const supabase = createSupabaseClient(url, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
 
