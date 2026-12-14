@@ -6,7 +6,7 @@ Decision owner: Spark Stack International Tech Firm
 
 ## Current safeguard
 
-The public `/track/[ticketNumber]` route is a static information page. It does not query the database, validate ticket numbers, accept phone suffixes, or reveal whether a ticket exists. Demonstration records have been removed. Do not advertise online tracking as an available feature until the controls below are implemented and tested. The pilot-readiness branch now includes the private token-hash table, a Firebase-identity/tenant/branch/role-checked issuance RPC, and a server-only token generator. The staff UI remains deliberately gated until the public lookup endpoint and complete test suite exist.
+The legacy `/track/[ticketNumber]` route remains a static information page. The new `/track` route accepts only a private token carried in the URL fragment and performs lookup through a server-side POST. The pilot-readiness branch now includes token issuance, a privacy-safe lookup function, the public page/API, and a staff panel gated by role and customer consent. **This is branch code only:** the lookup migration has not been applied to production, the branch has not been merged, and no deployment has occurred. Activation also requires the server-only `SUPABASE_SERVICE_ROLE_KEY` to be configured in the RepairDesk Vercel project. Do not advertise the feature until migration, environment configuration, CI, and end-to-end tests are complete.
 
 ## Security model required before activation
 
@@ -25,37 +25,36 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 
 ### Public lookup
 
-- Accept the token through a POST request, not a URL path or query string.
-- Use a server-side database function that hashes the submitted token and returns only a minimal public projection.
-- Return the same generic response for unknown, expired, revoked, or invalid tokens.
-- Never return customer name, phone, email, IMEI/serial, reported fault, diagnosis, internal notes, staff identities, payment data, or branch-private information.
-- Return only ticket reference, broad customer-safe status, last status update, and the shop's explicitly approved public contact details.
-- Avoid exposing raw internal status labels where they reveal sensitive workflow or customer decisions.
-- Apply per-IP and per-token rate limits, request size limits, and monitoring. Do not trust caller-supplied tenant IDs or ticket IDs.
-- Add cache-control `no-store`; prevent indexing and referrer leakage.
-- Do not log tokens or request bodies.
+- Accept the token through a POST request, not a URL path or query string. **Implemented:** the browser reads the token from the URL fragment, removes it from the address bar, and posts it in JSON.
+- Use a server-side database function that hashes the submitted token and returns only a minimal public projection. **Implemented:** the route hashes the token; the function returns only ticket reference, broad status, and update time.
+- Return the same generic response for unknown, expired, revoked, or invalid tokens. **Implemented in the lookup function/API response.**
+- Never return customer name, phone, email, IMEI/serial, reported fault, diagnosis, internal notes, staff identities, payment data, or branch-private information. **The public projection excludes these fields.**
+- Map internal states to `received`, `in_progress`, `ready_for_collection`, or `completed`.
+- Apply per-IP and per-token rate limits, request size limits, and monitoring. **Implemented:** 40 attempts per IP fingerprint and 15 per token hash in 15 minutes; old attempt fingerprints are purged after 24 hours. The API uses the platform-provided `x-real-ip` header and the database RPC is restricted to `service_role` so browsers cannot forge the fingerprint. Request size is capped at 2 KB.
+- Add cache-control `no-store`; prevent indexing and referrer leakage. **Implemented** on the public API and tracking page metadata.
+- Do not log tokens or request bodies. **The API logs only a database error code.**
 
 ### Authorization and database controls
 
 - The public function must be narrowly scoped and return only the public projection.
-- Revoke default execute privileges and grant only the minimum role required for the public endpoint.
-- Keep token tables in a non-exposed schema with RLS enabled and no direct browser table access.
-- Use a separate, authenticated staff-only function to issue and revoke tokens. It must resolve the current Firebase-backed application identity and verify tenant, branch, role, and ticket ownership.
+- Revoke default execute privileges and grant only the minimum role required for the public endpoint. **The lookup function is executable only by `service_role`; the route uses `SUPABASE_SERVICE_ROLE_KEY` server-side.**
+- Keep token tables and lookup-attempt fingerprints in the private schema with RLS enabled and no direct browser table access.
+- Use a separate, authenticated staff-only function to issue and revoke tokens. **Issuance** resolves the current Firebase-backed application identity and verifies tenant, branch, role, and ticket access. A separate revoke control remains outstanding.
 - Keep all staff issuance/revocation actions auditable without recording the token value.
 
 ### Required tests
 
-- Valid token returns only approved public fields.
-- Invalid, expired, revoked, and unknown tokens return indistinguishable responses.
-- Token cannot be used for another ticket or tenant.
-- Re-issued token invalidates the previous token.
-- Unauthenticated users cannot issue or revoke tokens.
-- Staff from another tenant or branch cannot issue/revoke.
-- No public endpoint can query by ticket number alone.
-- Rate limits and replay behavior are tested.
-- Response headers prevent caching and indexing.
-- Logs and error reports never contain raw tokens or sensitive ticket fields.
+- [ ] Valid token returns only approved public fields.
+- [ ] Invalid, expired, revoked, and unknown tokens return indistinguishable responses.
+- [ ] Token cannot be used for another ticket or tenant.
+- [ ] Re-issued token invalidates the previous token.
+- [ ] Unauthenticated users cannot issue tokens; staff from another tenant or branch cannot issue.
+- [ ] Browser/anon roles cannot execute the lookup RPC or read private token/attempt tables.
+- [ ] No public endpoint can query by ticket number alone.
+- [ ] IP and token rate limits, concurrency, expiry and replay behavior are tested.
+- [ ] Response headers prevent caching and indexing.
+- [ ] Logs and error reports never contain raw tokens or sensitive ticket fields.
 
 ## Activation gate
 
-Do not enable the public lookup until token issuance and delivery, the public lookup function, rate limiting, privacy-safe response projection, audit events, and automated regression tests are implemented together. The current information-only page remains in place until then.
+Do not activate the public lookup in production until the branch passes CI, the migration is reviewed and applied to the correct RepairDesk Supabase project, `SUPABASE_SERVICE_ROLE_KEY` is present in the RepairDesk Vercel environment, the feature is deployed, and the automated/manual regression suite above passes. The staff panel is branch-connected but cannot work in production before those steps. A separate token revocation control and an audit event for issue/revoke actions remain to be completed.
