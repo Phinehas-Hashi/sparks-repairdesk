@@ -43,6 +43,38 @@ select ok(
      and title='New repair ticket received'),
   'new repair intake creates a notification for the authorized business member'
 );
+reset role;
+set local role service_role;
+insert into public.platform_invoices(tenant_id,invoice_number,currency,total_amount,amount_paid,status,issued_at,due_at)
+values(current_setting('test.tenant_id')::uuid,'TEST-NOTIFY-INVOICE','KES',1500,0,'issued',now(),now()+interval '7 days');
+update public.platform_invoices set status='paid'
+where invoice_number='TEST-NOTIFY-INVOICE';
+
+insert into public.platform_support_cases(
+  tenant_id,opened_by_app_user_id,subject,description,category,priority,status
+) values (
+  current_setting('test.tenant_id')::uuid,private.current_app_user_id(),
+  'Notification support test','Testing support status notification','technical','normal','open'
+);
+update public.platform_support_cases set status='resolved'
+where subject='Notification support test';
+
+reset role;
+set local role authenticated;
+select ok(
+  (select count(*) = 1 from public.business_notifications
+   where tenant_id=current_setting('test.tenant_id')::uuid
+     and recipient_user_id=private.current_app_user_id()
+     and category='billing' and title='Subscription invoice updated'),
+  'paid invoice status creates a billing notification for business owners'
+);
+select ok(
+  (select count(*) = 1 from public.business_notifications
+   where tenant_id=current_setting('test.tenant_id')::uuid
+     and recipient_user_id=private.current_app_user_id()
+     and category='support' and title='Support request updated'),
+  'support case resolution creates a support notification for business owners'
+);
 select ok(
   not has_table_privilege('authenticated','public.business_notifications','UPDATE')
   and has_column_privilege('authenticated','public.business_notifications','read_at','UPDATE'),
@@ -50,7 +82,7 @@ select ok(
 );
 select is(
   public.business_mark_all_notifications_read(current_setting('test.tenant_id')::uuid),
-  1,
+  3,
   'business member can mark own workspace notifications read'
 );
 select is(
