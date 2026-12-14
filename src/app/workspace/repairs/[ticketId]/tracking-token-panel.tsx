@@ -19,7 +19,7 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
     setMessage("");
     setLink("");
     startTransition(async () => {
-      const result = await issueRepairTrackingToken(ticketId);
+      const result = await issueRepairTrackingToken(ticketId, customerConsent);
       if (!result.ok) {
         setMessage(result.error);
         return;
