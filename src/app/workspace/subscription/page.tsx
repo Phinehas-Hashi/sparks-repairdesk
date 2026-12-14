@@ -17,7 +17,7 @@ export default async function WorkspaceSubscriptionPage({searchParams}:{searchPa
   const supabase=await createClient();
   const {tenantId,role}=await getWorkspaceIdentity(supabase);
   const [{data:subscriptions},{data:plans},{data:addons},{data:requests},{data:invoices}] = await Promise.all([
-    supabase.from("tenant_subscriptions").select("id,status,billing_interval,currency,current_period_end,trial_ends_at,plan_version_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(1),
+    supabase.from("tenant_subscriptions").select("id,status,billing_interval,currency,current_period_end,trial_ends_at,plan_version_id").eq("tenant_id",tenantId).in("status",["trialing","active","past_due","grace_period"]).order("created_at",{ascending:false}).limit(1),
     supabase.from("platform_plans").select("id,code,name,description,platform_plan_versions(id,version,monthly_price,annual_price,currency,entitlements,effective_from,effective_until,is_published)").eq("is_active",true).order("created_at"),
     supabase.from("platform_addons").select("id,code,name,description,billing_type,platform_addon_prices(id,unit_price,currency,unit_label,billing_interval,is_published,effective_from,effective_until)").eq("is_active",true).order("created_at"),
     supabase.rpc("tenant_subscription_request_history", { p_tenant_id: tenantId }),
