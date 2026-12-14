@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, CheckCheck, CheckCircle2, CircleAlert, Clock3, Info, Package, Wrench, CreditCard, ShoppingCart } from "lucide-react";
+import { Bell, CheckCheck, Clock3, Package, Wrench, CreditCard, ShoppingCart } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Notification = {
