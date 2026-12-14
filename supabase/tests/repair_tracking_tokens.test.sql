@@ -130,7 +130,7 @@ select is(
 );
 
 select throws_ok(
-  $$select * from public.issue_repair_tracking_token(
+  $$q$select * from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('b', 64),
@@ -161,12 +161,12 @@ select set_config(
 );
 
 select throws_ok(
-  $select * from public.issue_repair_tracking_token(
+  $q$select * from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('c', 64),
     true
-  )$,
+  )$q$,
   '42501',
   'Tracking token issuance is not permitted for this ticket',
   'staff assigned to another branch cannot issue a token for this branch ticket'
@@ -174,23 +174,23 @@ select throws_ok(
 reset role;
 
 select throws_ok(
-  $select * from public.issue_repair_tracking_token(
+  $q$select * from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('c', 64),
     true
-  )$,
+  )$q$,
   '42501',
   'Tracking token issuance is not permitted for this ticket',
   'staff assigned to a different branch cannot issue a token for this branch ticket'
 );
 select throws_ok(
-  $select * from public.issue_repair_tracking_token(
+  $q$select * from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000002',
     '40000000-0000-4000-8000-000000000001',
     repeat('c', 64),
     true
-  )$,
+  )$q$,
   'P0002',
   'Repair ticket not found',
   'a tenant cannot issue a token for another tenant ticket'
