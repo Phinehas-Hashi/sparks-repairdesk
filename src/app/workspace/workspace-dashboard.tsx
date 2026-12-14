@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   Activity, Boxes, BriefcaseBusiness,
   Building2, ChevronDown, CircleDollarSign, ClipboardList, LayoutDashboard,
-  LogOut, Menu, ShieldCheck, Smartphone, Users, Wrench, X, CreditCard, LifeBuoy,
+  LogOut, Menu, ShieldCheck, Smartphone, Users, Wrench, X, CreditCard, LifeBuoy, Bell,
 } from "lucide-react";
 
 type Branch = { id: string; name: string; is_main?: boolean };
@@ -68,6 +68,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
   const [mobileNav, setMobileNav] = useState(false);
   const nav = [
     { label: "Overview", href: "/workspace", icon: LayoutDashboard, active: true },
+    { label: "Notifications", href: "/workspace/notifications", icon: Bell },
     { label: "Repairs", href: "/workspace/repairs", icon: Wrench },
     { label: "Point of sale", href: "/workspace/sales", icon: CircleDollarSign },
     { label: "Inventory", href: "/workspace/inventory", icon: Boxes },
@@ -111,6 +112,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
       <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-white/[.08] bg-[#101113]/90 px-4 backdrop-blur-xl sm:px-7">
         <div className="flex items-center gap-3"><button aria-label="Open navigation" className="text-white/60 lg:hidden" onClick={() => setMobileNav(true)}><Menu size={21}/></button><div><p className="text-sm font-semibold">Business overview</p><p className="mt-1 hidden text-[11px] text-white/35 sm:block">Live operating position · {todayLabel}</p></div></div>
         <div className="flex items-center gap-2 sm:gap-3">
+          <Link href="/workspace/notifications" aria-label="Open notifications" className="rounded-lg border border-white/10 p-2.5 text-white/60 transition hover:border-[#d8ad58]/30 hover:text-[#f0cb7b]"><Bell size={17}/></Link>
           <form action="/workspace" method="get" className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2">
             <span className="hidden text-[10px] text-white/35 sm:block">Branch</span><select name="branch" defaultValue={selectedBranch} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="max-w-[135px] bg-transparent text-xs text-white/80 outline-none"><option value="all" className="bg-[#191b1f]">All branches</option>{branches.map((branch) => <option key={branch.id} value={branch.id} className="bg-[#191b1f]">{branch.name}</option>)}</select><ChevronDown size={13} className="text-white/30"/>
           </form>
