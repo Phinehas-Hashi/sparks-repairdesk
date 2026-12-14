@@ -7,38 +7,39 @@ import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 export async function issueRepairTrackingToken(ticketId: string, customerConsent: boolean) {
   if (!/^[0-9a-f-]{36}$/i.test(ticketId) || customerConsent !== true) {
-    return { ok: false as const, error: "Invalid repair ticket." };
+    return { ok: false as const, error: "A valid ticket and customer consent are required." };
   }
 
-  const supabase = await createClient();
-  const { tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
-  const rawToken = randomBytes(32).toString("base64url");
-  const tokenHash = createHash("sha256").update(rawToken, "utf8").digest("hex");
+  try {
+    const supabase = await createClient();
+    const { tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
+    const rawToken = randomBytes(32).toString("base64url");
+    const tokenHash = createHash("sha256").update(rawToken, "utf8").digest("hex");
 
-  const { data, error } = await supabase.rpc("issue_repair_tracking_token", {
-    p_tenant_id: tenantId,
-    p_ticket_id: ticketId,
-    p_token_hash: tokenHash,
-    p_customer_consent: customerConsent,
-  });
-
-  if (error || !data?.[0]?.token_id || !data?.[0]?.expires_at) {
-    console.error("[repairs] tracking token issuance failed", {
-      code: error?.code ?? "NO_RESULT",
+    const { data, error } = await supabase.rpc("issue_repair_tracking_token", {
+      p_tenant_id: tenantId,
+      p_ticket_id: ticketId,
+      p_token_hash: tokenHash,
+      p_customer_consent: customerConsent,
     });
-    return {
-      ok: false as const,
-      error: error?.code === "42501"
-        ? "Your role or branch access does not permit issuing a tracking link."
-        : "Unable to issue a tracking link. Please try again.",
-    };
-  }
 
-  // The raw bearer token exists only in this response and the customer's link fragment.
-  // URL fragments are not sent in HTTP requests or Referer headers.
-  return {
-    ok: true as const,
-    token: rawToken,
-    expiresAt: data[0].expires_at as string,
-  };
+    if (error || !data?.[0]?.token_id || !data?.[0]?.expires_at) {
+      return {
+        ok: false as const,
+        error: error?.code === "42501"
+          ? "Your role or branch access does not permit issuing a tracking link."
+          : "Unable to issue a tracking link. Please try again.",
+      };
+    }
+
+    // The raw bearer token exists only in this response and the customer's link fragment.
+    // URL fragments are not sent in HTTP requests or Referer headers.
+    return {
+      ok: true as const,
+      token: rawToken,
+      expiresAt: data[0].expires_at as string,
+    };
+  } catch {
+    return { ok: false as const, error: "Unable to issue a tracking link. Please try again." };
+  }
 }
