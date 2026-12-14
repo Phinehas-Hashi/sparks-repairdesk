@@ -19,7 +19,7 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 - Store only a SHA-256 hash of the token; never store the raw token in the database or application logs. **Implemented on the pilot-readiness branch.**
 - Bind the token to exactly one repair ticket and tenant. **Implemented on the pilot-readiness branch, including branch binding.**
 - Set an explicit expiry (initial policy: 30 days after issue). **Implemented on the pilot-readiness branch.**
-- Permit revocation and re-issue. Re-issue invalidates every prior token for that ticket. **Re-issue invalidation is implemented; a separate staff revoke control remains outstanding.**
+- Permit revocation and re-issue. Re-issue invalidates every prior token for that ticket. **Implemented:** re-issue invalidation and a staff revoke control.
 - Reveal the raw token only once to an authenticated, authorized staff member at intake, with a controlled copy/share flow for the customer. Do not put it in query strings, analytics, logs, or referrer-bearing third-party URLs. **The server action generates the raw token and returns it once; the staff panel displays it once for copying. The link carries the token in the URL fragment, not the path or query.**
 - Do not issue a token until the staff member has confirmed the customer contact and consented to receive the link.
 
@@ -29,7 +29,7 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 - Use a server-side database function that hashes the submitted token and returns only a minimal public projection. **Implemented:** the route hashes the token; the function returns only ticket reference, broad status, and update time.
 - Return the same generic response for unknown, expired, revoked, or invalid tokens. **Implemented in the lookup function/API response.**
 - Never return customer name, phone, email, IMEI/serial, reported fault, diagnosis, internal notes, staff identities, payment data, or branch-private information. **The public projection excludes these fields.**
-- Map internal states to `received`, `in_progress`, `ready_for_collection`, or `completed`.
+- Map internal states to `received`, `in_progress`, `ready_for_collection`, `completed` (collected only), or `closed` (declined, cancelled or unrepairable).
 - Apply per-IP and per-token rate limits, request size limits, and monitoring. **Implemented:** 40 attempts per IP fingerprint and 15 per token hash in 15 minutes; old attempt fingerprints are purged after 24 hours. The API uses the platform-provided `x-real-ip` header and the database RPC is restricted to `service_role` so browsers cannot forge the fingerprint. Request size is capped at 2 KB.
 - Add cache-control `no-store`; prevent indexing and referrer leakage. **Implemented** on the public API and tracking page metadata.
 - Do not log tokens or request bodies. **The API logs only a database error code.**
@@ -44,14 +44,14 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 
 ### Required tests
 
-- [ ] Valid token returns only approved public fields.
-- [ ] Invalid, expired, revoked, and unknown tokens return indistinguishable responses.
+- [x] Valid token returns only approved public fields.
+- [x] Invalid, expired, revoked, and unknown tokens return indistinguishable responses.
 - [ ] Token cannot be used for another ticket or tenant.
-- [ ] Re-issued token invalidates the previous token.
-- [ ] Authorized staff can revoke an active token; revoked tokens return no public record.
-- [ ] Issue/revoke audit events are recorded without raw tokens.
+- [x] Re-issued token invalidates the previous token.
+- [x] Authorized staff can revoke an active token; revoked tokens return no public record.
+- [x] Issue/revoke audit events are recorded without raw tokens.
 - [ ] Unauthenticated users cannot issue tokens; staff from another tenant or branch cannot issue.
-- [ ] Browser/anon roles cannot execute the lookup RPC or read private token/attempt tables.
+- [x] Browser/anon roles cannot execute the lookup RPC or read private token/attempt tables.
 - [ ] No public endpoint can query by ticket number alone.
 - [ ] IP and token rate limits, concurrency, expiry and replay behavior are tested.
 - [ ] Response headers prevent caching and indexing.
@@ -59,4 +59,4 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 
 ## Activation gate
 
-Do not activate the public lookup in production until the branch passes CI, the migration is reviewed and applied to the correct RepairDesk Supabase project, `SUPABASE_SERVICE_ROLE_KEY` is present in the RepairDesk Vercel environment, the feature is deployed, and the automated/manual regression suite above passes. The staff panel is branch-connected but cannot work in production before those steps. A staff revoke control and append-only issue/revoke audit events are now implemented on the pilot-readiness branch; CI and end-to-end verification remain outstanding.
+Do not activate the public lookup in production until the branch passes CI, the migration is reviewed and applied to the correct RepairDesk Supabase project, `SUPABASE_SERVICE_ROLE_KEY` is present in the RepairDesk Vercel environment, the feature is deployed, and the automated/manual regression suite above passes. The staff panel is branch-connected but cannot work in production before those steps. The staff revoke control and append-only issue/revoke audit events are implemented and covered by the database test suite. Full production end-to-end verification remains outstanding.
