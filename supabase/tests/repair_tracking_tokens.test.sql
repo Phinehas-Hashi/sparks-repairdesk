@@ -203,7 +203,8 @@ select is(current_setting('test.tracking_reissued'), 'ok:SR-TEST-001',
 
 -- Expired token responses are also empty, matching unknown and revoked tokens.
 update private.repair_tracking_tokens
-set expires_at = now() - interval '1 minute'
+set issued_at = now() - interval '2 hours',
+    expires_at = now() - interval '1 minute'
 where token_hash = repeat('d', 64);
 
 set local role service_role;
