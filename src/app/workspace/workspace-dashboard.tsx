@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   Activity, Boxes, BriefcaseBusiness,
   Building2, ChevronDown, CircleDollarSign, ClipboardList, LayoutDashboard,
-  LogOut, Menu, ShieldCheck, Smartphone, Users, Wrench, X, CreditCard, LifeBuoy,
+  LogOut, Menu, ShieldCheck, Smartphone, Users, Wrench, X, CreditCard, LifeBuoy, Bell,
 } from "lucide-react";
 
 type Branch = { id: string; name: string; is_main?: boolean };
@@ -59,15 +59,16 @@ function Metric({ label, value, note, icon: Icon, tone = "gold" }: {
   </article>;
 }
 
-export default function WorkspacePage({ businessName, ownerName, branches, selectedBranch, sales, repairs, lowStock, customerCount, staffCount, activeRepairCount, readyCount, salesTotal, todayLabel, dataWarnings, enabledModules }: {
+export default function WorkspacePage({ businessName, ownerName, branches, selectedBranch, sales, repairs, lowStock, customerCount, staffCount, activeRepairCount, readyCount, salesTotal, todayLabel, dataWarnings, enabledModules, unreadNotificationCount }: {
   businessName: string; ownerName: string; branches: Branch[]; selectedBranch: string;
   sales: Sale[]; repairs: Repair[]; lowStock: StockLine[]; customerCount: number;
   staffCount: number; activeRepairCount: number; readyCount: number; salesTotal: number;
-  todayLabel: string; dataWarnings: string[]; enabledModules: string[];
+  todayLabel: string; dataWarnings: string[]; enabledModules: string[]; unreadNotificationCount: number;
 }) {
   const [mobileNav, setMobileNav] = useState(false);
   const nav = [
     { label: "Overview", href: "/workspace", icon: LayoutDashboard, active: true },
+    { label: "Notifications", href: "/workspace/notifications", icon: Bell },
     { label: "Repairs", href: "/workspace/repairs", icon: Wrench },
     { label: "Point of sale", href: "/workspace/sales", icon: CircleDollarSign },
     { label: "Inventory", href: "/workspace/inventory", icon: Boxes },
@@ -95,7 +96,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
         <p className="px-2 text-[10px] font-semibold uppercase tracking-[.18em] text-white/30">Workspace</p>
-        <nav className="mt-3 space-y-1">{visibleNav.map(({ label, href, icon: Icon, active }) => <Link key={href} href={href} onClick={() => setMobileNav(false)} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}><Icon size={17}/><span>{label}</span></Link>)}</nav>
+        <nav className="mt-3 space-y-1">{visibleNav.map(({ label, href, icon: Icon, active }) => <Link key={href} href={href} onClick={() => setMobileNav(false)} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}><Icon size={17}/><span className="flex-1">{label}</span>{label === "Notifications" && unreadNotificationCount > 0 && <span className="min-w-5 rounded-full bg-[#d8ad58] px-1.5 py-0.5 text-center text-[10px] font-bold text-[#15120b]">{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</span>}</Link>)}</nav>
       </div>
       <div className="shrink-0 border-t border-white/[.08] p-4">
         <div className="flex items-center gap-3 rounded-xl bg-white/[.035] p-3">
@@ -111,6 +112,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
       <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-white/[.08] bg-[#101113]/90 px-4 backdrop-blur-xl sm:px-7">
         <div className="flex items-center gap-3"><button aria-label="Open navigation" className="text-white/60 lg:hidden" onClick={() => setMobileNav(true)}><Menu size={21}/></button><div><p className="text-sm font-semibold">Business overview</p><p className="mt-1 hidden text-[11px] text-white/35 sm:block">Live operating position · {todayLabel}</p></div></div>
         <div className="flex items-center gap-2 sm:gap-3">
+          <Link href="/workspace/notifications" aria-label={`Notifications, ${unreadNotificationCount} unread`} className="relative rounded-lg border border-white/10 p-2.5 text-white/60 transition hover:border-[#d8ad58]/30 hover:text-[#f0cb7b]"><Bell size={17}/>{unreadNotificationCount > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#d8ad58] px-1 text-[9px] font-bold text-black">{unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}</span>}</Link>
           <form action="/workspace" method="get" className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[.03] px-2.5 py-2">
             <span className="hidden text-[10px] text-white/35 sm:block">Branch</span><select name="branch" defaultValue={selectedBranch} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="max-w-[135px] bg-transparent text-xs text-white/80 outline-none"><option value="all" className="bg-[#191b1f]">All branches</option>{branches.map((branch) => <option key={branch.id} value={branch.id} className="bg-[#191b1f]">{branch.name}</option>)}</select><ChevronDown size={13} className="text-white/30"/>
           </form>

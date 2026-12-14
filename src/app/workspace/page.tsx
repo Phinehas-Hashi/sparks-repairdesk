@@ -17,6 +17,9 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   ));
   if (moduleChecks.some((result) => result.error)) throw new Error("Unable to verify workspace modules.");
   const enabledModules = moduleCodes.filter((_, index) => moduleChecks[index].data === true);
+  const { count: unreadNotificationCount } = await supabase.from("business_notifications")
+    .select("id", { count: "exact", head: true }).eq("tenant_id", tenantId)
+    .eq("recipient_user_id", userId).is("read_at", null).is("archived_at", null);
 
   const [{ data: tenant }, { data: profile }, { data: branchRows }, customerCountResult, staffCountResult] = await Promise.all([
     supabase.from("tenants").select("name").eq("id", tenantId).maybeSingle(),
@@ -118,5 +121,6 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     todayLabel={new Intl.DateTimeFormat("en-KE", { dateStyle: "full", timeZone: "Africa/Nairobi" }).format(now)}
     dataWarnings={warnings.map(() => "A dashboard query failed")}
     enabledModules={enabledModules}
+    unreadNotificationCount={unreadNotificationCount ?? 0}
   />;
 }
