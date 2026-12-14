@@ -9,6 +9,7 @@ select set_config(
 );
 set local role authenticated;
 select public.provision_firebase_identity('Business Notifications Test Owner');
+select set_config('test.user_id', private.current_app_user_id()::text, true);
 select set_config('test.tenant_id', public.create_repairdesk_tenant(
   'Business Notifications Test Shop','business-notifications-test','Main Branch'
 )::text, true);
@@ -38,7 +39,7 @@ select public.create_repair_ticket(
 select ok(
   (select count(*) = 1 from public.business_notifications
    where tenant_id=current_setting('test.tenant_id')::uuid
-     and recipient_user_id=private.current_app_user_id()
+     and recipient_user_id=current_setting('test.user_id')::uuid
      and category='repairs'
      and title='New repair ticket received'),
   'new repair intake creates a notification for the authorized business member'
@@ -54,13 +55,13 @@ insert into public.sales(
   tenant_id,branch_id,receipt_number,subtotal,total_amount,amount_paid,payment_status,sold_by
 ) values (
   current_setting('test.tenant_id')::uuid,current_setting('test.branch_id')::uuid,
-  'TEST-NOTIFY-RECEIPT',250,250,250,'paid',private.current_app_user_id()
+  'TEST-NOTIFY-RECEIPT',250,250,250,'paid',current_setting('test.user_id')::uuid
 );
 
 insert into public.platform_support_cases(
   tenant_id,opened_by_app_user_id,subject,description,category,priority,status
 ) values (
-  current_setting('test.tenant_id')::uuid,private.current_app_user_id(),
+  current_setting('test.tenant_id')::uuid,current_setting('test.user_id')::uuid,
   'Notification support test','Testing support status notification','technical','normal','open'
 );
 update public.platform_support_cases set status='resolved'
@@ -71,21 +72,21 @@ set local role authenticated;
 select ok(
   (select count(*) = 1 from public.business_notifications
    where tenant_id=current_setting('test.tenant_id')::uuid
-     and recipient_user_id=private.current_app_user_id()
+     and recipient_user_id=current_setting('test.user_id')::uuid
      and category='billing' and title='Subscription invoice updated'),
   'paid invoice status creates a billing notification for business owners'
 );
 select ok(
   (select count(*) = 1 from public.business_notifications
    where tenant_id=current_setting('test.tenant_id')::uuid
-     and recipient_user_id=private.current_app_user_id()
+     and recipient_user_id=current_setting('test.user_id')::uuid
      and category='sales' and title='Sale recorded'),
   'sale creation creates a sales notification for business members'
 );
 select ok(
   (select count(*) = 1 from public.business_notifications
    where tenant_id=current_setting('test.tenant_id')::uuid
-     and recipient_user_id=private.current_app_user_id()
+     and recipient_user_id=current_setting('test.user_id')::uuid
      and category='support' and title='Support request updated'),
   'support case resolution creates a support notification for business owners'
 );
@@ -102,7 +103,7 @@ select is(
 select is(
   (select count(*)::integer from public.business_notifications
    where tenant_id=current_setting('test.tenant_id')::uuid
-     and recipient_user_id=private.current_app_user_id()
+     and recipient_user_id=current_setting('test.user_id')::uuid
      and read_at is null),
   0,
   'mark all read persists the recipient read state'
