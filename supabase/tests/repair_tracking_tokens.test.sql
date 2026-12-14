@@ -24,14 +24,19 @@ select set_config(
 set local role authenticated;
 select ok(public.provision_firebase_identity('Other Tracking Owner') is not null,
   'second tenant owner identity is provisioned');
-select ok(
+select set_config(
+  'test.other_tenant_id',
   public.create_repairdesk_workspace(
     'Other Tracking Shop',
     'other-tracking-shop',
     'Other Main Branch',
     'repair_shop',
     array['repairs']::text[]
-  ) is not null,
+  )::text,
+  true
+);
+select ok(
+  current_setting('test.other_tenant_id') <> '',
   'second repair-enabled tenant is created'
 );
 reset role;
@@ -231,7 +236,7 @@ select throws_ok(
 );
 select throws_ok(
   $q$select * from public.issue_repair_tracking_token(
-    (select id from public.tenants where slug='other-tracking-shop'),
+    current_setting('test.other_tenant_id')::uuid,
     '40000000-0000-4000-8000-000000000002',
     repeat('c', 64),
     true
