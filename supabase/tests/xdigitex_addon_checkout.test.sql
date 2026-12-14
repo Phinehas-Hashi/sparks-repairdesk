@@ -49,8 +49,6 @@ select is((select total_amount from public.platform_invoices where id=current_se
   'monthly recurring add-on invoice multiplies price by quantity');
 select is((select count(*)::integer from public.platform_invoice_items where invoice_id=current_setting('test.monthly_addon_invoice')::uuid),1,
   'add-on invoice contains an itemised line');
-select is((select status from public.platform_payment_attempts where invoice_id=current_setting('test.monthly_addon_invoice')::uuid),'pending',
-  'add-on invoice creates a pending Xdigitex payment attempt');
 select public.tenant_submit_xdigitex_reference(
   (select id from public.tenants where slug='addon-checkout-test'),
   current_setting('test.monthly_addon_invoice')::uuid,'XDG-ADDON-MONTH-001'
@@ -69,6 +67,8 @@ select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/s
 set local role authenticated;
 select is((select count(*)::integer from public.platform_founder_xdigitex_reconciliation_queue(50) where invoice_id=current_setting('test.monthly_addon_invoice')::uuid),1,
   'founder reconciliation queue includes add-on invoices');
+select is((select status from public.platform_payment_attempts where invoice_id=current_setting('test.monthly_addon_invoice')::uuid),'pending',
+  'add-on invoice creates a pending Xdigitex payment attempt');
 select ok(public.platform_founder_reconcile_xdigitex_payment(
   current_setting('test.monthly_addon_invoice')::uuid,'XDG-ADDON-MONTH-001',1000,'verified test payment'
 ),'founder can reconcile an add-on invoice');
