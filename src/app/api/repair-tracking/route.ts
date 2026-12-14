@@ -36,9 +36,8 @@ export async function POST(request: NextRequest) {
       return json({ error: "This tracking link is invalid or no longer available." }, 404);
     }
 
-    // Vercel's platform-provided client address header is used; never trust a body-supplied IP.
-    const forwarded = request.headers.get("x-vercel-forwarded-for");
-    const clientIp = forwarded?.split(",")[0]?.trim() ?? "";
+    // Vercel sets x-real-ip at the edge; never accept an address from the request body.
+    const clientIp = request.headers.get("x-real-ip")?.trim() ?? "";
     if (!clientIp || !isIP(clientIp)) {
       return json({ error: "Tracking is temporarily unavailable. Please contact the shop." }, 503);
     }
