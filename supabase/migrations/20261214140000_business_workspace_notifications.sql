@@ -4,7 +4,7 @@ create table if not exists public.business_notifications (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   branch_id uuid,
-  recipient_user_id uuid not null references auth.users(id) on delete cascade,
+  recipient_user_id uuid not null references private.app_users(id) on delete cascade,
   category text not null check (category in ('repairs','sales','inventory','team','billing','system')),
   severity text not null default 'info' check (severity in ('info','success','warning','critical')),
   title text not null check (length(trim(title)) between 1 and 160),
@@ -33,7 +33,7 @@ drop policy if exists "Business members read own notifications" on public.busine
 create policy "Business members read own notifications"
 on public.business_notifications for select to authenticated
 using (
-  recipient_user_id = (select auth.uid())
+  recipient_user_id = (select private.current_app_user_id())
   and (select private.is_tenant_member(tenant_id))
   and (branch_id is null or (select private.can_access_branch(tenant_id, branch_id)))
 );
@@ -42,12 +42,12 @@ drop policy if exists "Business members update own notification state" on public
 create policy "Business members update own notification state"
 on public.business_notifications for update to authenticated
 using (
-  recipient_user_id = (select auth.uid())
+  recipient_user_id = (select private.current_app_user_id())
   and (select private.is_tenant_member(tenant_id))
   and (branch_id is null or (select private.can_access_branch(tenant_id, branch_id)))
 )
 with check (
-  recipient_user_id = (select auth.uid())
+  recipient_user_id = (select private.current_app_user_id())
   and (select private.is_tenant_member(tenant_id))
   and (branch_id is null or (select private.can_access_branch(tenant_id, branch_id)))
 );
@@ -192,13 +192,13 @@ create or replace function public.business_mark_notification_read(p_notification
 returns boolean language plpgsql security definer set search_path = ''
 as $$
 begin
-  if auth.uid() is null then
+  if private.current_app_user_id() is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
   update public.business_notifications
   set read_at = coalesce(read_at, now())
   where id = p_notification_id
-    and recipient_user_id = auth.uid()
+    and recipient_user_id = private.current_app_user_id()
     and archived_at is null;
   return found;
 end;
@@ -211,13 +211,13 @@ returns integer language plpgsql security definer set search_path = ''
 as $$
 declare v_count integer;
 begin
-  if auth.uid() is null or not private.is_tenant_member(p_tenant_id) then
+  if private.current_app_user_id() is null or not private.is_tenant_member(p_tenant_id) then
     raise exception 'Workspace access required' using errcode = '42501';
   end if;
   update public.business_notifications
   set read_at = now()
   where tenant_id = p_tenant_id
-    and recipient_user_id = auth.uid()
+    and recipient_user_id = private.current_app_user_id()
     and read_at is null
     and archived_at is null;
   get diagnostics v_count = row_count;
