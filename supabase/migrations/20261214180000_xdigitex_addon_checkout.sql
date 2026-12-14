@@ -13,7 +13,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 declare
   u uuid:=private.current_app_user_id();
   r public.tenant_subscription_requests%rowtype;
@@ -107,7 +107,7 @@ begin
     'payment_attempt_id',a.id,'provider_reference',a.provider_reference
   );
 end;
-$;
+$$;
 
 create or replace function public.create_xdigitex_addon_checkout(
   p_tenant_id uuid,
