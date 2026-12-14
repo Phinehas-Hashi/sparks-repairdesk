@@ -9,8 +9,13 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
   const [link, setLink] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [message, setMessage] = useState("");
+  const [customerConsent, setCustomerConsent] = useState(false);
 
   function issue() {
+    if (!customerConsent) {
+      setMessage("Confirm that the customer agreed to receive this tracking link.");
+      return;
+    }
     setMessage("");
     setLink("");
     startTransition(async () => {
@@ -45,7 +50,11 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
       <p className="mt-2 text-xs leading-5 text-white/45">
         Generate a private, 30-day link for this customer. Generating a replacement immediately invalidates the previous link.
       </p>
-      <button type="button" onClick={issue} disabled={pending}
+      <label className="mt-4 flex items-start gap-2 text-xs leading-5 text-white/60">
+        <input type="checkbox" checked={customerConsent} onChange={(event) => setCustomerConsent(event.target.checked)} className="mt-1 accent-[#d8ad58]" />
+        The customer has confirmed their contact details and agreed to receive this private tracking link.
+      </label>
+      <button type="button" onClick={issue} disabled={pending || !customerConsent}
         className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#d8ad58] px-4 py-3 text-xs font-semibold text-[#171717] disabled:opacity-50">
         <Link2 size={14} /> {pending ? "Generating…" : "Generate tracking link"}
       </button>
