@@ -297,5 +297,19 @@ reset role;
 select is(current_setting('test.tracking_manually_revoked'), '0',
   'manually revoked token returns no public ticket record');
 
+-- Closed repair outcomes must not be presented as completed collections.
+update public.repair_tickets set status = 'cancelled'
+where id = '40000000-0000-4000-8000-000000000001';
+set local role service_role;
+select set_config(
+  'test.tracking_closed',
+  (select public_status
+   from public.lookup_repair_tracking_token(repeat('9', 64), repeat('8', 64))),
+  true
+);
+reset role;
+select is(current_setting('test.tracking_closed'), 'closed',
+  'cancelled repairs are shown as closed, not completed');
+
 select * from finish();
 rollback;
