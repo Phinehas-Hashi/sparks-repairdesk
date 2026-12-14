@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(13);
 select has_column('public','platform_invoices','subscription_request_id','subscription invoices link to request');
 select has_function('public','create_xdigitex_subscription_checkout',array['uuid','uuid','text'],'tenant checkout RPC exists');
 select has_function('public','tenant_submit_xdigitex_reference',array['uuid','uuid','text'],'tenant reference RPC exists');
@@ -9,5 +9,10 @@ select has_function('public','platform_founder_reconcile_xdigitex_payment',array
 select ok(not has_function_privilege('anon','public.platform_founder_reconcile_xdigitex_payment(uuid,text,numeric,text)','execute'),'anon cannot reconcile payments');
 select ok(not has_function_privilege('anon','public.create_xdigitex_subscription_checkout(uuid,uuid,text)','execute'),'anon cannot create invoices');
 select ok((select indisunique from pg_index where indexrelid='public.platform_invoices_subscription_request_uidx'::regclass),'only one invoice per request');
+select has_function('public','create_xdigitex_addon_checkout',array['uuid','uuid','integer'],'tenant add-on checkout RPC exists');
+select has_column('public','tenant_subscription_items','source_invoice_item_id','recurring add-on activation is linked to its invoice line');
+select ok(exists(select 1 from pg_indexes where schemaname='public' and indexname='tenant_subscription_items_source_invoice_item_uidx'),'add-on activation has an idempotency index');
+select ok(not has_function_privilege('anon','public.create_xdigitex_addon_checkout(uuid,uuid,integer)','execute'),'anon cannot create add-on invoices');
+select ok(has_function_privilege('authenticated','public.create_xdigitex_addon_checkout(uuid,uuid,integer)','execute'),'authenticated role can call owner-gated add-on checkout');
 select * from finish();
 rollback;
