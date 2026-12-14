@@ -267,13 +267,13 @@ select set_config(
 );
 set local role authenticated;
 select is(
-  (select public.issue_repair_tracking_token(
+  (select count(*)::int from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('9', 64),
     true
-  ) is not null),
-  true,
+  )),
+  1,
   'owner can issue a replacement token before revocation'
 );
 select is(
