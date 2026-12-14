@@ -16,7 +16,7 @@ This document separates implemented application areas from checks that still req
 | Repairs, customers, inventory and POS | Application pages, server actions and transactional database functions exist. | Manual acceptance still required |
 | Tenant and branch security | Firebase identity bridge, tenant membership, branch membership and RLS foundations exist; automated coverage is strongest for identity and platform workflows. | Security test expansion required |
 | Xdigitex payment confirmation | Customer submits a reference; founder verifies against merchant history and reconciles. Redirects and customer-entered references are not proof of payment. | Manual founder verification |
-| Customer-facing ticket tracking | Branch contains private token issuance, staff revocation, append-only issue/revoke audit events, server-only lookup, rate limits and minimal public status projection; migrations and service-role environment activation are pending. | **Not production-active; end-to-end tests outstanding** |
+| Customer-facing ticket tracking | Branch contains private token issuance, staff revocation, append-only issue/revoke audit events, server-only lookup, rate limits and minimal public status projection; migrations and runtime validation of the production service-role secret are pending. | **Not production-active; end-to-end tests outstanding** |
 | Backups and restore | No completed production restore drill is evidenced in this repository review. | Evidence required |
 | Privacy and customer terms | Security requirements are documented, but published customer-facing terms/privacy and data-processing documents were not verified. | Evidence required |
 
@@ -108,7 +108,7 @@ The legacy /track/[ticketNumber] route remains an information-only page. The new
 Before enabling live tracking in production:
 
 1. Review and apply the tracking token issuance and public lookup migrations to the correct RepairDesk Supabase project only after branch CI passes.
-2. Configure the server-only SUPABASE_SERVICE_ROLE_KEY in the RepairDesk Vercel project; never expose it to client code.
+2. Verify the already-present production SUPABASE_SERVICE_ROLE_KEY authenticates against the intended RepairDesk Supabase project; do not reveal or expose its value to client code.
 3. Verify that browser/anon roles cannot execute the lookup RPC or read private token and attempt tables.
 4. Test valid, invalid, expired, revoked, reissued, cross-tenant and wrong-branch cases; confirm invalid-token responses are indistinguishable.
 5. Test per-IP and per-token throttling, request size limits, cache/noindex/referrer headers, and absence of sensitive fields in responses/logs.
