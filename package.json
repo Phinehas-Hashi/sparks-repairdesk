@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:assistant": "node --test tests/internal-assistant-security.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
