@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(19);
 
 -- Provision a Firebase-backed owner identity for this disposable test transaction.
 select set_config(
@@ -225,7 +225,10 @@ do $$
 begin
   for i in 1..40 loop
     perform 1
-    from public.lookup_repair_tracking_token(repeat('e', 64), repeat('6', 64));
+    from public.lookup_repair_tracking_token(
+      repeat(lpad(to_hex(i), 2, '0'), 32),
+      repeat('6', 64)
+    );
   end loop;
 end;
 $$;
