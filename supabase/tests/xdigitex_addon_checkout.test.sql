@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 -- Provision an owner identity for an isolated tenant.
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
@@ -49,6 +49,19 @@ select is((select total_amount from public.platform_invoices where id=current_se
   'subscription checkout invoices the selected package price');
 select is((select count(*)::integer from public.platform_invoice_items where invoice_id=current_setting('test.subscription_invoice')::uuid and price_reference->>'kind'='subscription_plan'),1,
   'subscription package invoice includes an itemised plan line');
+reset role;
+update public.platform_payment_attempts set status='failed'
+where invoice_id=current_setting('test.subscription_invoice')::uuid;
+select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
+set local role authenticated;
+select public.create_xdigitex_subscription_checkout(
+  (select id from public.tenants where slug='addon-checkout-test'),
+  (select pv.id from public.platform_plan_versions pv join public.platform_plans p on p.id=pv.plan_id where p.code='addon_checkout_test_plan'),
+  'month'
+);
+reset role;
+select is((select count(*)::integer from public.platform_payment_attempts where invoice_id=current_setting('test.subscription_invoice')::uuid and status='pending'),1,
+  'subscription checkout retries a failed payment attempt');
 
 -- Customer creates a two-branch monthly add-on invoice.
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
@@ -64,6 +77,21 @@ select is((select total_amount from public.platform_invoices where id=current_se
   'monthly recurring add-on invoice multiplies price by quantity');
 select is((select count(*)::integer from public.platform_invoice_items where invoice_id=current_setting('test.monthly_addon_invoice')::uuid),1,
   'add-on invoice contains an itemised line');
+reset role;
+update public.platform_payment_attempts set status='failed'
+where invoice_id=current_setting('test.monthly_addon_invoice')::uuid;
+select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
+set local role authenticated;
+select public.create_xdigitex_addon_checkout(
+  (select id from public.tenants where slug='addon-checkout-test'),
+  (select ap.id from public.platform_addon_prices ap join public.platform_addons a on a.id=ap.addon_id where a.code='addon_checkout_test_recurring'),
+  2
+);
+reset role;
+select is((select count(*)::integer from public.platform_payment_attempts where invoice_id=current_setting('test.monthly_addon_invoice')::uuid and status='pending'),1,
+  'add-on checkout retries a failed payment attempt');
+select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
+set local role authenticated;
 select public.tenant_submit_xdigitex_reference(
   (select id from public.tenants where slug='addon-checkout-test'),
   current_setting('test.monthly_addon_invoice')::uuid,'XDG-ADDON-MONTH-001'
