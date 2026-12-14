@@ -20,7 +20,7 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 - Bind the token to exactly one repair ticket and tenant. **Implemented on the pilot-readiness branch, including branch binding.**
 - Set an explicit expiry (initial policy: 30 days after issue). **Implemented on the pilot-readiness branch.**
 - Permit revocation and re-issue. Re-issue invalidates every prior token for that ticket. **Re-issue invalidation is implemented; a separate staff revoke control remains outstanding.**
-- Reveal the raw token only once to an authenticated, authorized staff member at intake, with a controlled copy/share flow for the customer. Do not put it in query strings, analytics, logs, or referrer-bearing third-party URLs. **The server action generates the raw token and returns it once; the staff panel is not connected to the page until public lookup is complete. The eventual link will carry the token in the URL fragment, not the path or query.**
+- Reveal the raw token only once to an authenticated, authorized staff member at intake, with a controlled copy/share flow for the customer. Do not put it in query strings, analytics, logs, or referrer-bearing third-party URLs. **The server action generates the raw token and returns it once; the staff panel displays it once for copying. The link carries the token in the URL fragment, not the path or query.**
 - Do not issue a token until the staff member has confirmed the customer contact and consented to receive the link.
 
 ### Public lookup
@@ -39,8 +39,8 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 - The public function must be narrowly scoped and return only the public projection.
 - Revoke default execute privileges and grant only the minimum role required for the public endpoint. **The lookup function is executable only by `service_role`; the route uses `SUPABASE_SERVICE_ROLE_KEY` server-side.**
 - Keep token tables and lookup-attempt fingerprints in the private schema with RLS enabled and no direct browser table access.
-- Use a separate, authenticated staff-only function to issue and revoke tokens. **Issuance** resolves the current Firebase-backed application identity and verifies tenant, branch, role, and ticket access. A separate revoke control remains outstanding.
-- Keep all staff issuance/revocation actions auditable without recording the token value.
+- Use separate authenticated staff-only functions to issue and revoke tokens. Both resolve the current Firebase-backed application identity and verify tenant, branch, role, and ticket access. **Implemented on this branch.**
+- Keep all staff issuance/revocation actions auditable without recording the token value. **Implemented on this branch:** a private append-only event table records token ID, ticket, tenant, branch, actor, event type and timestamp only.
 
 ### Required tests
 
@@ -48,6 +48,8 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 - [ ] Invalid, expired, revoked, and unknown tokens return indistinguishable responses.
 - [ ] Token cannot be used for another ticket or tenant.
 - [ ] Re-issued token invalidates the previous token.
+- [ ] Authorized staff can revoke an active token; revoked tokens return no public record.
+- [ ] Issue/revoke audit events are recorded without raw tokens.
 - [ ] Unauthenticated users cannot issue tokens; staff from another tenant or branch cannot issue.
 - [ ] Browser/anon roles cannot execute the lookup RPC or read private token/attempt tables.
 - [ ] No public endpoint can query by ticket number alone.
@@ -57,4 +59,4 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 
 ## Activation gate
 
-Do not activate the public lookup in production until the branch passes CI, the migration is reviewed and applied to the correct RepairDesk Supabase project, `SUPABASE_SERVICE_ROLE_KEY` is present in the RepairDesk Vercel environment, the feature is deployed, and the automated/manual regression suite above passes. The staff panel is branch-connected but cannot work in production before those steps. A separate token revocation control and an audit event for issue/revoke actions remain to be completed.
+Do not activate the public lookup in production until the branch passes CI, the migration is reviewed and applied to the correct RepairDesk Supabase project, `SUPABASE_SERVICE_ROLE_KEY` is present in the RepairDesk Vercel environment, the feature is deployed, and the automated/manual regression suite above passes. The staff panel is branch-connected but cannot work in production before those steps. A staff revoke control and append-only issue/revoke audit events are now implemented on the pilot-readiness branch; CI and end-to-end verification remain outstanding.
