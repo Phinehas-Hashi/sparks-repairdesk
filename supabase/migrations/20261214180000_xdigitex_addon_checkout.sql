@@ -6,6 +6,109 @@ create unique index if not exists tenant_subscription_items_source_invoice_item_
   on public.tenant_subscription_items(source_invoice_item_id)
   where source_invoice_item_id is not null;
 
+create or replace function public.create_xdigitex_subscription_checkout(
+  p_tenant_id uuid,p_plan_version_id uuid,p_billing_interval text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $
+declare
+  u uuid:=private.current_app_user_id();
+  r public.tenant_subscription_requests%rowtype;
+  i public.platform_invoices%rowtype;
+  a public.platform_payment_attempts%rowtype;
+  role_name text;
+  price numeric(12,2);
+  curr char(3);
+  sub_id uuid;
+  plan_name text;
+  plan_version integer;
+begin
+  if u is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_tenant_id::text,0));
+  select role into role_name from public.tenant_members
+  where tenant_id=p_tenant_id and user_id=u and status='active';
+  if coalesce(role_name,'') not in ('owner','admin') then
+    raise exception 'Business owner access required' using errcode='42501';
+  end if;
+  if p_billing_interval not in ('month','year') then raise exception 'Select monthly or annual billing'; end if;
+  select case when p_billing_interval='year' then pv.annual_price else pv.monthly_price end,
+    pv.currency,p.name,pv.version
+  into price,curr,plan_name,plan_version
+  from public.platform_plan_versions pv
+  join public.platform_plans p on p.id=pv.plan_id
+  where pv.id=p_plan_version_id and pv.is_published and p.is_active
+    and pv.effective_from<=now() and (pv.effective_until is null or pv.effective_until>now());
+  if not found or price is null or price<=0 then raise exception 'This package is unavailable for checkout'; end if;
+
+  select * into r from public.tenant_subscription_requests
+  where tenant_id=p_tenant_id and status in ('pending','invoiced')
+  order by created_at desc limit 1 for update;
+  if found then
+    if r.requested_plan_version_id<>p_plan_version_id or r.billing_interval<>p_billing_interval then
+      raise exception 'A different package request is awaiting payment. Resume or resolve its invoice first.';
+    end if;
+  else
+    insert into public.tenant_subscription_requests(
+      tenant_id,requested_plan_version_id,billing_interval,requested_by,status
+    ) values(p_tenant_id,p_plan_version_id,p_billing_interval,u,'pending')
+    returning * into r;
+  end if;
+
+  select * into i from public.platform_invoices
+  where subscription_request_id=r.id for update;
+  if not found then
+    select id into sub_id from public.tenant_subscriptions
+    where tenant_id=p_tenant_id and status in ('trialing','active','past_due','grace_period')
+    order by created_at desc limit 1;
+    insert into public.platform_invoices(
+      tenant_id,subscription_id,subscription_request_id,invoice_number,currency,
+      subtotal,tax_amount,total_amount,amount_paid,status,issued_at,due_at
+    ) values(
+      p_tenant_id,sub_id,r.id,
+      'SRD-SUB-'||to_char(now() at time zone 'UTC','YYMMDD')||'-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,8)),
+      curr,price,0,price,0,'issued',now(),now()+interval '7 days'
+    ) returning * into i;
+    insert into public.platform_payment_attempts(
+      invoice_id,provider,idempotency_key,amount,currency,status
+    ) values(i.id,'xdigitex_paylink','xdigitex-subscription:'||r.id::text,price,curr,'pending')
+    returning * into a;
+    update public.tenant_subscription_requests set status='invoiced',updated_at=now() where id=r.id;
+  else
+    select * into a from public.platform_payment_attempts
+    where invoice_id=i.id and provider='xdigitex_paylink'
+    order by created_at desc limit 1;
+    if not found then
+      insert into public.platform_payment_attempts(
+        invoice_id,provider,idempotency_key,amount,currency,status
+      ) values(i.id,'xdigitex_paylink','xdigitex-subscription:'||r.id::text,i.total_amount,i.currency,'pending')
+      returning * into a;
+    end if;
+  end if;
+
+  if not exists(select 1 from public.platform_invoice_items where invoice_id=i.id) then
+    insert into public.platform_invoice_items(
+      invoice_id,description,quantity,unit_price,line_total,price_reference
+    ) values(
+      i.id,plan_name||' package — '||p_billing_interval||' billing',1,price,price,
+      jsonb_build_object(
+        'kind','subscription_plan','plan_version_id',p_plan_version_id,
+        'plan_version',plan_version,'billing_interval',p_billing_interval,
+        'unit_price',price,'currency',curr
+      )
+    );
+  end if;
+
+  return jsonb_build_object(
+    'request_id',r.id,'invoice_id',i.id,'invoice_number',i.invoice_number,
+    'amount',i.total_amount,'currency',i.currency,'invoice_status',i.status,
+    'payment_attempt_id',a.id,'provider_reference',a.provider_reference
+  );
+end;
+$;
+
 create or replace function public.create_xdigitex_addon_checkout(
   p_tenant_id uuid,
   p_addon_price_id uuid,
