@@ -1,0 +1,66 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Copy, Link2, ShieldCheck } from "lucide-react";
+import { issueRepairTrackingToken } from "./tracking-actions";
+
+export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
+  const [pending, startTransition] = useTransition();
+  const [link, setLink] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
+  const [message, setMessage] = useState("");
+
+  function issue() {
+    setMessage("");
+    setLink("");
+    startTransition(async () => {
+      const result = await issueRepairTrackingToken(ticketId);
+      if (!result.ok) {
+        setMessage(result.error);
+        return;
+      }
+      const url = new URL("/track", window.location.origin);
+      url.hash = new URLSearchParams({ token: result.token }).toString();
+      setLink(url.toString());
+      setExpiresAt(result.expiresAt);
+      setMessage("Link generated. Copy and send it to the customer now; it will not be shown again.");
+    });
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setMessage("Tracking link copied.");
+    } catch {
+      setMessage("Copy was blocked by the browser. Select and copy the link manually.");
+    }
+  }
+
+  return (
+    <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+      <div className="flex items-center gap-2">
+        <ShieldCheck size={16} className="text-[#d8ad58}" />
+        <h2 className="text-sm font-semibold">Customer tracking link</h2>
+      </div>
+      <p className="mt-2 text-xs leading-5 text-white/45">
+        Generate a private, 30-day link for this customer. Generating a replacement immediately invalidates the previous link.
+      </p>
+      <button type="button" onClick={issue} disabled={pending}
+        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#d8ad58] px-4 py-3 text-xs font-semibold text-[#171717] disabled:opacity-50">
+        <Link2 size={14} /> {pending ? "Generating…" : "Generate tracking link"}
+      </button>
+      {link && (
+        <div className="mt-4 space-y-2">
+          <label className="block text-[10px] uppercase tracking-wider text-white/35">One-time link · expires {new Date(expiresAt).toLocaleString("en-KE")}</label>
+          <textarea readOnly value={link} rows={3}
+            className="w-full break-all rounded-lg border border-white/10 bg-[#111214] p-3 text-xs text-white/75" />
+          <button type="button" onClick={copy}
+            className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-xs font-semibold text-white/75">
+            <Copy size={14} /> Copy link
+          </button>
+        </div>
+      )}
+      {message && <p role="status" className="mt-3 text-xs text-white/60">{message}</p>}
+    </section>
+  );
+}
