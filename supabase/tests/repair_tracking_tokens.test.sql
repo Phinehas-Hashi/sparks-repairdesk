@@ -128,7 +128,7 @@ select throws_ok(
 );
 
 reset role;
-set local role service_role;
+set local role postgres;
 select is(
   (select count(*)::int from private.repair_tracking_token_events
    where tenant_id = '10000000-0000-4000-8000-000000000001'
