@@ -1,0 +1,459 @@
+begin;
+
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+
+-- Provision a Firebase-backed owner identity for this disposable test transaction.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select ok(public.provision_firebase_identity('Tracking Test Owner') is not null,
+  'tracking test owner identity is provisioned');
+reset role;
+
+-- Provision a separate tenant owner so cross-tenant isolation is tested against
+-- a real repair-enabled tenant rather than an unentitled fixture.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-002","role":"authenticated","email":"tracking-owner-002@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select ok(public.provision_firebase_identity('Other Tracking Owner') is not null,
+  'second tenant owner identity is provisioned');
+select set_config(
+  'test.other_tenant_id',
+  public.create_repairdesk_workspace(
+    'Other Tracking Shop',
+    'other-tracking-shop',
+    'Other Main Branch',
+    'repair_shop',
+    array['repairs']::text[]
+  )::text,
+  true
+);
+select ok(
+  current_setting('test.other_tenant_id') <> '',
+  'second repair-enabled tenant is created'
+);
+reset role;
+
+-- A second receptionist is assigned to a different branch in the same tenant.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-receptionist-001","role":"authenticated","email":"tracking-receptionist@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select ok(public.provision_firebase_identity('Tracking Test Receptionist') is not null,
+  'tracking test receptionist identity is provisioned');
+reset role;
+
+insert into public.tenants(id, name, slug, created_by)
+select '10000000-0000-4000-8000-000000000001',
+       'Tracking Test Shop', 'tracking-test-shop', app_user_id
+from private.firebase_identity_map
+where firebase_uid = 'tracking-owner-001';
+
+insert into public.tenant_members(tenant_id, user_id, role, status, joined_at)
+select '10000000-0000-4000-8000-000000000001', app_user_id, 'owner', 'active', now()
+from private.firebase_identity_map
+where firebase_uid = 'tracking-owner-001';
+
+insert into public.tenant_members(tenant_id, user_id, role, status, joined_at)
+select '10000000-0000-4000-8000-000000000001', app_user_id, 'receptionist', 'active', now()
+from private.firebase_identity_map
+where firebase_uid = 'tracking-receptionist-001';
+
+insert into public.branches(id, tenant_id, name, code, is_main)
+values (
+  '20000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'Tracking Test Branch', 'MAIN', true
+);
+
+insert into public.branches(id, tenant_id, name, code, is_main)
+values (
+  '20000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000001',
+  'Tracking Other Branch', 'OTHER', false
+);
+
+insert into public.branch_memberships(tenant_id, branch_id, user_id)
+select '10000000-0000-4000-8000-000000000001',
+       '20000000-0000-4000-8000-000000000002', app_user_id
+from private.firebase_identity_map
+where firebase_uid = 'tracking-receptionist-001';
+
+insert into public.branch_memberships(tenant_id, branch_id, user_id)
+select '10000000-0000-4000-8000-000000000001',
+       '20000000-0000-4000-8000-000000000001', app_user_id
+from private.firebase_identity_map
+where firebase_uid = 'tracking-owner-001';
+
+insert into public.customers(id, tenant_id, full_name, phone)
+values (
+  '30000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'Tracking Test Customer', '+254700000001'
+);
+
+insert into public.repair_tickets(
+  id, tenant_id, branch_id, customer_id, ticket_number,
+  device_type, reported_fault, received_by
+)
+select
+  '40000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000001',
+  '30000000-0000-4000-8000-000000000001',
+  'SR-TEST-001', 'Phone', 'Test fault', app_user_id
+from private.firebase_identity_map
+where firebase_uid = 'tracking-owner-001';
+
+-- Add a ticket to the second repair-enabled tenant. Its owner is distinct
+-- from the first tenant's owner and receptionist. Restore that owner's JWT
+-- context so the module-boundary trigger evaluates the correct tenant member.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-002","role":"authenticated","email":"tracking-owner-002@example.test","email_verified":true}',
+  true
+);
+insert into public.customers(id, tenant_id, full_name, phone)
+select
+  '30000000-0000-4000-8000-000000000002',
+  t.id,
+  'Other Tenant Customer',
+  '+254700000002'
+from public.tenants t
+where t.slug = 'other-tracking-shop';
+
+insert into public.repair_tickets(
+  id, tenant_id, branch_id, customer_id, ticket_number,
+  device_type, reported_fault, received_by
+)
+select
+  '40000000-0000-4000-8000-000000000002',
+  t.id,
+  b.id,
+  '30000000-0000-4000-8000-000000000002',
+  'SR-TEST-002',
+  'Phone',
+  'Other tenant test fault',
+  u.app_user_id
+from public.tenants t
+join public.branches b on b.tenant_id = t.id
+join private.firebase_identity_map u on u.firebase_uid = 'tracking-owner-002'
+where t.slug = 'other-tracking-shop'
+limit 1;
+
+select ok(
+  not has_function_privilege('anon', 'public.issue_repair_tracking_token(uuid,uuid,text,boolean)', 'EXECUTE'),
+  'anonymous users cannot issue tracking tokens'
+);
+select ok(
+  not has_function_privilege('anon', 'public.lookup_repair_tracking_token(text,text)', 'EXECUTE'),
+  'anonymous users cannot execute the lookup function'
+);
+select ok(
+  not has_function_privilege('authenticated', 'public.lookup_repair_tracking_token(text,text)', 'EXECUTE'),
+  'authenticated browser users cannot execute the lookup function'
+);
+select ok(
+  has_function_privilege('service_role', 'public.lookup_repair_tracking_token(text,text)', 'EXECUTE'),
+  'only the server service role can execute the lookup function'
+);
+select ok(
+  not has_table_privilege('anon', 'private.repair_tracking_tokens', 'SELECT')
+  and not has_table_privilege('anon', 'private.repair_tracking_lookup_attempts', 'SELECT'),
+  'anonymous users cannot read private tracking tables'
+);
+
+-- The owner issues a token; the RPC records the consent attestation.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+
+select is(
+  (select count(*)::int from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('a', 64),
+    true
+  )),
+  1,
+  'authorized owner can issue a consent-confirmed token'
+);
+
+select throws_ok(
+  $$select * from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('b', 64),
+    false
+  )$$,
+  '22023',
+  'Invalid tracking token request',
+  'token issuance rejects missing customer consent'
+);
+
+reset role;
+set local role postgres;
+select is(
+  (select count(*)::int from private.repair_tracking_token_events
+   where tenant_id = '10000000-0000-4000-8000-000000000001'
+     and ticket_id = '40000000-0000-4000-8000-000000000001'
+     and event_type = 'issued'),
+  1,
+  'token issuance creates a private audit event'
+);
+reset role;
+set local role authenticated;
+
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-receptionist-001","role":"authenticated","email":"tracking-receptionist@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+
+select throws_ok(
+  $q$select * from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('c', 64),
+    true
+  )$q$,
+  '42501',
+  'Tracking token issuance is not permitted for this ticket',
+  'staff assigned to another branch cannot issue a token for this branch ticket'
+);
+select throws_ok(
+  $q$select * from public.issue_repair_tracking_token(
+    current_setting('test.other_tenant_id')::uuid,
+    '40000000-0000-4000-8000-000000000002',
+    repeat('c', 64),
+    true
+  )$q$,
+  '42501',
+  'Tracking token issuance is not permitted for this ticket',
+  'tenant staff cannot issue a token for another tenant ticket'
+);
+reset role;
+
+-- Public lookup is executable only through the server role.
+set local role service_role;
+select set_config(
+  'test.tracking_valid',
+  (select 'valid:' || ticket_number || ':' || public_status
+   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('1', 64))),
+  true
+);
+select set_config(
+  'test.tracking_unknown',
+  (select count(*)::text
+   from public.lookup_repair_tracking_token(repeat('f', 64), repeat('2', 64))),
+  true
+);
+reset role;
+
+select is(current_setting('test.tracking_valid'), 'valid:SR-TEST-001:received',
+  'valid token returns only ticket reference and broad public status');
+select is(current_setting('test.tracking_unknown'), '0',
+  'unknown token returns no public ticket record');
+
+-- Re-issue with a new hash. The first token must stop working immediately.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select is(
+  (select count(*)::int from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('d', 64),
+    true
+  )),
+  1,
+  'authorized re-issue succeeds'
+);
+reset role;
+
+set local role service_role;
+select set_config(
+  'test.tracking_revoked',
+  (select count(*)::text
+   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('3', 64))),
+  true
+);
+select set_config(
+  'test.tracking_reissued',
+  (select 'valid:' || ticket_number
+   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('4', 64))),
+  true
+);
+reset role;
+
+select is(current_setting('test.tracking_revoked'), '0',
+  're-issuing a token invalidates the previous token');
+select is(current_setting('test.tracking_reissued'), 'valid:SR-TEST-001',
+  'replacement token returns the bound ticket');
+
+-- Expired token responses are also empty, matching unknown and revoked tokens.
+update private.repair_tracking_tokens
+set issued_at = now() - interval '2 hours',
+    expires_at = now() - interval '1 minute'
+where token_hash = repeat('d', 64);
+
+set local role service_role;
+select set_config(
+  'test.tracking_expired',
+  (select count(*)::text
+   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('5', 64))),
+  true
+);
+
+-- Forty attempts are accepted in the window; the next attempt is throttled.
+do $$
+begin
+  for i in 1..40 loop
+    perform 1
+    from public.lookup_repair_tracking_token(
+      repeat(lpad(to_hex(i), 2, '0'), 32),
+      repeat('6', 64)
+    );
+  end loop;
+end;
+$$;
+
+select set_config(
+  'test.tracking_limited',
+  (select result
+   from public.lookup_repair_tracking_token(repeat('e', 64), repeat('6', 64))),
+  true
+);
+reset role;
+
+select is(current_setting('test.tracking_expired'), '0',
+  'expired token returns no public ticket record');
+select is(current_setting('test.tracking_limited'), 'rate_limited',
+  'lookup attempts are throttled after the per-IP limit');
+
+-- A single bearer token is also rate-limited across distinct client fingerprints.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select is(
+  (select count(*)::int from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('7', 64),
+    true
+  )),
+  1,
+  'owner issues a token for per-token throttle testing'
+);
+reset role;
+set local role service_role;
+do $q$
+begin
+  for i in 1..15 loop
+    perform 1
+    from public.lookup_repair_tracking_token(
+      repeat('7', 64),
+      encode(digest('tracking-client-' || i::text, 'sha256'), 'hex')
+    );
+  end loop;
+end;
+$q$;
+select set_config(
+  'test.tracking_token_limited',
+  (select result
+   from public.lookup_repair_tracking_token(
+     repeat('7', 64),
+     encode(digest('tracking-client-16', 'sha256'), 'hex')
+   )),
+  true
+);
+reset role;
+select is(current_setting('test.tracking_token_limited'), 'rate_limited',
+  'lookup attempts are throttled per token across different client fingerprints');
+
+-- Issue a fresh token and revoke it through the staff-only RPC.
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select is(
+  (select count(*)::int from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('9', 64),
+    true
+  )),
+  1,
+  'owner can issue a replacement token before revocation'
+);
+select is(
+  public.revoke_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001'
+  ),
+  true,
+  'authorized owner can revoke the active tracking token'
+);
+reset role;
+
+set local role service_role;
+select set_config(
+  'test.tracking_manually_revoked',
+  (select count(*)::text
+   from public.lookup_repair_tracking_token(repeat('9', 64), repeat('7', 64))),
+  true
+);
+reset role;
+select is(current_setting('test.tracking_manually_revoked'), '0',
+  'manually revoked token returns no public ticket record');
+
+-- Closed repair outcomes must not be presented as completed collections.
+-- The earlier token was deliberately revoked; issue a fresh token for this assertion.
+set local role authenticated;
+select is(
+  (select count(*)::int from public.issue_repair_tracking_token(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001',
+    repeat('8', 64),
+    true
+  )),
+  1,
+  'owner can issue a fresh token for terminal-status lookup'
+);
+reset role;
+update public.repair_tickets set status = 'cancelled'
+where id = '40000000-0000-4000-8000-000000000001';
+set local role service_role;
+select set_config(
+  'test.tracking_closed',
+  (select public_status
+   from public.lookup_repair_tracking_token(repeat('8', 64), repeat('8', 64))),
+  true
+);
+reset role;
+select is(current_setting('test.tracking_closed'), 'closed',
+  'cancelled repairs are shown as closed, not completed');
+
+select * from finish();
+rollback;
