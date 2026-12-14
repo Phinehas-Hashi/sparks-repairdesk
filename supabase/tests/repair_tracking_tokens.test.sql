@@ -87,6 +87,41 @@ select
 from private.firebase_identity_map
 where firebase_uid = 'tracking-owner-001';
 
+-- A second tenant has its own branch, customer and ticket. The first tenant's
+-- owner is deliberately not a member of this tenant.
+insert into public.tenants(id, name, slug, created_by)
+select '10000000-0000-4000-8000-000000000002',
+       'Other Tracking Shop', 'other-tracking-shop', app_user_id
+from private.firebase_identity_map
+where firebase_uid = 'tracking-owner-001';
+
+insert into public.branches(id, tenant_id, name, code, is_main)
+values (
+  '20000000-0000-4000-8000-000000000003',
+  '10000000-0000-4000-8000-000000000002',
+  'Other Tenant Branch', 'OTHER-MAIN', true
+);
+
+insert into public.customers(id, tenant_id, full_name, phone)
+values (
+  '30000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000002',
+  'Other Tenant Customer', '+254700000002'
+);
+
+insert into public.repair_tickets(
+  id, tenant_id, branch_id, customer_id, ticket_number,
+  device_type, reported_fault, received_by
+)
+select
+  '40000000-0000-4000-8000-000000000002',
+  '10000000-0000-4000-8000-000000000002',
+  '20000000-0000-4000-8000-000000000003',
+  '30000000-0000-4000-8000-000000000002',
+  'SR-TEST-002', 'Phone', 'Other tenant test fault', app_user_id
+from private.firebase_identity_map
+where firebase_uid = 'tracking-owner-001';
+
 select ok(
   not has_function_privilege('anon', 'public.issue_repair_tracking_token(uuid,uuid,text,boolean)', 'EXECUTE'),
   'anonymous users cannot issue tracking tokens'
@@ -174,13 +209,13 @@ select throws_ok(
 select throws_ok(
   $q$select * from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000002',
-    '40000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000002',
     repeat('c', 64),
     true
   )$q$,
-  'P0002',
-  'Repair ticket not found',
-  'a tenant cannot issue a token for another tenant ticket'
+  '42501',
+  'Tracking token issuance is not permitted for this ticket',
+  'a tenant owner cannot issue a token for another tenant ticket'
 );
 reset role;
 
