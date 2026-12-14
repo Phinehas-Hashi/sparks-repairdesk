@@ -79,8 +79,13 @@ begin
   order by inv.created_at desc limit 1 for update;
   if found then
     select * into a from public.platform_payment_attempts
-    where invoice_id=i.id and provider='xdigitex_paylink'
+    where invoice_id=i.id and provider='xdigitex_paylink' and status in ('created','pending')
     order by created_at desc limit 1;
+    if not found then
+      insert into public.platform_payment_attempts(invoice_id,provider,idempotency_key,amount,currency,status)
+      values(i.id,'xdigitex_paylink','xdigitex-addon-retry:'||gen_random_uuid()::text,i.total_amount,i.currency,'pending')
+      returning * into a;
+    end if;
     return jsonb_build_object('invoice_id',i.id,'invoice_number',i.invoice_number,
       'amount',i.total_amount,'currency',i.currency,'invoice_status',i.status,
       'payment_attempt_id',a.id);
