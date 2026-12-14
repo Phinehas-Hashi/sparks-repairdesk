@@ -1,12 +1,12 @@
 # Secure Customer Repair Tracking — Design Decision
 
-Status: **Not enabled**  
+Status: **Partially implemented on the pilot-readiness branch; public tracking remains disabled**  
 Scope: public customer-facing repair status lookup  
 Decision owner: Spark Stack International Tech Firm
 
 ## Current safeguard
 
-The public `/track/[ticketNumber]` route is a static information page. It does not query the database, validate ticket numbers, accept phone suffixes, or reveal whether a ticket exists. Demonstration records have been removed. Do not advertise online tracking as an available feature until the controls below are implemented and tested.
+The public `/track/[ticketNumber]` route is a static information page. It does not query the database, validate ticket numbers, accept phone suffixes, or reveal whether a ticket exists. Demonstration records have been removed. Do not advertise online tracking as an available feature until the controls below are implemented and tested. The pilot-readiness branch now includes the private token-hash table, a Firebase-identity/tenant/branch/role-checked issuance RPC, and a server-only token generator. The staff UI remains deliberately gated until the public lookup endpoint and complete test suite exist.
 
 ## Security model required before activation
 
@@ -16,11 +16,11 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 
 - Generate at least 32 cryptographically random bytes using a server-side cryptographic random generator.
 - Encode the token using base64url without padding.
-- Store only a SHA-256 hash of the token; never store the raw token in the database or application logs.
-- Bind the token to exactly one repair ticket and tenant.
-- Set an explicit expiry (initial policy proposal: 30 days after issue, configurable by product policy).
-- Permit revocation and re-issue. Re-issue invalidates every prior token for that ticket.
-- Reveal the raw token only once to an authenticated, authorized staff member at intake, with a controlled copy/share flow for the customer. Do not put it in query strings, analytics, logs, or referrer-bearing third-party URLs.
+- Store only a SHA-256 hash of the token; never store the raw token in the database or application logs. **Implemented on the pilot-readiness branch.**
+- Bind the token to exactly one repair ticket and tenant. **Implemented on the pilot-readiness branch, including branch binding.**
+- Set an explicit expiry (initial policy: 30 days after issue). **Implemented on the pilot-readiness branch.**
+- Permit revocation and re-issue. Re-issue invalidates every prior token for that ticket. **Re-issue invalidation is implemented; a separate staff revoke control remains outstanding.**
+- Reveal the raw token only once to an authenticated, authorized staff member at intake, with a controlled copy/share flow for the customer. Do not put it in query strings, analytics, logs, or referrer-bearing third-party URLs. **The server action generates the raw token and returns it once; the staff panel is not connected to the page until public lookup is complete. The eventual link will carry the token in the URL fragment, not the path or query.**
 - Do not issue a token until the staff member has confirmed the customer contact and consented to receive the link.
 
 ### Public lookup
