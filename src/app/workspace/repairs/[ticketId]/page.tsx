@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
+import TrackingTokenPanel from "./tracking-token-panel";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
 type Params = Promise<{ ticketId: string }>;
@@ -130,6 +131,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
           {ticket.diagnosis&&<div className="mt-4 border-t border-white/[.07] pt-4"><p className="text-[10px] uppercase tracking-wider text-white/35">Diagnosis</p><p className="mt-2 whitespace-pre-wrap text-xs text-white/65">{ticket.diagnosis}</p></div>}
           {ticket.quality_check_notes&&<div className="mt-4 border-t border-white/[.07] pt-4"><p className="text-[10px] uppercase tracking-wider text-white/35">Quality check</p><p className="mt-2 text-xs text-white/65">{ticket.quality_check_passed?"Passed":"Failed"} · {ticket.quality_check_notes}</p></div>}
         </section>
+        {isReception && <TrackingTokenPanel ticketId={ticket.id} />}
       </aside>
     </div>
   </main>;
