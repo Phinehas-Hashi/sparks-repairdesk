@@ -167,8 +167,12 @@ begin
   where p.tenant_id = new.tenant_id and p.id = new.product_id;
   if not found then return new; end if;
 
-  v_should_notify := new.quantity <= v_product.reorder_level
-    and (tg_op = 'INSERT' or old.quantity > v_product.reorder_level);
+  if tg_op = 'INSERT' then
+    v_should_notify := new.quantity <= v_product.reorder_level;
+  else
+    v_should_notify := new.quantity <= v_product.reorder_level
+      and old.quantity > v_product.reorder_level;
+  end if;
   if v_should_notify then
     perform private.notify_business_members(new.tenant_id,new.branch_id,'inventory','warning',
       'Stock reached reorder level',
