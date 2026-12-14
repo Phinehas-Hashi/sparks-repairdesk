@@ -168,7 +168,7 @@ begin
   charged_unit:=ap.unit_price*multiplier;
   line_total:=charged_unit*p_quantity;
   if line_total<=0 then raise exception 'This add-on cannot be invoiced at zero value'; end if;
-  addon_label:=addon.name||' ('||p_quantity::text||' × '||ap.unit_label||')';
+  addon_label:=addon.name;
 
   select * into i from public.platform_invoices inv
   where inv.tenant_id=p_tenant_id and inv.subscription_id=s.id
