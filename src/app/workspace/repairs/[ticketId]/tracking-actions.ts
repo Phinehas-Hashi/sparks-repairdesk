@@ -43,3 +43,34 @@ export async function issueRepairTrackingToken(ticketId: string, customerConsent
     return { ok: false as const, error: "Unable to issue a tracking link. Please try again." };
   }
 }
+
+
+export async function revokeRepairTrackingToken(ticketId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(ticketId)) {
+    return { ok: false as const, error: "A valid ticket is required." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
+    const { data, error } = await supabase.rpc("revoke_repair_tracking_token", {
+      p_tenant_id: tenantId,
+      p_ticket_id: ticketId,
+    });
+
+    if (error) {
+      return {
+        ok: false as const,
+        error: error.code === "42501"
+          ? "Your role or branch access does not permit revoking this tracking link."
+          : "Unable to revoke the tracking link. Please try again.",
+      };
+    }
+
+    return data === true
+      ? { ok: true as const }
+      : { ok: false as const, error: "There is no active tracking link to revoke." };
+  } catch {
+    return { ok: false as const, error: "Unable to revoke the tracking link. Please try again." };
+  }
+}
