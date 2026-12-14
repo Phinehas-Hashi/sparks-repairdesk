@@ -20,7 +20,7 @@ Growth is highlighted as the recommended package in the customer workspace. The 
 - One-time setup and services: onboarding, data migration, on-site training, website setup and custom branding.
 - Usage-based services are displayed separately and cannot be checked out until metered rates are configured.
 
-Recurring add-ons are invoiced in the subscription currency and follow its billing interval. When a monthly add-on is purchased by an annual subscriber, the charge is ten monthly instalments, matching the two-month annual discount. One-time services are invoiced once and are not attached as recurring subscription items.
+Recurring add-ons are invoiced in the subscription currency for the selected billing period and attached to the subscription. When a monthly add-on is purchased by an annual subscriber, the charge is ten monthly instalments, matching the two-month annual discount. One-time services are invoiced once and are not attached as recurring subscription items. Automatic renewal invoice generation and automatic Xdigitex debits are not enabled; future renewal collection must be initiated and reconciled separately.
 
 ## Checkout and reconciliation
 
