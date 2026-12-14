@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 -- Provision an owner identity for an isolated tenant.
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
@@ -34,6 +34,21 @@ insert into public.platform_addon_prices(addon_id,currency,unit_price,unit_label
 select id,'KES',500,'branch','month',true from public.platform_addons where code='addon_checkout_test_recurring';
 insert into public.platform_addon_prices(addon_id,currency,unit_price,unit_label,billing_interval,is_published)
 select id,'KES',3000,'service','one_time',true from public.platform_addons where code='addon_checkout_test_one_time';
+
+-- Customer creates an itemised subscription package invoice.
+select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
+set local role authenticated;
+select set_config('test.subscription_invoice',(
+  public.create_xdigitex_subscription_checkout(
+    (select id from public.tenants where slug='addon-checkout-test'),
+    (select pv.id from public.platform_plan_versions pv join public.platform_plans p on p.id=pv.plan_id where p.code='addon_checkout_test_plan'),
+    'month'
+  )->>'invoice_id'
+),true);
+select is((select total_amount from public.platform_invoices where id=current_setting('test.subscription_invoice')::uuid),1500::numeric,
+  'subscription checkout invoices the selected package price');
+select is((select count(*)::integer from public.platform_invoice_items where invoice_id=current_setting('test.subscription_invoice')::uuid and price_reference->>'kind'='subscription_plan'),1,
+  'subscription package invoice includes an itemised plan line');
 
 -- Customer creates a two-branch monthly add-on invoice.
 select set_config('request.jwt.claims','{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"addon-customer-test","role":"authenticated","email":"addon-customer@example.test","email_verified":true}',true);
