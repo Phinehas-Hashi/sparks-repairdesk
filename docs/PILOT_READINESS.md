@@ -16,7 +16,7 @@ This document separates implemented application areas from checks that still req
 | Repairs, customers, inventory and POS | Application pages, server actions and transactional database functions exist. | Manual acceptance still required |
 | Tenant and branch security | Firebase identity bridge, tenant membership, branch membership and RLS foundations exist; automated coverage is strongest for identity and platform workflows. | Security test expansion required |
 | Xdigitex payment confirmation | Customer submits a reference; founder verifies against merchant history and reconciles. Redirects and customer-entered references are not proof of payment. | Manual founder verification |
-| Customer-facing ticket tracking | `/track/[ticketNumber]` currently uses hard-coded demonstration tickets and explicitly says it does not access live repair records. | **Not pilot-ready; do not advertise as live tracking** |
+| Customer-facing ticket tracking | Public route replaced with a static information page; it does not query tickets or reveal whether a ticket exists. | **Safely disabled; secure token implementation still required** |
 | Backups and restore | No completed production restore drill is evidenced in this repository review. | Evidence required |
 | Privacy and customer terms | Security requirements are documented, but published customer-facing terms/privacy and data-processing documents were not verified. | Evidence required |
 
@@ -103,7 +103,7 @@ Run with at least two unrelated test tenants and users assigned to different bra
 
 ## Gate 3 — Customer-facing ticket tracking blocker
 
-The current tracking route is a static demonstration. It contains hard-coded sample ticket data and does not query live tickets. Do not send customers to it as a real tracking service.
+The public tracking route is now a static information page. It contains no sample tickets, does not query live records, and does not reveal whether a ticket exists. Do not advertise it as a live tracking service.
 
 Before enabling live tracking:
 
@@ -141,7 +141,7 @@ Before enabling live tracking:
 
 ## Pilot launch rule
 
-Do not call the platform fully pilot-ready until Gates 1–5 have recorded evidence and the live ticket-tracking blocker is either resolved or the feature is removed from customer-facing navigation and all pilot materials. The owner-confirmed subscription test is one completed check, not a substitute for these gates.
+Do not call the platform fully pilot-ready until Gates 1–5 have recorded evidence and live ticket tracking is either securely implemented and tested or clearly excluded from the pilot offer and onboarding materials. The owner-confirmed subscription test is one completed check, not a substitute for these gates.
 
 ## Pilot feedback record
 
