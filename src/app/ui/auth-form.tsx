@@ -114,7 +114,7 @@ export default function AuthForm({ mode, destination, privateMode }: { mode: "lo
           <div>
             <Link href={privateMode ? "/founder-access" : "/"} className="inline-flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#f2b84b]/45 bg-[#f2b84b]/10 text-lg font-bold text-[#ffd27a]">S</span>
-              <span><span className="block text-sm font-bold tracking-[.16em]">SPARK <span className="text-[#f2b84b]">REPAIRDESK</span></span><span className="mt-1 block text-[9px] tracking-[.2em] text-white/35">BUSINESS OPERATIONS</span></span>
+              <span><span className="block text-sm font-bold tracking-[.16em]">SPARK<span className="text-[#f2b84b]">FIX</span></span><span className="mt-1 block text-[9px] tracking-[.2em] text-white/35">REPAIR MANAGEMENT</span></span>
             </Link>
             <div className="mt-20 max-w-sm">
               <span className="inline-flex items-center gap-2 rounded-full border border-[#f2b84b]/20 bg-[#f2b84b]/[.07] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[.15em] text-[#ffd27a]"><Sparkles size={12}/> {privateMode ? "Private platform access" : "One connected workspace"}</span>
@@ -139,7 +139,7 @@ export default function AuthForm({ mode, destination, privateMode }: { mode: "lo
           <div className="mx-auto max-w-md">
             <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-xl border border-[#f2b84b]/25 bg-[#f2b84b]/[.08] text-[#f2b84b]"><KeyRound size={21}/></div>
             <p className="text-[10px] font-semibold uppercase tracking-[.24em] text-[#f2b84b]">{privateMode ? "Authorised operators" : registering ? "Start your 7-day free trial" : "Welcome back"}</p>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight">{registering ? "Create your account" : "Sign in to RepairDesk"}</h1>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight">{registering ? "Create your account" : "Sign in to SparkFix"}</h1>
             <p className="mt-3 text-sm leading-6 text-white/45">{registering ? "Create your owner account, then configure your business workspace." : privateMode ? "Sign in with your authorised platform operator account." : "Access your business workspace and continue where your team left off."}</p>
 
             <form onSubmit={submit} className="mt-8 space-y-5">
@@ -153,7 +153,7 @@ export default function AuthForm({ mode, destination, privateMode }: { mode: "lo
               <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#f2b84b] px-4 py-3.5 text-sm font-semibold text-[#171717] shadow-lg shadow-[#f2b84b]/10 transition hover:bg-[#ffd27a] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Please wait…" : registering ? "Create account" : "Sign in"}{!busy && <ArrowRight size={16}/>}</button>
             </form>
 
-            {!privateMode && <p className="mt-7 text-center text-xs text-white/40">{registering ? "Already have an account?" : "New to RepairDesk?"} <Link className="font-medium text-[#ffd27a] hover:underline" href={registering ? "/login" : "/register"}>{registering ? "Sign in" : "Create an account"}</Link></p>}
+            {!privateMode && <p className="mt-7 text-center text-xs text-white/40">{registering ? "Already have an account?" : "New to SparkFix?"} <Link className="font-medium text-[#ffd27a] hover:underline" href={registering ? "/login" : "/register"}>{registering ? "Sign in" : "Create an account"}</Link></p>}
             {privateMode && <p className="mt-7 rounded-xl border border-white/[.07] bg-white/[.025] p-3 text-center text-[10px] leading-5 text-white/30">Authorised platform operators only. Business accounts cannot access this console.</p>}
             {!privateMode && <p className="mt-8 text-center text-[10px] text-white/25">By continuing, you agree to use the platform in accordance with your business access and account permissions.</p>}
           </div>
