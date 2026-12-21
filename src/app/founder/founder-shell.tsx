@@ -36,9 +36,9 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-white/[.07] px-5">
           <Link href="/founder" onClick={() => setDrawerOpen(false)} className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d8ad58]/50 bg-[#d8ad58]/10 text-lg font-bold text-[#f0cb7b]">S</div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#f2b84b]/50 bg-[#f2b84b]/10 text-lg font-bold text-[#ffd27a]">S</div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold tracking-[.12em]">SPARK <span className="text-[#d8ad58]">REPAIRDESK</span></p>
+              <p className="truncate text-xs font-bold tracking-[.12em]">SPARK <span className="text-[#f2b84b]">REPAIRDESK</span></p>
               <p className="mt-1 text-[9px] uppercase tracking-[.18em] text-white/35">Founder console</p>
             </div>
           </Link>
@@ -53,11 +53,11 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
               return (
                 <Link key={href} href={href} onClick={() => setDrawerOpen(false)}
                   aria-current={active ? "page" : undefined}
-                  className={`group flex items-center gap-3 rounded-xl border px-3 py-3 text-[13px] transition-colors ${active ? "border-[#d8ad58]/20 bg-[#d8ad58]/[.10] text-[#f0cb7b]" : "border-transparent text-white/55 hover:border-white/[.06] hover:bg-white/[.045] hover:text-white"}`}>
+                  className={`group flex items-center gap-3 rounded-xl border px-3 py-3 text-[13px] transition-colors ${active ? "border-[#f2b84b]/20 bg-[#f2b84b]/[.10] text-[#ffd27a]" : "border-transparent text-white/55 hover:border-white/[.06] hover:bg-white/[.045] hover:text-white"}`}>
                   <Icon size={17} className={active ? "text-[#e7bd69]" : "text-white/40 group-hover:text-white/75"}/>
                   <span className="flex-1">{label}</span>
-                  {label === "Notifications" && unreadCount > 0 && <span className="min-w-5 rounded-full bg-[#d8ad58] px-1.5 py-0.5 text-center text-[10px] font-bold text-[#15120b]">{unreadCount > 99 ? "99+" : unreadCount}</span>}
-                  {active && <ChevronRight size={14} className="text-[#d8ad58]/70"/>}
+                  {label === "Notifications" && unreadCount > 0 && <span className="min-w-5 rounded-full bg-[#f2b84b] px-1.5 py-0.5 text-center text-[10px] font-bold text-[#15120b]">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+                  {active && <ChevronRight size={14} className="text-[#f2b84b]/70"/>}
                 </Link>
               );
             })}
@@ -65,8 +65,8 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
         </div>
 
         <div className="mt-auto shrink-0 border-t border-white/[.07] bg-[#111318] p-4">
-          <div className="mb-3 rounded-xl border border-[#d8ad58]/15 bg-[#d8ad58]/[.055] p-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#f0cb7b]"><Shield size={15}/> Owner privileges</div>
+          <div className="mb-3 rounded-xl border border-[#f2b84b]/15 bg-[#f2b84b]/[.055] p-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#ffd27a]"><Shield size={15}/> Owner privileges</div>
             <p className="mt-2 text-[10px] leading-5 text-white/40">Platform-wide access is audited. Tenant data remains protected by role-based controls.</p>
           </div>
           <form action={signOutFounder}>
@@ -74,7 +74,7 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
               <LogOut size={17} className="text-white/40 transition group-hover:text-red-300"/> Sign out
             </button>
           </form>
-          <p className="mt-3 px-1 text-[9px] text-white/25">Spark RepairDesk · Platform owner</p>
+          <p className="mt-3 px-1 text-[9px] text-white/25">SparkFix · Platform owner</p>
         </div>
       </div>
     );
@@ -98,19 +98,19 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
       <main className="min-w-0 flex-1">
         <header className="sticky top-0 z-40 flex h-[72px] items-center justify-between border-b border-white/[.08] bg-[#0d0f12]/90 px-4 backdrop-blur-2xl sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
-            <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open navigation" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[.035] text-white/70 hover:border-[#d8ad58]/30 hover:text-[#f0cb7b] lg:hidden"><Menu size={19}/></button>
+            <button type="button" onClick={() => setDrawerOpen(true)} aria-label="Open navigation" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[.035] text-white/70 hover:border-[#f2b84b]/30 hover:text-[#ffd27a] lg:hidden"><Menu size={19}/></button>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold tracking-wide">Founder Control Centre</p>
               <p className="mt-1 hidden text-[10px] text-white/35 sm:block">Private platform operations</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <Link href="/founder/notifications" aria-label={`Notifications, ${unreadCount} unread`} className="relative rounded-xl border border-white/10 bg-white/[.025] p-2.5 text-white/60 transition hover:border-[#d8ad58]/30 hover:text-[#f0cb7b]">
+            <Link href="/founder/notifications" aria-label={`Notifications, ${unreadCount} unread`} className="relative rounded-xl border border-white/10 bg-white/[.025] p-2.5 text-white/60 transition hover:border-[#f2b84b]/30 hover:text-[#ffd27a]">
               <Bell size={17}/>
-              {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#d8ad58] px-1 text-[9px] font-bold text-black">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+              {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#f2b84b] px-1 text-[9px] font-bold text-black">{unreadCount > 99 ? "99+" : unreadCount}</span>}
             </Link>
-            <div className="hidden text-right sm:block"><p className="max-w-40 truncate text-xs font-medium">{userName}</p><p className="mt-1 text-[10px] text-[#d8ad58]">Platform owner</p></div>
-            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#d8ad58]/30 bg-[#d8ad58]/10 text-xs font-semibold text-[#f0cb7b]">{initials}</div>
+            <div className="hidden text-right sm:block"><p className="max-w-40 truncate text-xs font-medium">{userName}</p><p className="mt-1 text-[10px] text-[#f2b84b]">Platform owner</p></div>
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#f2b84b]/30 bg-[#f2b84b]/10 text-xs font-semibold text-[#ffd27a]">{initials}</div>
           </div>
         </header>
         <div className="mx-auto max-w-[1600px] p-4 sm:p-7">{children}</div>
