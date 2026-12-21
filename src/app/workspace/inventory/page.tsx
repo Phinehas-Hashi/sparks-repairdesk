@@ -31,7 +31,9 @@ export default async function InventoryPage({searchParams}:{searchParams:Params}
   supabase.from("repair_tickets").select("id,ticket_number,device_type,customers(full_name)").eq("tenant_id",tenantId).in("status",["awaiting_parts","in_repair"]).order("created_at",{ascending:false}).limit(100)
  ]);
  const productList=(productRows??[]) as unknown as Product[],stock=(stockRows??[]) as unknown as Stock[],moves=(movementRows??[]) as unknown as Movement[],branchList=(branches??[]) as Branch[];
- const visibleProducts=productList.filter(p=>!query||(p.name+" "+p.sku+" "+(p.category??"")).toLowerCase().includes(query.toLowerCase()));\n const visibleStock=stock.filter(s=>!query||((s.inventory_products?.name??"")+" "+(s.inventory_products?.sku??"")+" "+(s.branches?.name??"")).toLowerCase().includes(query.toLowerCase()));\n const lowStock=stock.filter(s=>s.quantity<=Number(s.inventory_products?.reorder_level??0));
+ const visibleProducts=productList.filter(p=>!query||(p.name+" "+p.sku+" "+(p.category??"")).toLowerCase().includes(query.toLowerCase()));
+ const visibleStock=stock.filter(s=>!query||((s.inventory_products?.name??"")+" "+(s.inventory_products?.sku??"")+" "+(s.branches?.name??"")).toLowerCase().includes(query.toLowerCase()));
+ const lowStock=stock.filter(s=>s.quantity<=Number(s.inventory_products?.reorder_level??0));
  const canManage=["owner","admin","branch_manager","storekeeper"].includes(role);
  const notices:Record<string,string>={product:"Product could not be saved. Check SKU uniqueness and field values.",supplier:"Supplier could not be saved.",movement:"Check the selected branch, product and quantity.",stock:"Stock movement failed. Check permissions and available quantity.",transfer:"Transfer failed. Check both branches and available stock.",allocation:"Part allocation failed. Check ticket status, assignment and branch stock.",access:"Your role cannot manage inventory."};
  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
