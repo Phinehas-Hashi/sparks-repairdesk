@@ -4,23 +4,46 @@ import FirebaseSessionSync from "@/components/firebase-session-sync";
 
 export const metadata: Metadata = {
   title: {
-    default: "Spark RepairDesk | Business Operations Platform",
-    template: "%s | Spark RepairDesk",
+    default: "SparkFix | Repair Management Platform",
+    template: "%s | SparkFix",
   },
-  description: "Manage repair tickets, retail sales, inventory, customers and branches in one connected business workspace.",
-  applicationName: "Spark RepairDesk",
-  keywords: ["repair shop management", "electronics retail", "repair tickets", "inventory management", "point of sale", "multi-branch business"],
+  description:
+    "Repair smarter with connected job tracking, customers, inventory, point of sale and multi-branch operations. Powered by Spark Stack International.",
+  applicationName: "SparkFix",
+  keywords: [
+    "SparkFix",
+    "repair management platform",
+    "phone repair shop software",
+    "electronics repair management",
+    "repair tickets",
+    "inventory management",
+    "point of sale",
+    "multi-branch repair business",
+  ],
   openGraph: {
-    title: "Spark RepairDesk | Business Operations Platform",
-    description: "Repairs, retail, inventory and branch operations in one connected workspace.",
+    title: "SparkFix | Repair Management Platform",
+    description:
+      "Repair Smarter. Manage Better. Grow Faster. A connected workspace for repair shops and electronics retailers.",
     type: "website",
+    siteName: "SparkFix",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SparkFix | Repair Management Platform",
+    description:
+      "Repair Smarter. Manage Better. Grow Faster. Powered by Spark Stack International.",
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body><FirebaseSessionSync />{children}</body>
+      <body>
+        <FirebaseSessionSync />
+        {children}
+      </body>
     </html>
   );
 }
