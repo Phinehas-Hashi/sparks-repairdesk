@@ -38,14 +38,14 @@ export default function FounderShell({ children, userName, unreadCount }: Props)
           <Link href="/founder" onClick={() => setDrawerOpen(false)} className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#f2b84b]/50 bg-[#f2b84b]/10 text-lg font-bold text-[#ffd27a]">S</div>
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold tracking-[.12em]">SPARK <span className="text-[#f2b84b]">REPAIRDESK</span></p>
+              <p className="truncate text-xs font-bold tracking-[.12em]">SPARK<span className="text-[#f2b84b]">FIX</span></p>
               <p className="mt-1 text-[9px] uppercase tracking-[.18em] text-white/35">Founder console</p>
             </div>
           </Link>
           {mobile && <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation" className="rounded-lg p-2 text-white/55 hover:bg-white/10"><X size={19}/></button>}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 [scrollbar-color:rgba(216,173,88,.28)_transparent] [scrollbar-width:thin]">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 [scrollbar-color:rgba(242,184,75,.28)_transparent] [scrollbar-width:thin]">
           <p className="px-3 text-[10px] font-semibold uppercase tracking-[.2em] text-white/30">Platform control</p>
           <nav aria-label="Founder navigation" className="mt-3 space-y-1">
             {nav.map(({ href, label, icon: Icon, exact }) => {
