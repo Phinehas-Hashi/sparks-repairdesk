@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import { createRepairTicket } from "./actions";
 import Drawer from "@/components/drawer";
+import RepairQueue from "./repair-queue";
 
 type SearchParams = Promise<{ created?: string; error?: string }>;
 type CustomerOption = { id: string; full_name: string; phone: string };
@@ -98,25 +99,7 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Available branches</p><p className="mt-3 text-2xl font-semibold">{branches?.length ?? 0}</p></div>
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
-        <div className="flex flex-col justify-between gap-3 border-b border-white/[.07] p-5 sm:flex-row sm:items-center">
-          <div><h1 className="text-lg font-semibold">Repair queue</h1><p className="mt-1 text-xs text-white/40">Your latest repair records, across the branches you can access.</p></div>
-          <div className="flex items-center gap-2 text-xs text-white/45"><Wrench size={14} className="text-[#f2b84b]"/> {tickets.length} latest tickets</div>
-        </div>
-        {ticketError ? <p className="p-6 text-sm text-rose-200">Could not load repair tickets. Refresh the page or check database access.</p> : tickets.length === 0 ? <div className="p-10 text-center"><Wrench size={24} className="mx-auto text-[#f2b84b]"/><h2 className="mt-4 text-sm font-semibold">No repair tickets yet</h2><p className="mt-2 text-xs text-white/40">Create the first real ticket using the intake form below.</p></div> : <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left">
-            <thead className="bg-white/[.025] text-[10px] uppercase tracking-wider text-white/30"><tr>{["Ticket / Customer","Device","Reported fault","Branch","Received","Status"].map((label)=><th key={label} className="px-5 py-3 font-medium">{label}</th>)}</tr></thead>
-            <tbody>{tickets.map((ticket)=><tr key={ticket.id} className="border-t border-white/[.05] text-xs">
-              <td className="px-5 py-4"><Link href={`/workspace/repairs/${ticket.id}`} className="font-medium hover:text-[#ffd27a]">{ticket.customers?.full_name ?? "Customer"}</Link><Link href={`/workspace/repairs/${ticket.id}`} className="mt-1 block text-[10px] text-white/35 hover:text-[#ffd27a]">{ticket.ticket_number} · View ticket</Link></td>
-              <td className="px-5 py-4"><p>{[ticket.brand,ticket.model,ticket.device_type].filter(Boolean).join(" ")}</p></td>
-              <td className="max-w-[260px] px-5 py-4 text-white/55"><span className="line-clamp-2">{ticket.reported_fault}</span></td>
-              <td className="px-5 py-4 text-white/55">{ticket.branches?.name ?? "—"}</td>
-              <td className="px-5 py-4 text-white/45">{moneyDate(ticket.created_at)}</td>
-              <td className="px-5 py-4"><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] ${statusStyle[ticket.status] ?? "bg-white/5 text-white/60"}`}>{statusLabel[ticket.status] ?? ticket.status}</span></td>
-            </tr>)}</tbody>
-          </table>
-        </div>}
-      </section>
+      <RepairQueue tickets={tickets} />
 
 
     </div>
