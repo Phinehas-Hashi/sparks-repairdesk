@@ -29,7 +29,7 @@ const labels: Record<string,string> = {
 };
 const terminal = ["collected","declined","cancelled","unrepairable"];
 const field = "mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25";
-const button = "rounded-lg bg-[#d8ad58] px-4 py-3 text-xs font-semibold text-[#171717] hover:bg-[#f0cb7b]";
+const button = "rounded-lg bg-[#f2b84b] px-4 py-3 text-xs font-semibold text-[#171717] hover:bg-[#ffd27a]";
 const secondary = "rounded-lg border border-white/10 px-4 py-3 text-xs font-semibold text-white/75 hover:bg-white/5";
 function date(value: string) { return new Intl.DateTimeFormat("en-KE",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)); }
 function ActionForm({ticketId, action, label, variant="primary"}:{ticketId:string;action:string;label:string;variant?:"primary"|"secondary"}) {
@@ -72,7 +72,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
       <div className="mx-auto flex max-w-6xl items-center gap-3">
         <Link href="/workspace/repairs" className="rounded-lg border border-white/10 p-2 text-white/60 hover:text-white"><ArrowLeft size={17}/></Link>
         <div><p className="text-sm font-semibold">Repair ticket</p><p className="mt-1 text-[10px] text-white/35">{ticket.ticket_number} · {ticket.branches?.name??"Branch"}</p></div>
-        <span className="ml-auto rounded-full bg-[#d8ad58]/10 px-3 py-2 text-[11px] text-[#e8c77f]">{labels[ticket.status]??ticket.status}</span>
+        <span className="ml-auto rounded-full bg-[#f2b84b]/10 px-3 py-2 text-[11px] text-[#ffd27a]">{labels[ticket.status]??ticket.status}</span>
       </div>
     </header>
     <div className="mx-auto grid max-w-6xl gap-5 p-4 sm:p-7 lg:grid-cols-[1.4fr_.8fr]">
@@ -80,7 +80,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
       {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":"The requested action is not valid for the current ticket stage."}</p>}
       <section className="space-y-5">
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
-          <div className="flex items-start gap-3"><div className="rounded-lg bg-[#d8ad58]/10 p-3 text-[#d8ad58]"><Smartphone size={20}/></div><div><h1 className="text-lg font-semibold">{[ticket.brand,ticket.model,ticket.device_type].filter(Boolean).join(" ")}</h1><p className="mt-1 text-xs text-white/40">Received {date(ticket.created_at)}</p></div></div>
+          <div className="flex items-start gap-3"><div className="rounded-lg bg-[#f2b84b]/10 p-3 text-[#f2b84b]"><Smartphone size={20}/></div><div><h1 className="text-lg font-semibold">{[ticket.brand,ticket.model,ticket.device_type].filter(Boolean).join(" ")}</h1><p className="mt-1 text-xs text-white/40">Received {date(ticket.created_at)}</p></div></div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div><p className="text-[10px] uppercase tracking-wider text-white/35">Customer</p><p className="mt-1 text-sm">{ticket.customers?.full_name??"—"}</p><p className="mt-1 text-xs text-white/45">{ticket.customers?.phone??"—"}</p></div>
             <div><p className="text-[10px] uppercase tracking-wider text-white/35">Assigned technician</p><p className="mt-1 text-sm">{assignedName}</p></div>
@@ -95,20 +95,20 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
           <div className="mt-4 space-y-3">
             {["received","diagnosing","awaiting_approval","awaiting_parts","in_repair","quality_check","ready","collected"].map((status,index)=>{
               const active=status===ticket.status;
-              return <div key={status} className="flex items-center gap-3 text-xs"><span className={`flex h-6 w-6 items-center justify-center rounded-full ${active?"bg-[#d8ad58] text-black":"bg-white/[.06] text-white/35"}`}>{active?<CheckCircle2 size={14}/>:index+1}</span><span className={active?"font-semibold text-[#e8c77f]":"text-white/45"}>{labels[status]}</span></div>;
+              return <div key={status} className="flex items-center gap-3 text-xs"><span className={`flex h-6 w-6 items-center justify-center rounded-full ${active?"bg-[#f2b84b] text-black":"bg-white/[.06] text-white/35"}`}>{active?<CheckCircle2 size={14}/>:index+1}</span><span className={active?"font-semibold text-[#ffd27a]":"text-white/45"}>{labels[status]}</span></div>;
             })}
           </div>
         </div>
 
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
-          <div className="flex items-center gap-2"><Clock3 size={16} className="text-[#d8ad58]"/><h2 className="text-sm font-semibold">Activity history</h2></div>
+          <div className="flex items-center gap-2"><Clock3 size={16} className="text-[#f2b84b]"/><h2 className="text-sm font-semibold">Activity history</h2></div>
           <div className="mt-4 space-y-4">{(events??[]).length===0?<p className="text-xs text-white/40">No activity recorded yet.</p>:(events as Event[]).map(event=><div key={event.id} className="border-l border-white/10 pl-4"><p className="text-xs font-medium">{labels[event.to_status]??event.to_status}</p><p className="mt-1 text-[10px] text-white/40">{date(event.created_at)}</p>{event.note&&<p className="mt-1 text-xs text-white/55">{event.note}</p>}</div>)}</div>
         </div>
       </section>
 
       <aside className="space-y-5">
         <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
-          <div className="flex items-center gap-2"><Wrench size={16} className="text-[#d8ad58]"/><h2 className="text-sm font-semibold">Workflow actions</h2></div>
+          <div className="flex items-center gap-2"><Wrench size={16} className="text-[#f2b84b]"/><h2 className="text-sm font-semibold">Workflow actions</h2></div>
           {isTerminal?<p className="mt-4 text-xs text-white/45">This ticket is closed. Its history remains available for reference.</p>:<div className="mt-4 space-y-4">
             {isManager&&<form action={updateRepairTicket} className="space-y-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="action" value="assign"/><label className="text-[11px] text-white/50">Assign technician<select name="assigned_to" defaultValue={ticket.assigned_to??""} className={field}><option value="">Unassigned</option>{techs.map(tech=><option key={tech.id} value={tech.id}>{tech.name}</option>)}</select></label><button className={secondary} type="submit">Save assignment</button></form>}
             {ticket.status==="received"&&<>{isRepairStaff&&<ActionForm ticketId={ticket.id} action="begin_diagnosis" label="Begin diagnosis"/>}{isReception&&<ActionForm ticketId={ticket.id} action="cancel" label="Cancel ticket" variant="secondary"/>}</>}

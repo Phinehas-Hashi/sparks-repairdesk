@@ -31,12 +31,12 @@ export default function WorkspaceSectionShellClient({ children, enabledModules, 
   });
   const navigation = (mobile = false) => <nav aria-label="Business workspace navigation" className="mt-3 space-y-1">{visibleLinks.map(({ href, label, icon: Icon, exact }) => {
     const active = exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
-    return <Link key={href} href={href} onClick={mobile ? () => setMobileOpen(false) : undefined} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-[#d8ad58]/12 text-[#f0cb7b]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}><Icon size={17}/><span className="flex-1">{label}</span>{label === "Notifications" && unreadCount > 0 && <span className="min-w-5 rounded-full bg-[#d8ad58] px-1.5 py-0.5 text-center text-[10px] font-bold text-[#15120b]">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>;
+    return <Link key={href} href={href} onClick={mobile ? () => setMobileOpen(false) : undefined} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${active ? "bg-[#f2b84b]/12 text-[#ffd27a]" : "text-white/55 hover:bg-white/[.04] hover:text-white"}`}><Icon size={17}/><span className="flex-1">{label}</span>{label === "Notifications" && unreadCount > 0 && <span className="min-w-5 rounded-full bg-[#f2b84b] px-1.5 py-0.5 text-center text-[10px] font-bold text-[#15120b]">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>;
   })}</nav>;
   const sidebar = (mobile = false) => <div className="flex h-full min-h-0 flex-col">
     <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/[.08] px-5">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#d8ad58]/50 bg-[#d8ad58]/10 text-lg font-bold text-[#f0cb7b]">S</div>
-      <div><p className="text-xs font-bold tracking-[.13em]">SPARK <span className="text-[#d8ad58]">REPAIRDESK</span></p><p className="mt-1 text-[9px] tracking-[.16em] text-white/35">BUSINESS WORKSPACE</p></div>
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f2b84b]/50 bg-[#f2b84b]/10 text-lg font-bold text-[#ffd27a]">S</div>
+      <div><p className="text-xs font-bold tracking-[.13em]">SPARK<span className="text-[#f2b84b]">FIX</span></p><p className="mt-1 text-[9px] tracking-[.16em] text-white/35">BUSINESS WORKSPACE</p></div>
       {mobile && <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="ml-auto text-white/50"><X size={18}/></button>}
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6"><p className="px-2 text-[10px] font-semibold uppercase tracking-[.18em] text-white/30">Workspace</p>{navigation(mobile)}</div>
@@ -48,6 +48,6 @@ export default function WorkspaceSectionShellClient({ children, enabledModules, 
   return <div className="min-h-screen bg-[#101113] text-[#f5f3ee] lg:flex">
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden"><button aria-label="Close navigation overlay" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/70"/><aside className="absolute inset-y-0 left-0 w-[min(88vw,300px)] border-r border-white/[.08] bg-[#151619]">{sidebar(true)}</aside></div>}
     <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 border-r border-white/[.08] bg-[#151619] lg:block">{sidebar()}</aside>
-    <div className="min-w-0 flex-1"><div className="flex h-14 items-center border-b border-white/[.08] px-4 lg:hidden"><button aria-label="Open navigation" onClick={() => setMobileOpen(true)} className="rounded-lg border border-white/10 p-2 text-white/65"><Menu size={18}/></button><span className="ml-3 text-xs font-semibold tracking-wide">SPARK REPAIRDESK</span></div>{children}</div>
+    <div className="min-w-0 flex-1"><div className="flex h-14 items-center border-b border-white/[.08] px-4 lg:hidden"><button aria-label="Open navigation" onClick={() => setMobileOpen(true)} className="rounded-lg border border-white/10 p-2 text-white/65"><Menu size={18}/></button><span className="ml-3 text-xs font-semibold tracking-wide">SPARKFIX</span></div>{children}</div>
   </div>;
 }
