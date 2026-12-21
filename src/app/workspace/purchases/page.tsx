@@ -18,7 +18,8 @@ export default async function PurchasesPage({searchParams}:{searchParams:Params}
   supabase.from("supplier_balances").select("supplier_id,outstanding_balance").eq("tenant_id",tenantId)
  ]);
  const balances=new Map<string,number>();for(const e of ledger??[])balances.set(e.supplier_id,Number(e.outstanding_balance));
- const visibleOrders=(orders??[]).filter(o=>!query||[o.order_number,o.status,(o.inventory_suppliers as unknown as {name?:string}|null)?.name].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));\n const fmt=(n:number)=>"KSh "+n.toLocaleString("en-KE",{maximumFractionDigits:2});
+ const visibleOrders=(orders??[]).filter(o=>!query||[o.order_number,o.status,(o.inventory_suppliers as unknown as {name?:string}|null)?.name].some(v=>String(v??"").toLowerCase().includes(query.toLowerCase())));
+ const fmt=(n:number)=>"KSh "+n.toLocaleString("en-KE",{maximumFractionDigits:2});
  const messages:Record<string,string>={order:"Purchase order could not be created. Check the supplier, branch and line items.",receive:"Goods could not be received. Check remaining quantities and permissions.",payment:"Supplier payment could not be recorded. Check the outstanding balance and payment details."};
  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
  <header className="border-b border-white/[.08] px-4 py-4 sm:px-7"><div className="mx-auto flex max-w-[1450px] items-center justify-between"><div className="flex items-center gap-3"><Link href="/workspace" className="rounded-lg border border-white/10 p-2 text-white/60"><ArrowLeft size={17}/></Link><div><p className="text-sm font-semibold">Purchasing & suppliers</p><p className="mt-1 text-[10px] text-white/35">Purchase orders · goods receiving · supplier balances</p></div></div><Link href="/workspace/inventory" className="text-xs text-[#ffd27a]">Inventory</Link></div></header>
