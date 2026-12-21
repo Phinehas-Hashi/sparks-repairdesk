@@ -36,7 +36,7 @@ export default function WorkspaceSectionShellClient({ children, enabledModules, 
   const sidebar = (mobile = false) => <div className="flex h-full min-h-0 flex-col">
     <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/[.08] px-5">
       <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f2b84b]/50 bg-[#f2b84b]/10 text-lg font-bold text-[#ffd27a]">S</div>
-      <div><p className="text-xs font-bold tracking-[.13em]">SPARK <span className="text-[#f2b84b]">REPAIRDESK</span></p><p className="mt-1 text-[9px] tracking-[.16em] text-white/35">BUSINESS WORKSPACE</p></div>
+      <div><p className="text-xs font-bold tracking-[.13em]">SPARK<span className="text-[#f2b84b]">FIX</span></p><p className="mt-1 text-[9px] tracking-[.16em] text-white/35">BUSINESS WORKSPACE</p></div>
       {mobile && <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="ml-auto text-white/50"><X size={18}/></button>}
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6"><p className="px-2 text-[10px] font-semibold uppercase tracking-[.18em] text-white/30">Workspace</p>{navigation(mobile)}</div>
