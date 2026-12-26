@@ -269,6 +269,15 @@ reset role;
 
 select is(current_setting('test.tracking_valid'), 'valid:SR-TEST-001:received',
   'valid token returns only ticket reference and broad public status');
+
+select set_config(
+  'test.tracking_wrong_pin',
+  (select count(*)::text
+   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('9', 64), repeat('f', 64))),
+  true
+);
+select is(current_setting('test.tracking_wrong_pin'), '0',
+  'a valid link with an incorrect customer PIN reveals no ticket record');
 select is(current_setting('test.tracking_unknown'), '0',
   'unknown token returns no public ticket record');
 
