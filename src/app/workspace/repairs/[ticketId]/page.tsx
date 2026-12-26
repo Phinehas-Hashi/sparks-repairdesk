@@ -65,7 +65,9 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   const paidTotal=payments.reduce((sum,p)=>sum+Number(p.amount),0);
   const balance=Math.max(0,Number(ticket.estimate_amount??0)-paidTotal);
   const warrantyExpiry=ticket.collected_at&&ticket.warranty_days>0 ? new Date(new Date(ticket.collected_at).getTime()+ticket.warranty_days*86400000) : null;
-  // Server component request-time check; the timestamp is intentionally evaluated once per request.\n  // eslint-disable-next-line react-hooks/purity\n  const warrantyActive=Boolean(warrantyExpiry&&warrantyExpiry.getTime()>=Date.now());
+  // Server component request-time check; the timestamp is intentionally evaluated once per request.
+  // eslint-disable-next-line react-hooks/purity
+  const warrantyActive=Boolean(warrantyExpiry&&warrantyExpiry.getTime()>=Date.now());
   const { data: stockRows } = await supabase.from("branch_stock")
     .select("product_id,quantity,inventory_products(id,sku,name,unit)")
     .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).gt("quantity",0);
