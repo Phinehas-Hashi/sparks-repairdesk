@@ -12,7 +12,7 @@
     "test:workspace": "node --experimental-strip-types --test tests/workspace-permissions.test.mjs"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.7.0",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.90.0",
     "firebase": "^12.6.0",
     "firebase-admin": "^13.6.0",
