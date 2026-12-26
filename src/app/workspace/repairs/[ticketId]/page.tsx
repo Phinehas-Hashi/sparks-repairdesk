@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
+import { allocateRepairPart } from "../../inventory/actions";
 import TrackingTokenPanel from "./tracking-token-panel";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
@@ -46,6 +47,11 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
     .eq("id",ticketId).eq("tenant_id",tenantId).maybeSingle();
   if(error||!ticketData) redirect("/workspace/repairs");
   const ticket=ticketData as unknown as Ticket;
+  const { data: stockRows } = await supabase.from("branch_stock")
+    .select("product_id,quantity,inventory_products(id,sku,name,unit)")
+    .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).gt("quantity",0);
+  type StockRow = { product_id:string; quantity:number; inventory_products:{id:string;sku:string;name:string;unit:string}|null };
+  const availableParts = (stockRows??[]) as unknown as StockRow[];
 
   const [{data:events},{data:branchStaff}] = await Promise.all([
     supabase.from("repair_ticket_events").select("id,from_status,to_status,note,created_at")
@@ -65,6 +71,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   const isCashier=role==="cashier";
   const isTechnician=role==="technician" && ticket.assigned_to===userId;
   const isRepairStaff=isManager||isTechnician;
+  const canAllocateParts = isManager || role === "storekeeper" || isTechnician;
   const isTerminal=terminal.includes(ticket.status);
 
   return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
@@ -122,6 +129,24 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
             {isReception&&["received","diagnosing","awaiting_approval","awaiting_parts","in_repair","quality_check"].includes(ticket.status)&&<div className="flex flex-wrap gap-2 border-t border-white/[.07] pt-4"><ActionForm ticketId={ticket.id} action="cancel" label="Cancel ticket" variant="secondary"/>{isManager&&<ActionForm ticketId={ticket.id} action="unrepairable" label="Unrepairable" variant="secondary"/>}</div>}
           </div>}
         </section>
+        {(ticket.status==="awaiting_parts"||ticket.status==="in_repair")&&canAllocateParts&&<section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <h2 className="text-sm font-semibold">Parts used on this repair</h2>
+          <p className="mt-1 text-xs text-white/40">Allocate available stock from {ticket.branches?.name??"this branch"}. Stock is deducted and recorded against this ticket in one database transaction.</p>
+          <form action={allocateRepairPart} className="mt-4 space-y-3">
+            <input type="hidden" name="branch_id" value={ticket.branch_id}/>
+            <input type="hidden" name="ticket_id" value={ticket.id}/>
+            <label className="block text-[11px] text-white/50">Inventory item
+              <select name="product_id" required className={field} defaultValue="">
+                <option value="" disabled>Select available part</option>
+                {availableParts.map(item=><option key={item.product_id} value={item.product_id}>{item.inventory_products?.sku??"SKU"} · {item.inventory_products?.name??"Product"} — {item.quantity} {item.inventory_products?.unit??"units"} available</option>)}
+              </select>
+            </label>
+            <label className="block text-[11px] text-white/50">Quantity
+              <input name="quantity" required type="number" min="0.01" step="0.01" className={field}/>
+            </label>
+            <button type="submit" disabled={availableParts.length===0} className={button}>{availableParts.length===0?"No stock available":"Allocate parts to repair"}</button>
+          </form>
+        </section>}
         <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <h2 className="text-sm font-semibold">Estimate & warranty</h2>
           <div className="mt-4 flex justify-between text-xs"><span className="text-white/40">Estimate</span><span>KSh {ticket.estimate_amount===null?"—":Number(ticket.estimate_amount).toLocaleString("en-KE")}</span></div>
