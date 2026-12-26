@@ -653,6 +653,16 @@ select public.update_repair_warranty_claim(
   current_setting('test.warranty_claim_id')::uuid,
   'start','Warranty work started',null
 );
+select throws_ok(
+  $q$select public.update_repair_warranty_claim(
+    '10000000-0000-4000-8000-000000000001',
+    current_setting('test.warranty_claim_id')::uuid,
+    'resolve','Outcome is required',null
+  )$q$,
+  '22023',
+  'Invalid warranty claim action or resolution outcome',
+  'warranty claim cannot resolve without an explicit outcome'
+);
 select public.update_repair_warranty_claim(
   '10000000-0000-4000-8000-000000000001',
   current_setting('test.warranty_claim_id')::uuid,
