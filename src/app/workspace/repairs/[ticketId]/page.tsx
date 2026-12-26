@@ -47,6 +47,12 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
     .eq("id",ticketId).eq("tenant_id",tenantId).maybeSingle();
   if(error||!ticketData) redirect("/workspace/repairs");
   const ticket=ticketData as unknown as Ticket;
+  const { data: usedPartRows } = await supabase.from("repair_ticket_parts")
+    .select("id,quantity,unit_cost,created_at,inventory_products(name,sku,unit)")
+    .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).eq("repair_ticket_id",ticket.id)
+    .order("created_at",{ascending:false});
+  type UsedPart = {id:string;quantity:number;unit_cost:number;created_at:string;inventory_products:{name:string;sku:string;unit:string}|null};
+  const usedParts = (usedPartRows??[]) as unknown as UsedPart[];
   const { data: stockRows } = await supabase.from("branch_stock")
     .select("product_id,quantity,inventory_products(id,sku,name,unit)")
     .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).gt("quantity",0);
@@ -128,6 +134,10 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
             {isManager&&<form action={updateRepairTicket} className="space-y-2 border-t border-white/[.07] pt-4"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="action" value="set_warranty"/><label className="text-[11px] text-white/50">Warranty duration (days)<input name="warranty_days" type="number" min="0" max="3650" defaultValue={ticket.warranty_days} className={field}/></label><button className={secondary} type="submit">Save warranty</button></form>}
             {isReception&&["received","diagnosing","awaiting_approval","awaiting_parts","in_repair","quality_check"].includes(ticket.status)&&<div className="flex flex-wrap gap-2 border-t border-white/[.07] pt-4"><ActionForm ticketId={ticket.id} action="cancel" label="Cancel ticket" variant="secondary"/>{isManager&&<ActionForm ticketId={ticket.id} action="unrepairable" label="Unrepairable" variant="secondary"/>}</div>}
           </div>}
+        </section>
+        <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <h2 className="text-sm font-semibold">Allocated parts history</h2>
+          {usedParts.length===0?<p className="mt-3 text-xs text-white/40">No inventory parts have been allocated to this repair.</p>:<div className="mt-3 space-y-3">{usedParts.map(part=><div key={part.id} className="flex items-center justify-between gap-3 border-b border-white/[.06] pb-3 last:border-0 last:pb-0"><div><p className="text-xs font-medium">{part.inventory_products?.name??"Inventory item"}</p><p className="mt-1 text-[10px] text-white/40">{part.inventory_products?.sku??"—"} · {part.quantity} {part.inventory_products?.unit??"units"} · {date(part.created_at)}</p></div><p className="shrink-0 text-xs text-white/60">KSh {(Number(part.unit_cost)*Number(part.quantity)).toLocaleString("en-KE")}</p></div>)}</div>}
         </section>
         {(ticket.status==="awaiting_parts"||ticket.status==="in_repair")&&canAllocateParts&&<section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <h2 className="text-sm font-semibold">Parts used on this repair</h2>
