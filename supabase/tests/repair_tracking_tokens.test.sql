@@ -539,7 +539,7 @@ select is(
 select is(
   (select movement_type || ':' || quantity_delta::text
    from public.stock_movements where id=current_setting('test.reversal_movement_id')::uuid),
-  'return_in:2',
+  'return_in:2.00',
   'part reversal records a positive return movement'
 );
 select ok(
