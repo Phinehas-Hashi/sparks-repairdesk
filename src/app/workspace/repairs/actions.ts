@@ -8,9 +8,9 @@ import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 /** Accept common Kenyan mobile formats without rewriting existing customer identifiers. */
 function isValidKenyanMobile(value: string) {
   const trimmed = value.trim();
-  if (!/^[+0-9\\s().-]+$/.test(trimmed)) return false;
-  const digits = trimmed.replace(/\\D/g, "");
-  return /^(?:0[17]\\d{8}|254[17]\\d{8})$/.test(digits);
+  if (!/^[+0-9\s().-]+$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, "");
+  return /^(?:0[17]\d{8}|254[17]\d{8})$/.test(digits);
 }
 
 export async function createRepairTicket(formData: FormData) {
