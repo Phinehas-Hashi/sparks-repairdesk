@@ -39,7 +39,7 @@ export default function RepairTrackingLookup() {
 
   async function lookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || !/^\\d{6}$/.test(verificationPin)) {
+    if (!token || !/^\d{6}$/.test(verificationPin)) {
       setMessage("Enter the six-digit verification PIN supplied separately by the shop.");
       return;
     }
@@ -94,7 +94,7 @@ export default function RepairTrackingLookup() {
             <form onSubmit={lookup} className="mt-6 space-y-4">
               <p className="text-sm leading-6 text-white/60">For your privacy, enter the six-digit PIN the shop provided separately from this tracking link.</p>
               <label className="block text-xs text-white/55" htmlFor="verification-pin">Six-digit verification PIN</label>
-              <input id="verification-pin" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={verificationPin} onChange={(event) => setVerificationPin(event.target.value.replace(/\\D/g, "").slice(0, 6))} required className="w-full rounded-lg border border-white/10 bg-black/25 px-4 py-3 text-center text-xl tracking-[.35em] text-white outline-none focus:border-[#d8ad58]/60" placeholder="••••••" />
+              <input id="verification-pin" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={verificationPin} onChange={(event) => setVerificationPin(event.target.value.replace(/\D/g, "").slice(0, 6))} required className="w-full rounded-lg border border-white/10 bg-black/25 px-4 py-3 text-center text-xl tracking-[.35em] text-white outline-none focus:border-[#d8ad58]/60" placeholder="••••••" />
               <button type="submit" disabled={loading || verificationPin.length !== 6} className="w-full rounded-lg bg-[#d8ad58] px-4 py-3 text-sm font-semibold text-[#171717] disabled:opacity-50">{loading ? "Verifying…" : "View repair status"}</button>
               {message && <p role="alert" className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/60">{message}</p>}
             </form>
