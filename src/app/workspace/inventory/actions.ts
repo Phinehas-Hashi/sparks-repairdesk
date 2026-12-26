@@ -83,3 +83,24 @@ export async function allocateRepairPart(formData: FormData) {
   revalidatePath(`/workspace/repairs/${String(formData.get("ticket_id")??"")}`);
   redirect("/workspace/inventory?created=allocation");
 }
+
+
+export async function reverseRepairPart(formData: FormData) {
+  const { supabase, tenantId } = await context(true, ["repairs"]);
+  const ticketId = String(formData.get("ticket_id") ?? "");
+  const partId = String(formData.get("part_id") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !/^[0-9a-f-]{36}$/i.test(partId) || note.length < 3 || note.length > 1000) {
+    redirect(`/workspace/repairs/${ticketId}?error=part-reversal`);
+  }
+  const { error } = await supabase.rpc("reverse_repair_part", {
+    p_tenant_id: tenantId,
+    p_part_id: partId,
+    p_note: note,
+  });
+  if (error) redirect(`/workspace/repairs/${ticketId}?error=part-reversal`);
+  revalidatePath("/workspace/inventory");
+  revalidatePath("/workspace/repairs");
+  revalidatePath(`/workspace/repairs/${ticketId}`);
+  redirect(`/workspace/repairs/${ticketId}?updated=part-reversal`);
+}
