@@ -89,6 +89,21 @@ for update to authenticated using (
 ) with check (
   assigned_to=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
 );
+drop policy if exists "Managers can assign branch tasks" on public.staff_tasks;
+create policy "Managers can assign branch tasks" on public.staff_tasks
+for insert to authenticated with check (
+  (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
+  and (select private.can_access_branch(tenant_id,branch_id))
+  and exists (
+    select 1 from public.tenant_members tm
+    where tm.tenant_id=staff_tasks.tenant_id and tm.user_id=staff_tasks.assigned_to
+      and tm.status='active'
+      and (tm.role in ('owner','admin') or exists (
+        select 1 from public.branch_memberships bm
+        where bm.tenant_id=staff_tasks.tenant_id and bm.branch_id=staff_tasks.branch_id and bm.user_id=staff_tasks.assigned_to
+      ))
+  )
+);
 drop policy if exists "Staff can read own attendance" on public.staff_attendance;
 create policy "Staff can read own attendance" on public.staff_attendance
 for select to authenticated using (
@@ -96,16 +111,22 @@ for select to authenticated using (
   or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
      and (select private.can_access_branch(tenant_id,branch_id))
 );
+drop policy if exists "Staff can clock in to assigned branch" on public.staff_attendance;
+create policy "Staff can clock in to assigned branch" on public.staff_attendance
+for insert to authenticated with check (
+  user_id=(select auth.uid())
+  and (select private.is_tenant_member(tenant_id))
+  and (select private.can_access_branch(tenant_id,branch_id))
+);
 drop policy if exists "Staff can close own attendance" on public.staff_attendance;
 create policy "Staff can close own attendance" on public.staff_attendance
 for update to authenticated using (
   user_id=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
   or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
      and (select private.can_access_branch(tenant_id,branch_id))
-) with check (
-  user_id=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
-  or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
-     and (select private.can_access_branch(tenant_id,branch_id))
+ ) with check (
+  (user_id=(select auth.uid()) or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager'])))
+  and (select private.can_access_branch(tenant_id,branch_id))
 );
 drop policy if exists "Managers can read branch activity" on public.workspace_activity_events;
 create policy "Managers can read branch activity" on public.workspace_activity_events
