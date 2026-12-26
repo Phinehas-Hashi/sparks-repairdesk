@@ -10,7 +10,8 @@ import WorkspaceSectionShell from "../workspace-section-shell";
 type Daily = { branch_id:string; sale_date:string; transaction_count:number; gross_sales:number|string; amount_collected:number|string; discounts:number|string; cost_of_goods_sold:number|string; gross_margin:number|string };
 const money=(v:number)=>"KSh "+v.toLocaleString("en-KE",{maximumFractionDigits:2});
 export default async function RetailAnalyticsPage({searchParams}:{searchParams:Promise<{branch?:string;days?:string}>}) {
- const params=await searchParams;const supabase=await createClient();const {tenantId,userId,role}=await getWorkspaceIdentity(supabase,["retail","electronics"]);\n if(!hasWorkspaceCapability(role,"retail.analytics.view"))redirect("/workspace");
+ const params=await searchParams;const supabase=await createClient();const {tenantId,userId,role}=await getWorkspaceIdentity(supabase,["retail","electronics"]);
+ if(!hasWorkspaceCapability(role,"retail.analytics.view"))redirect("/workspace");
  const branches=await getWorkspaceBranches(supabase,tenantId,userId,role);
  const days=[7,30,90].includes(Number(params.days))?Number(params.days):30;
  const selected=params.branch&&branches.some(b=>b.id===params.branch)?params.branch:"all";
