@@ -16,11 +16,13 @@ export async function clockOut(formData: FormData) {
 }
 export async function createTask(formData: FormData) {
   const supabase = await createClient(); const { tenantId } = await getWorkspaceContext(supabase);
+  const dueRaw = String(formData.get("due_at") ?? "");
+  const dueAt = dueRaw ? new Date(dueRaw + (dueRaw.length === 16 ? ":00+03:00" : "")).toISOString() : null;
   const { error } = await supabase.rpc("create_staff_task", {
     p_tenant_id: tenantId, p_branch_id: String(formData.get("branch_id") ?? ""),
     p_assigned_to: String(formData.get("assigned_to") ?? ""), p_title: String(formData.get("title") ?? ""),
     p_description: String(formData.get("description") ?? "") || null, p_priority: String(formData.get("priority") ?? "normal"),
-    p_due_at: String(formData.get("due_at") ?? "") || null,
+    p_due_at: dueAt,
   });
   if (error) throw new Error(error.message); revalidatePath("/workspace/staff");
 }
