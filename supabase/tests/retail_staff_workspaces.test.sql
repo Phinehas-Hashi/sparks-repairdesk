@@ -1,7 +1,7 @@
 -- pgTAP regression coverage for retail analytics and staff operations.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(26);
 
 select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.staff_tasks'::regclass), 'staff_tasks enforces RLS');
 select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.staff_attendance'::regclass), 'staff_attendance enforces RLS');
@@ -26,6 +26,9 @@ select ok(exists(select 1 from pg_trigger where tgname='audit_retail_stock_movem
 select ok(exists(select 1 from pg_trigger where tgname='audit_retail_purchase_orders' and not tgisinternal), 'purchase orders are audited');
 select ok(exists(select 1 from pg_trigger where tgname='audit_retail_sale_returns' and not tgisinternal), 'sale returns are audited');
 select ok(not has_table_privilege('anon','public.retail_branch_daily_summary','SELECT'), 'anon cannot read retail analytics');
+select ok(exists(select 1 from information_schema.columns where table_schema='public' and table_name='sale_returns' and column_name='exchange_sale_id'), 'sale returns store their replacement sale link');
+select ok(has_function_privilege('authenticated','public.link_sale_return_exchange(uuid,uuid,uuid)','EXECUTE'), 'authenticated can link an exchange through guarded RPC');
+select ok(not has_function_privilege('anon','public.link_sale_return_exchange(uuid,uuid,uuid)','EXECUTE'), 'anon cannot link exchanges');
 
 select * from finish();
 rollback;
