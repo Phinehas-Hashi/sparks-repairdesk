@@ -550,11 +550,7 @@ select ok(
 );
 set local role authenticated;
 select throws_ok(
-  $select public.reverse_repair_part(
-    '10000000-0000-4000-8000-000000000001',
-    '70000000-0000-4000-8000-000000000001',
-    'Attempt duplicate return'
-  )$,
+  'select public.reverse_repair_part(''10000000-0000-4000-8000-000000000001'', ''70000000-0000-4000-8000-000000000001'', ''Attempt duplicate return'')',
   '23505',
   'This repair part has already been reversed',
   'a repair part cannot be returned to stock twice'
