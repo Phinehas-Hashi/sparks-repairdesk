@@ -69,11 +69,47 @@ export async function createRepairTicket(formData: FormData) {
 
 export async function updateRepairTicket(formData: FormData) {
   const supabase = await createClient();
-  const { userId, tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
+  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase, ["repairs"]);
 
   const ticketId = String(formData.get("ticket_id") ?? "");
   const action = String(formData.get("action") ?? "");
-  if (!ticketId) redirect("/workspace/repairs?error=access");
+  if (!/^[0-9a-f-]{36}$/i.test(ticketId)) redirect("/workspace/repairs?error=access");
+
+  // Server actions are callable without rendering the detail page. Re-check the
+  // ticket's branch and the caller's membership before accepting any mutation.
+  const { data: currentTicket, error: ticketError } = await supabase.from("repair_tickets")
+    .select("id,branch_id,assigned_to,status").eq("id", ticketId).eq("tenant_id", tenantId).maybeSingle();
+  if (ticketError || !currentTicket) redirect("/workspace/repairs?error=access");
+
+  const isOwnerOrAdmin = ["owner", "admin"].includes(role);
+  if (!isOwnerOrAdmin) {
+    const { data: membership, error: membershipError } = await supabase.from("branch_memberships")
+      .select("user_id").eq("tenant_id", tenantId).eq("branch_id", currentTicket.branch_id)
+      .eq("user_id", userId).maybeSingle();
+    if (membershipError || !membership) redirect(`/workspace/repairs/${ticketId}?error=access`);
+  }
+
+  const isManager = ["owner", "admin", "branch_manager"].includes(role);
+  const isReception = ["owner", "admin", "branch_manager", "receptionist"].includes(role);
+  const isAssignedTechnician = role === "technician" && currentTicket.assigned_to === userId;
+  const isRepairStaff = isManager || isAssignedTechnician;
+  const actionAllowed: Record<string, boolean> = {
+    assign: isManager,
+    begin_diagnosis: isRepairStaff,
+    save_diagnosis: isAssignedTechnician,
+    submit_estimate: isReception,
+    approve_start: isReception,
+    decline: isReception,
+    parts_received: isRepairStaff,
+    submit_qc: isRepairStaff,
+    qc_pass: isRepairStaff,
+    qc_fail: isRepairStaff,
+    collect: isReception || role === "cashier",
+    cancel: isReception,
+    unrepairable: isManager,
+    set_warranty: isManager,
+  };
+  if (!actionAllowed[action]) redirect(`/workspace/repairs/${ticketId}?error=access`);
 
   const patch: Record<string, string | number | boolean | null> = {};
   const diagnosis = String(formData.get("diagnosis") ?? "").trim();
