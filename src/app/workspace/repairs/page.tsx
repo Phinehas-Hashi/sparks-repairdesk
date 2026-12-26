@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, Plus, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { getWorkspaceBranches } from "@/lib/firebase/workspace-branches";
 import { createRepairTicket } from "./actions";
 import Drawer from "@/components/drawer";
 import RepairQueue from "./repair-queue";
@@ -46,12 +47,9 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
   const params = await searchParams;
   const supabase = await createClient();
   const { userId, tenantId, role } = await getWorkspaceIdentity(supabase, ["repairs"]);
+  const branches = await getWorkspaceBranches(supabase,tenantId,userId,role);
 
-  const [{ data: allBranches }, { data: branchMemberships }, { data: ticketData, error: ticketError }, { data: customerData }] = await Promise.all([
-    supabase.from("branches").select("id,name,is_main").eq("tenant_id", tenantId).eq("is_active", true).order("is_main", { ascending: false }),
-    ["owner", "admin"].includes(role)
-      ? Promise.resolve({ data: [] as { branch_id: string }[] })
-      : supabase.from("branch_memberships").select("branch_id").eq("tenant_id", tenantId).eq("user_id", userId),
+  const [{ data: ticketData, error: ticketError }, { data: customerData }] = await Promise.all([
     supabase.from("repair_tickets")
       .select("id,ticket_number,device_type,brand,model,reported_fault,status,created_at,customers(full_name,phone),branches(name)")
       .eq("tenant_id", tenantId)
@@ -60,10 +58,6 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
     supabase.from("customers").select("id,full_name,phone").eq("tenant_id", tenantId).order("full_name").limit(500),
   ]);
 
-  const permittedBranchIds = new Set((branchMemberships ?? []).map((membership) => membership.branch_id));
-  const branches = ["owner", "admin"].includes(role)
-    ? allBranches ?? []
-    : (allBranches ?? []).filter((branch) => permittedBranchIds.has(branch.id));
   const tickets = (ticketData ?? []) as unknown as TicketRow[];
   const customers = (customerData ?? []) as CustomerOption[];
   const activeCount = tickets.filter((ticket) => !["collected", "declined", "cancelled", "unrepairable"].includes(ticket.status)).length;
