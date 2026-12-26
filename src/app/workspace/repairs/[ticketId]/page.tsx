@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
-import { allocateRepairPart } from "../../inventory/actions";
+import { allocateRepairPart, reverseRepairPart } from "../../inventory/actions";
 import { recordRepairPayment, submitWarrantyClaim, updateWarrantyClaim } from "./commercial-actions";
 import TrackingTokenPanel from "./tracking-token-panel";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
@@ -50,10 +50,10 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   if(error||!ticketData) redirect("/workspace/repairs");
   const ticket=ticketData as unknown as Ticket;
   const { data: usedPartRows } = await supabase.from("repair_ticket_parts")
-    .select("id,quantity,unit_cost,created_at,inventory_products(name,sku,unit)")
+    .select("id,quantity,unit_cost,created_at,reversed_at,reversal_note,inventory_products(name,sku,unit)")
     .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).eq("repair_ticket_id",ticket.id)
     .order("created_at",{ascending:false});
-  type UsedPart = {id:string;quantity:number;unit_cost:number;created_at:string;inventory_products:{name:string;sku:string;unit:string}|null};
+  type UsedPart = {id:string;quantity:number;unit_cost:number;created_at:string;reversed_at:string|null;reversal_note:string|null;inventory_products:{name:string;sku:string;unit:string}|null};
   const usedParts = (usedPartRows??[]) as unknown as UsedPart[];
   const [{data:paymentRows},{data:claimRows},{data:claimEventRows}] = await Promise.all([
     supabase.from("repair_payments").select("id,amount,payment_method,reference,received_at").eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id).order("received_at",{ascending:false}),
@@ -97,6 +97,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   const isTechnician=role==="technician" && ticket.assigned_to===userId;
   const isRepairStaff=hasWorkspaceCapability(role,"repair.work") && (isManager || isTechnician);
   const canAllocateParts=hasWorkspaceCapability(role,"inventory.allocate") && (isManager || role === "storekeeper" || isTechnician);
+  const canReverseParts=isManager || role === "storekeeper" || isTechnician;
   const isTerminal=terminal.includes(ticket.status);
 
   return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
@@ -108,9 +109,9 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
       </div>
     </header>
     <div className="mx-auto grid max-w-6xl gap-5 p-4 sm:p-7 lg:grid-cols-[1.4fr_.8fr]">
-      {query.updated&&query.updated!=="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">{query.updated==="payment"?"Repair payment recorded.":"Warranty claim updated."}</p>}
+      {query.updated&&query.updated!=="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">{query.updated==="payment"?"Repair payment recorded.":query.updated==="part-reversal"?"Unused part returned to branch stock.":"Warranty claim updated."}</p>}
       {query.updated==="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">Ticket updated successfully.</p>}
-      {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":query.error==="payment"?"Payment could not be recorded. Check amount, balance, reference and permissions.":query.error==="warranty-claim"?"Warranty claim could not be submitted or updated. Check warranty period and claim status.":"The requested action is not valid for the current ticket stage."}</p>}
+      {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":query.error==="payment"?"Payment could not be recorded. Check amount, balance, reference and permissions.":query.error==="warranty-claim"?"Warranty claim could not be submitted or updated. Check warranty period and claim status.":query.error==="part-reversal"?"Part could not be returned. Check permissions, the reason and whether it was already reversed.":"The requested action is not valid for the current ticket stage."}</p>}
       <section className="space-y-5">
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <div className="flex items-start gap-3"><div className="rounded-lg bg-[#f2b84b]/10 p-3 text-[#f2b84b]"><Smartphone size={20}/></div><div><h1 className="text-lg font-semibold">{[ticket.brand,ticket.model,ticket.device_type].filter(Boolean).join(" ")}</h1><p className="mt-1 text-xs text-white/40">Received {date(ticket.created_at)}</p></div></div>
@@ -157,7 +158,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
         </section>
         <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <h2 className="text-sm font-semibold">Allocated parts history</h2>
-          {usedParts.length===0?<p className="mt-3 text-xs text-white/40">No inventory parts have been allocated to this repair.</p>:<div className="mt-3 space-y-3">{usedParts.map(part=><div key={part.id} className="flex items-center justify-between gap-3 border-b border-white/[.06] pb-3 last:border-0 last:pb-0"><div><p className="text-xs font-medium">{part.inventory_products?.name??"Inventory item"}</p><p className="mt-1 text-[10px] text-white/40">{part.inventory_products?.sku??"—"} · {part.quantity} {part.inventory_products?.unit??"units"} · {date(part.created_at)}</p></div><p className="shrink-0 text-xs text-white/60">KSh {(Number(part.unit_cost)*Number(part.quantity)).toLocaleString("en-KE")}</p></div>)}</div>}
+          {usedParts.length===0?<p className="mt-3 text-xs text-white/40">No inventory parts have been allocated to this repair.</p>:<div className="mt-3 space-y-3">{usedParts.map(part=><div key={part.id} className="border-b border-white/[.06] pb-3 last:border-0 last:pb-0"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium">{part.inventory_products?.name??"Inventory item"}</p><p className="mt-1 text-[10px] text-white/40">{part.inventory_products?.sku??"—"} · {part.quantity} {part.inventory_products?.unit??"units"} · {date(part.created_at)}</p><p className={`mt-1 text-[10px] ${part.reversed_at?"text-emerald-300":"text-white/35"}`}>{part.reversed_at?"Returned to stock":"Consumed from stock"}</p>{part.reversal_note&&<p className="mt-1 text-[10px] text-white/35">Reversal: {part.reversal_note}</p>}</div><p className="shrink-0 text-xs text-white/60">KSh {(Number(part.unit_cost)*Number(part.quantity)).toLocaleString("en-KE")}</p></div>{canReverseParts&&!part.reversed_at&&<form action={reverseRepairPart} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="part_id" value={part.id}/><label className="min-w-0 flex-1 text-[10px] text-white/45">Reason for return<input name="note" required minLength={3} maxLength={1000} placeholder="e.g. Part not fitted; returned unused" className={field}/></label><button type="submit" className={secondary}>Return to stock</button></form>}</div>)}</div>}
         </section>
         {(ticket.status==="awaiting_parts"||ticket.status==="in_repair")&&canAllocateParts&&<section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <h2 className="text-sm font-semibold">Parts used on this repair</h2>
