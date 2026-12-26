@@ -78,5 +78,6 @@ export async function allocateRepairPart(formData: FormData) {
   });
   if(error) redirect("/workspace/inventory?error=allocation");
   revalidatePath("/workspace/inventory"); revalidatePath("/workspace/repairs");
+  revalidatePath(`/workspace/repairs/${String(formData.get("ticket_id")??"")}`);
   redirect("/workspace/inventory?created=allocation");
 }
