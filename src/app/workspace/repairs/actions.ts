@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 
 /** Accept common Kenyan mobile formats without rewriting existing customer identifiers. */
 function isValidKenyanMobile(value: string) {
@@ -81,35 +82,33 @@ export async function updateRepairTicket(formData: FormData) {
     .select("id,branch_id,assigned_to,status").eq("id", ticketId).eq("tenant_id", tenantId).maybeSingle();
   if (ticketError || !currentTicket) redirect("/workspace/repairs?error=access");
 
-  const isOwnerOrAdmin = ["owner", "admin"].includes(role);
-  if (!isOwnerOrAdmin) {
+  if (!["owner", "admin"].includes(role)) {
     const { data: membership, error: membershipError } = await supabase.from("branch_memberships")
       .select("user_id").eq("tenant_id", tenantId).eq("branch_id", currentTicket.branch_id)
       .eq("user_id", userId).maybeSingle();
     if (membershipError || !membership) redirect(`/workspace/repairs/${ticketId}?error=access`);
   }
 
-  const isManager = ["owner", "admin", "branch_manager"].includes(role);
-  const isReception = ["owner", "admin", "branch_manager", "receptionist"].includes(role);
   const isAssignedTechnician = role === "technician" && currentTicket.assigned_to === userId;
-  const isRepairStaff = isManager || isAssignedTechnician;
-  const actionAllowed: Record<string, boolean> = {
-    assign: isManager,
-    begin_diagnosis: isRepairStaff,
+  const actionCapability: Record<string, boolean> = {
+    assign: hasWorkspaceCapability(role, "repair.assign"),
+    begin_diagnosis: hasWorkspaceCapability(role, "repair.work"),
     save_diagnosis: isAssignedTechnician,
-    submit_estimate: isReception,
-    approve_start: isReception,
-    decline: isReception,
-    parts_received: isRepairStaff,
-    submit_qc: isRepairStaff,
-    qc_pass: isRepairStaff,
-    qc_fail: isRepairStaff,
-    collect: isReception || role === "cashier",
-    cancel: isReception,
-    unrepairable: isManager,
-    set_warranty: isManager,
+    submit_estimate: hasWorkspaceCapability(role, "repair.customer_approval"),
+    approve_start: hasWorkspaceCapability(role, "repair.customer_approval"),
+    decline: hasWorkspaceCapability(role, "repair.customer_approval"),
+    parts_received: hasWorkspaceCapability(role, "repair.work"),
+    submit_qc: hasWorkspaceCapability(role, "repair.work"),
+    qc_pass: hasWorkspaceCapability(role, "repair.work"),
+    qc_fail: hasWorkspaceCapability(role, "repair.work"),
+    collect: hasWorkspaceCapability(role, "repair.collect"),
+    cancel: hasWorkspaceCapability(role, "repair.close"),
+    unrepairable: hasWorkspaceCapability(role, "repair.assign"),
+    set_warranty: hasWorkspaceCapability(role, "repair.assign"),
   };
-  if (!actionAllowed[action]) redirect(`/workspace/repairs/${ticketId}?error=access`);
+  if (!actionCapability[action] || (["begin_diagnosis", "parts_received", "submit_qc", "qc_pass", "qc_fail"].includes(action) && role === "technician" && !isAssignedTechnician)) {
+    redirect(`/workspace/repairs/${ticketId}?error=access`);
+  }
 
   const patch: Record<string, string | number | boolean | null> = {};
   const diagnosis = String(formData.get("diagnosis") ?? "").trim();
