@@ -4,8 +4,8 @@ import Link from "next/link";
 import {createSale} from "./actions";
 type Branch={id:string;name:string};type Product={id:string;sku:string;name:string;selling_price:number;cost_price:number;unit:string};type Stock={branch_id:string;product_id:string;quantity:number};type Customer={id:string;full_name:string;phone:string};type Line={product_id:string;quantity:number};type Pay={method:string;amount:string;reference:string};
 const field="mt-1 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-2.5 text-sm text-white";const money=(v:number)=>"KSh "+v.toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2});
-export default function PosTerminal({branches,products,stock,customers,canDiscount}:{branches:Branch[];products:Product[];stock:Stock[];customers:Customer[];canDiscount:boolean}){
- const [branchId,setBranchId]=useState(branches[0]?.id??"");const [search,setSearch]=useState("");const [cart,setCart]=useState<Line[]>([]);const [customerId,setCustomerId]=useState("");const [discount,setDiscount]=useState("0");const [payments,setPayments]=useState<Pay[]>([{method:"cash",amount:"",reference:""}]);const [error,setError]=useState("");
+export default function PosTerminal({branches,products,stock,customers,canDiscount,initialCustomerId}:{branches:Branch[];products:Product[];stock:Stock[];customers:Customer[];canDiscount:boolean;initialCustomerId?:string}){
+ const [branchId,setBranchId]=useState(branches[0]?.id??"");const [search,setSearch]=useState("");const [cart,setCart]=useState<Line[]>([]);const [customerId,setCustomerId]=useState(initialCustomerId??"");const [discount,setDiscount]=useState("0");const [payments,setPayments]=useState<Pay[]>([{method:"cash",amount:"",reference:""}]);const [error,setError]=useState("");
  const available=(id:string)=>Number(stock.find(s=>s.branch_id===branchId&&s.product_id===id)?.quantity??0);
  const filtered=useMemo(()=>products.filter(p=>(p.name+" "+p.sku).toLowerCase().includes(search.toLowerCase())),[products,search]);
  const lines=cart.map(l=>{const p=products.find(x=>x.id===l.product_id)!;return {...l,product:p,total:p.selling_price*l.quantity};});
