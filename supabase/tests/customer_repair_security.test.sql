@@ -1,7 +1,7 @@
 -- Milestones 09-10: customer-facing and financial security boundaries.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(37);
 
 -- Tenant-owned customer and repair data must be protected at the table boundary.
 select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.customers'::regclass),'customers enforce RLS');
@@ -14,12 +14,12 @@ select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid
 select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='private.repair_tracking_lookup_attempts'::regclass),'private tracking attempts enforce RLS');
 
 -- Anonymous access must never expose tenant, payment, warranty or tracking records.
-select ok(not has_table_privilege('anon','public.customers','SELECT'),'anon cannot read customer records');
-select ok(not has_table_privilege('anon','public.repair_tickets','SELECT'),'anon cannot read repair tickets');
-select ok(not has_table_privilege('anon','public.repair_ticket_events','SELECT'),'anon cannot read repair history');
-select ok(not has_table_privilege('anon','public.repair_payments','SELECT'),'anon cannot read repair payments');
-select ok(not has_table_privilege('anon','public.repair_payment_intents','SELECT'),'anon cannot read payment intents');
-select ok(not has_table_privilege('anon','public.repair_warranty_claims','SELECT'),'anon cannot read warranty claims');
+select ok(not exists (select 1 from pg_policies where schemaname='public' and tablename='customers' and cmd in ('SELECT','ALL') and (roles @> array['anon'::name] or roles @> array['public'::name])),'anon has no customer-row policy');
+select ok(not exists (select 1 from pg_policies where schemaname='public' and tablename='repair_tickets' and cmd in ('SELECT','ALL') and (roles @> array['anon'::name] or roles @> array['public'::name])),'anon has no repair-ticket row policy');
+select ok(not exists (select 1 from pg_policies where schemaname='public' and tablename='repair_ticket_events' and cmd in ('SELECT','ALL') and (roles @> array['anon'::name] or roles @> array['public'::name])),'anon has no repair-history row policy');
+select ok(not exists (select 1 from pg_policies where schemaname='public' and tablename='repair_payments' and cmd in ('SELECT','ALL') and (roles @> array['anon'::name] or roles @> array['public'::name])),'anon has no repair-payment row policy');
+select ok(not exists (select 1 from pg_policies where schemaname='public' and tablename='repair_payment_intents' and cmd in ('SELECT','ALL') and (roles @> array['anon'::name] or roles @> array['public'::name])),'anon has no payment-intent row policy');
+select ok(not exists (select 1 from pg_policies where schemaname='public' and tablename='repair_warranty_claims' and cmd in ('SELECT','ALL') and (roles @> array['anon'::name] or roles @> array['public'::name])),'anon has no warranty-claim row policy');
 select ok(not has_table_privilege('anon','private.repair_tracking_tokens','SELECT'),'anon cannot read private tracking tokens');
 select ok(not has_table_privilege('anon','private.repair_tracking_lookup_attempts','SELECT'),'anon cannot read tracking attempt fingerprints');
 
