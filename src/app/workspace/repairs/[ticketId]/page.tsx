@@ -7,6 +7,7 @@ import { allocateRepairPart } from "../../inventory/actions";
 import { recordRepairPayment, submitWarrantyClaim, updateWarrantyClaim } from "./commercial-actions";
 import TrackingTokenPanel from "./tracking-token-panel";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 
 type Params = Promise<{ ticketId: string }>;
 type Query = Promise<{ updated?: string; error?: string }>;
@@ -90,12 +91,12 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   const names=new Map((profiles??[]).map(profile=>[profile.id,profile.display_name||profile.id.slice(0,8)]));
   const techs:Technician[]=(technicians??[]).map(person=>({id:person.user_id,name:names.get(person.user_id)||person.user_id.slice(0,8)}));
   const assignedName=ticket.assigned_to?names.get(ticket.assigned_to)||ticket.assigned_to.slice(0,8):"Not assigned";
-  const isManager=["owner","admin","branch_manager"].includes(role);
-  const isReception=["owner","admin","branch_manager","receptionist"].includes(role);
+  const isManager=hasWorkspaceCapability(role,"repair.assign");
+  const isReception=hasWorkspaceCapability(role,"repair.customer_approval");
   const isCashier=role==="cashier";
   const isTechnician=role==="technician" && ticket.assigned_to===userId;
-  const isRepairStaff=isManager||isTechnician;
-  const canAllocateParts = isManager || role === "storekeeper" || isTechnician;
+  const isRepairStaff=hasWorkspaceCapability(role,"repair.work") && (isManager || isTechnician);
+  const canAllocateParts=hasWorkspaceCapability(role,"inventory.allocate") && (isManager || role === "storekeeper" || isTechnician);
   const isTerminal=terminal.includes(ticket.status);
 
   return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
