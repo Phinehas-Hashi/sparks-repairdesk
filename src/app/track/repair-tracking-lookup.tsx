@@ -35,7 +35,11 @@ export default function RepairTrackingLookup() {
 
   async function lookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || !/^\d{6}$/.test(verificationPin)) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(tokenRef.current)) {
+      setMessage("Open the private tracking link sent to you by the shop. If you need an update, contact the shop using your intake receipt.");
+      return;
+    }
+    if (!/^\d{6}$/.test(verificationPin)) {
       setMessage("Enter the six-digit verification PIN supplied separately by the shop.");
       return;
     }
