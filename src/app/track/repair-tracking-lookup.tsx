@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Clock3, ShieldCheck } from "lucide-react";
 
@@ -20,7 +20,7 @@ const statusLabels: Record<TrackingResult["status"], string> = {
 
 export default function RepairTrackingLookup() {
   const [loading, setLoading] = useState(false);
-  const [token, setToken] = useState("");
+  const tokenRef = useRef("");
   const [verificationPin, setVerificationPin] = useState("");
   const [result, setResult] = useState<TrackingResult | null>(null);
   const [message, setMessage] = useState("");
@@ -30,11 +30,7 @@ export default function RepairTrackingLookup() {
     const suppliedToken = params.get("token") ?? "";
     // Remove the bearer token from the visible address bar immediately.
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    if (!/^[A-Za-z0-9_-]{43}$/.test(suppliedToken)) {
-      setMessage("Open the private tracking link sent to you by the shop. If you need an update, contact the shop using your intake receipt.");
-      return;
-    }
-    setToken(suppliedToken);
+    tokenRef.current = suppliedToken;
   }, []);
 
   async function lookup(event: FormEvent<HTMLFormElement>) {
@@ -50,7 +46,7 @@ export default function RepairTrackingLookup() {
       const response = await fetch("/api/repair-tracking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, verificationPin }),
+        body: JSON.stringify({ token: tokenRef.current, verificationPin }),
         cache: "no-store",
         credentials: "omit",
         referrerPolicy: "no-referrer",
@@ -90,7 +86,7 @@ export default function RepairTrackingLookup() {
               </div>
               <p className="text-xs leading-5 text-white/45">This page shows a limited status summary only. For collection arrangements, questions or further details, contact the shop using your intake receipt.</p>
             </div>
-          ) : token ? (
+          ) : (
             <form onSubmit={lookup} className="mt-6 space-y-4">
               <p className="text-sm leading-6 text-white/60">For your privacy, enter the six-digit PIN the shop provided separately from this tracking link.</p>
               <label className="block text-xs text-white/55" htmlFor="verification-pin">Six-digit verification PIN</label>
