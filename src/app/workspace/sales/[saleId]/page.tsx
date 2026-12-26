@@ -8,7 +8,7 @@ import {getWorkspaceIdentity} from "@/lib/firebase/workspace-identity";
 import {hasWorkspaceCapability} from "@/lib/firebase/workspace-permissions";
 export default async function SaleReceiptPage({params,searchParams}:{params:Promise<{saleId:string}>;searchParams:Promise<{error?:string;returned?:string;payment?:string}>}){
  const {saleId}=await params;const query=await searchParams;const supabase=await createClient();const {tenantId,role}=await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
- const {data:sale}=await supabase.from("sales").select("*,branches(name),customers(full_name,phone)").eq("id",saleId).eq("tenant_id",tenantId).maybeSingle();if(!sale)notFound();
+ const {data:sale}=await supabase.from("sales").select("*,branches(name),customers(id,full_name,phone)").eq("id",saleId).eq("tenant_id",tenantId).maybeSingle();if(!sale)notFound();
  const [{data:items},{data:payments},{data:returns}]=await Promise.all([
   supabase.from("sale_items").select("*").eq("sale_id",saleId).eq("tenant_id",tenantId).order("created_at"),
   supabase.from("sale_payments").select("*").eq("sale_id",saleId).eq("tenant_id",tenantId).order("created_at"),
@@ -16,7 +16,7 @@ export default async function SaleReceiptPage({params,searchParams}:{params:Prom
  ]);
  const returnIds=(returns??[]).map(r=>r.id);const {data:returnLines}=returnIds.length?await supabase.from("sale_return_items").select("sale_item_id,quantity").in("return_id",returnIds):{data:[]};
  const returned=new Map<string,number>();for(const line of returnLines??[])returned.set(line.sale_item_id,(returned.get(line.sale_item_id)??0)+Number(line.quantity));
- const customer=sale.customers as unknown as {full_name:string;phone:string}|null;const branch=sale.branches as unknown as {name:string}|null;
+ const customer=sale.customers as unknown as {id:string;full_name:string;phone:string}|null;const branch=sale.branches as unknown as {name:string}|null;
  const canReturn=hasWorkspaceCapability(role,"sales.return");
  return <main className="min-h-screen bg-[#101113] p-4 text-[#f5f3ee] sm:p-7"><div className="mx-auto max-w-4xl"><div className="mb-5 flex items-center justify-between print:hidden"><Link href="/workspace/sales" className="inline-flex items-center gap-2 text-xs text-white/60"><ArrowLeft size={15}/> Back to sales</Link><PrintButton/></div>
  {query.returned&&<p className="mb-4 rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 print:hidden">Return recorded. The stock ledger was updated if restocking was selected.</p>}{query.payment&&<p className="mb-4 rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 print:hidden">Payment recorded and outstanding balance updated.</p>}
