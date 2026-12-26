@@ -11,7 +11,7 @@ create table public.repair_part_reservations (
   status text not null default 'reserved' check (status in ('reserved','issued','cancelled')),
   reserved_by uuid not null references private.app_users(id),
   reserved_at timestamptz not null default now(),
-  expires_at timestamptz not null,
+  expires_at timestamptz not null check (expires_at > reserved_at),
   issued_by uuid references private.app_users(id),
   issued_at timestamptz,
   repair_ticket_part_id uuid references public.repair_ticket_parts(id),
@@ -23,7 +23,7 @@ create table public.repair_part_reservations (
   foreign key (tenant_id,product_id) references public.inventory_products(tenant_id,id) on delete restrict,
   constraint repair_part_reservation_terminal_fields check (
     (status <> 'issued' or (issued_by is not null and issued_at is not null and repair_ticket_part_id is not null))
-    and (status <> 'cancelled' or (cancelled_by is not null and cancelled_at is not null and length(trim(cancellation_note)) >= 3))
+    and (status <> 'cancelled' or (cancelled_by is not null and cancelled_at is not null and cancellation_note is not null and length(trim(cancellation_note)) between 3 and 1000))
   )
 );
 create index repair_part_reservations_active_stock_idx
