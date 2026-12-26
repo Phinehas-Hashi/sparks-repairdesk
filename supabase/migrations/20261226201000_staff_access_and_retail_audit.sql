@@ -4,7 +4,7 @@ begin;
 create or replace function public.update_staff_member_access(
   p_tenant_id uuid,p_user_id uuid,p_role text,p_branch_ids uuid[]
 ) returns void language plpgsql security definer set search_path='' as $$
-declare v_actor uuid:=auth.uid(); v_old_role text; v_branch_count integer;
+declare v_actor uuid:=private.current_app_user_id(); v_old_role text; v_branch_count integer;
 begin
   if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if not private.has_tenant_role(p_tenant_id,array['owner','admin']) then
@@ -44,7 +44,7 @@ begin
   v_tenant:=(to_jsonb(new)->>'tenant_id')::uuid;
   v_branch:=nullif(to_jsonb(new)->>'branch_id','')::uuid;
   v_entity:=coalesce(to_jsonb(new)->>'id','');
-  v_actor:=coalesce(auth.uid(),
+  v_actor:=coalesce(private.current_app_user_id(),
     nullif(to_jsonb(new)->>'sold_by','')::uuid,
     nullif(to_jsonb(new)->>'performed_by','')::uuid,
     nullif(to_jsonb(new)->>'created_by','')::uuid);
