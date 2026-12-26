@@ -32,7 +32,7 @@ export default async function InventoryPage({searchParams}:{searchParams:Params}
   supabase.from("stock_movements").select("id,movement_type,quantity_delta,created_at,reference,notes,inventory_products(name,sku),branches(name)").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(30),
   supabase.from("repair_tickets").select("id,ticket_number,device_type,customers(full_name)").eq("tenant_id",tenantId).in("status",["awaiting_parts","in_repair"]).order("created_at",{ascending:false}).limit(100)
  ]);
- const productList=(productRows??[]) as unknown as Product[],stock=(stockRows??[]) as unknown as Stock[],moves=(movementRows??[]) as unknown as Movement[],branchList=branchList as Branch[];
+ const productList=(productRows??[]) as unknown as Product[],stock=(stockRows??[]) as unknown as Stock[],moves=(movementRows??[]) as unknown as Movement[];
  const visibleProducts=productList.filter(p=>!query||(p.name+" "+p.sku+" "+(p.category??"")).toLowerCase().includes(query.toLowerCase()));
  const visibleStock=stock.filter(s=>!query||((s.inventory_products?.name??"")+" "+(s.inventory_products?.sku??"")+" "+(s.branches?.name??"")).toLowerCase().includes(query.toLowerCase()));
  const lowStock=stock.filter(s=>s.quantity<=Number(s.inventory_products?.reorder_level??0));
