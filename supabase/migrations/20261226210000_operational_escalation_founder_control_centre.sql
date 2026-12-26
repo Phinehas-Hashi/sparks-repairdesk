@@ -1,0 +1,7 @@
+begin;
+alter table public.platform_support_cases add column if not exists escalation_level integer not null default 0 check(escalation_level between 0 and 3), add column if not exists escalated_at timestamptz, add column if not exists escalation_reason text, add column if not exists sla_due_at timestamptz, add column if not exists last_escalated_by uuid references private.app_users(id);
+create index if not exists platform_support_escalation_queue_idx on public.platform_support_cases(escalation_level desc,priority,updated_at desc) where status not in ('resolved','closed');
+create table if not exists public.platform_configuration(key text primary key check(key ~ '^[a-z][a-z0-9_]{1,63}$'),value jsonb not null default '{}'::jsonb,description text not null,updated_by_app_user_id uuid references private.app_users(id),updated_at timestamptz not null default now());
+alter table public.platform_configuration enable row level security; revoke all on public.platform_configuration from public,anon,authenticated;
+create table if not exists public.platform_health_snapshots(id uuid primary key default gen_random_uuid(),captured_by_app_user_id uuid references private.app_users(id),status text not null check(status in ('healthy','degraded','attention_required')),checks jsonb not null default '[]'::jsonb,summary jsonb not null default '{}'::jsonb,created_at timestamptz not null default now());
+create index if not exists platform_health_snapshots_created_idx on public.platform_health_snapshots(¶»§q«^
