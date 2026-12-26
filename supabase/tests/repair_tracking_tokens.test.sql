@@ -475,5 +475,91 @@ reset role;
 select is(current_setting('test.tracking_closed'), 'closed',
   'cancelled repairs are shown as closed, not completed');
 
+-- Seed a previously consumed part and prove the reversal is atomic, auditable,
+-- and cannot be applied twice.
+insert into public.inventory_products(id,tenant_id,sku,name,unit,cost_price,created_by)
+select '50000000-0000-4000-8000-000000000001',
+       '10000000-0000-4000-8000-000000000001',
+       'TEST-PART-001','Test replacement screen','piece',1200,app_user_id
+from private.firebase_identity_map where firebase_uid='tracking-owner-001';
+
+insert into public.branch_stock(tenant_id,branch_id,product_id,quantity)
+values ('10000000-0000-4000-8000-000000000001',
+        '20000000-0000-4000-8000-000000000001',
+        '50000000-0000-4000-8000-000000000001',3);
+
+insert into public.stock_movements(
+  id,tenant_id,branch_id,product_id,movement_type,quantity_delta,unit_cost,
+  repair_ticket_id,notes,performed_by
+)
+select '60000000-0000-4000-8000-000000000001',
+       '10000000-0000-4000-8000-000000000001',
+       '20000000-0000-4000-8000-000000000001',
+       '50000000-0000-4000-8000-000000000001',
+       'repair_use',-2,1200,'40000000-0000-4000-8000-000000000001',
+       'Previously allocated test part',app_user_id
+from private.firebase_identity_map where firebase_uid='tracking-owner-001';
+
+insert into public.repair_ticket_parts(
+  id,tenant_id,branch_id,repair_ticket_id,product_id,quantity,unit_cost,movement_id,added_by
+)
+select '70000000-0000-4000-8000-000000000001',
+       '10000000-0000-4000-8000-000000000001',
+       '20000000-0000-4000-8000-000000000001',
+       '40000000-0000-4000-8000-000000000001',
+       '50000000-0000-4000-8000-000000000001',2,1200,
+       '60000000-0000-4000-8000-000000000001',app_user_id
+from private.firebase_identity_map where firebase_uid='tracking-owner-001';
+
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+set local role authenticated;
+select set_config(
+  'test.reversal_movement_id',
+  public.reverse_repair_part(
+    '10000000-0000-4000-8000-000000000001',
+    '70000000-0000-4000-8000-000000000001',
+    'Part was not fitted and returned unused'
+  )::text,
+  true
+);
+reset role;
+
+select is(
+  (select quantity from public.branch_stock
+   where tenant_id='10000000-0000-4000-8000-000000000001'
+     and branch_id='20000000-0000-4000-8000-000000000001'
+     and product_id='50000000-0000-4000-8000-000000000001'),
+  5::numeric,
+  'part reversal restores the exact quantity to branch stock'
+);
+select is(
+  (select movement_type || ':' || quantity_delta::text
+   from public.stock_movements where id=current_setting('test.reversal_movement_id')::uuid),
+  'return_in:2',
+  'part reversal records a positive return movement'
+);
+select ok(
+  (select reversed_at is not null and reversal_movement_id=current_setting('test.reversal_movement_id')::uuid
+          and reversal_note='Part was not fitted and returned unused'
+   from public.repair_ticket_parts where id='70000000-0000-4000-8000-000000000001'),
+  'part allocation retains an immutable reversal reference and reason'
+);
+set local role authenticated;
+select throws_ok(
+  $select public.reverse_repair_part(
+    '10000000-0000-4000-8000-000000000001',
+    '70000000-0000-4000-8000-000000000001',
+    'Attempt duplicate return'
+  )$,
+  '23505',
+  'This repair part has already been reversed',
+  'a repair part cannot be returned to stock twice'
+);
+reset role;
+
 select * from finish();
 rollback;
