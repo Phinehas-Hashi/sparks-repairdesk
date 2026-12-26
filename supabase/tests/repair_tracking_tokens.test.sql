@@ -680,5 +680,122 @@ select is(
   'warranty audit history records the structured resolution outcome'
 );
 
+
+-- Reservation holds reduce available stock without changing on-hand quantity.
+insert into public.repair_tickets(
+  id,tenant_id,branch_id,customer_id,ticket_number,device_type,reported_fault,
+  received_by,status
+)
+select '40000000-0000-4000-8000-000000000005',
+       '10000000-0000-4000-8000-000000000001',
+       '20000000-0000-4000-8000-000000000001',
+       '30000000-0000-4000-8000-000000000001',
+       'SR-TEST-005','Phone','Part reservation test repair',
+       app_user_id,'awaiting_parts'
+from private.firebase_identity_map where firebase_uid='tracking-owner-001';
+
+set local role authenticated;
+select set_config(
+  'test.part_reservation_id',
+  public.reserve_repair_part(
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000005',
+    '50000000-0000-4000-8000-000000000001',
+    3,48
+  )::text,
+  true
+);
+reset role;
+select is(
+  (select quantity from public.branch_stock
+   where tenant_id='10000000-0000-4000-8000-000000000001'
+     and branch_id='20000000-0000-4000-8000-000000000001'
+     and product_id='50000000-0000-4000-8000-000000000001'),
+  5::numeric,
+  'reserving repair parts does not decrement on-hand inventory'
+);
+select is(
+  (select status from public.repair_part_reservations
+   where id=current_setting('test.part_reservation_id')::uuid),
+  'reserved',
+  'repair reservation is recorded as an active hold'
+);
+set local role authenticated;
+select throws_ok(
+  $q$select public.reserve_repair_part(
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000005',
+    '50000000-0000-4000-8000-000000000001',
+    3,48
+  )$q$,
+  '22023',
+  'Insufficient unreserved stock at this branch',
+  'active reservations prevent a second repair from overbooking stock'
+);
+select set_config(
+  'test.issued_repair_part_id',
+  public.issue_repair_part_reservation(
+    '10000000-0000-4000-8000-000000000001',
+    current_setting('test.part_reservation_id')::uuid
+  )::text,
+  true
+);
+reset role;
+select is(
+  (select quantity from public.branch_stock
+   where tenant_id='10000000-0000-4000-8000-000000000001'
+     and branch_id='20000000-0000-4000-8000-000000000001'
+     and product_id='50000000-0000-4000-8000-000000000001'),
+  2::numeric,
+  'issuing a reservation deducts stock exactly once'
+);
+select is(
+  (select status from public.repair_part_reservations
+   where id=current_setting('test.part_reservation_id')::uuid),
+  'issued',
+  'issued reservation records its terminal state'
+);
+select ok(
+  exists(select 1 from public.repair_ticket_parts
+    where id=current_setting('test.issued_repair_part_id')::uuid
+      and repair_ticket_id='40000000-0000-4000-8000-000000000005'
+      and quantity=3),
+  'issuing a reservation creates the repair part ledger record'
+);
+set local role authenticated;
+select set_config(
+  'test.cancelled_reservation_id',
+  public.reserve_repair_part(
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000005',
+    '50000000-0000-4000-8000-000000000001',
+    1,24
+  )::text,
+  true
+);
+select public.cancel_repair_part_reservation(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('test.cancelled_reservation_id')::uuid,
+  'Customer changed repair approval'
+);
+reset role;
+select is(
+  (select status from public.repair_part_reservations
+   where id=current_setting('test.cancelled_reservation_id')::uuid),
+  'cancelled',
+  'cancelled reservation retains its audit status'
+);
+select is(
+  (select quantity from public.branch_stock
+   where tenant_id='10000000-0000-4000-8000-000000000001'
+     and branch_id='20000000-0000-4000-8000-000000000001'
+     and product_id='50000000-0000-4000-8000-000000000001'),
+  2::numeric,
+  'cancelling a reservation releases the hold without a stock movement'
+);
+
 select * from finish();
 rollback;
