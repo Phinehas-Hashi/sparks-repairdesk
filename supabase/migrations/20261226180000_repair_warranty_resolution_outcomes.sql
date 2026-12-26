@@ -55,9 +55,9 @@ begin
   if v_role is null or v_role not in ('owner','admin','branch_manager') then
     raise exception 'Only managers may review warranty claims' using errcode='42501';
   end if;
-  if p_action not in ('approve','reject','start','resolve')
+  if p_action is null or p_action not in ('approve','reject','start','resolve')
      or (p_note is not null and length(p_note)>1000)
-     or (p_action='resolve' and p_resolution_type not in ('repair','replacement','refund','no_fault_found','other'))
+     or (p_action='resolve' and (p_resolution_type is null or p_resolution_type not in ('repair','replacement','refund','no_fault_found','other')))
      or (p_action<>'resolve' and p_resolution_type is not null) then
     raise exception 'Invalid warranty claim action or resolution outcome' using errcode='22023';
   end if;
