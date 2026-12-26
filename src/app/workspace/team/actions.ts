@@ -11,8 +11,8 @@ export async function createTeamInvitation(_previous: InvitationActionState, for
   const firebaseUser = await getVerifiedFirebaseUser();
   if (!firebaseUser) return { error: "Sign in before inviting a team member.", inviteUrl: null };
   const supabase = await createClient();
-  const { tenantId, role } = await getWorkspaceIdentity(supabase);
-  if (!hasWorkspaceCapability(role, "team.invite")) return { error: "Only owners and administrators can invite team members.", inviteUrl: null };
+  const { tenantId, role: workspaceRole } = await getWorkspaceIdentity(supabase);
+  if (!hasWorkspaceCapability(workspaceRole, "team.invite")) return { error: "Only owners and administrators can invite team members.", inviteUrl: null };
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const role = String(formData.get("role") ?? "");
   const branchIds = formData.getAll("branch_ids").map(String).filter(Boolean);
