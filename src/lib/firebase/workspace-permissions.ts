@@ -11,15 +11,18 @@ export type WorkspaceCapability =
   | "repair.warranty.submit"
   | "repair.warranty.review"
   | "inventory.manage"
-  | "inventory.allocate";
+  | "inventory.allocate"
+  | "finance.expense.record"
+  | "finance.cash.open"
+  | "finance.cash.close";
 
 const capabilitiesByRole: Record<string, readonly WorkspaceCapability[]> = {
-  owner: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate"],
+  owner: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close"],
   admin: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate"],
-  branch_manager: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate"],
+  branch_manager: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close"],
   receptionist: ["repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit"],
-  cashier: ["repair.collect","repair.payment.record"],
-  accountant: ["repair.payment.record"],
+  cashier: ["repair.collect","repair.payment.record","finance.cash.open","finance.cash.close"],
+  accountant: ["repair.payment.record","finance.expense.record","finance.cash.close"],
   technician: ["repair.work","inventory.allocate"],
   storekeeper: ["inventory.manage","inventory.allocate"],
 };
