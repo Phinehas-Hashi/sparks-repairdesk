@@ -580,11 +580,6 @@ select set_config(
   '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
   true
 );
-select public.record_repair_payment(
-  '10000000-0000-4000-8000-000000000001',
-  '40000000-0000-4000-8000-000000000003',
-  1000,'cash','CASH-REPAIR-TEST-001',null
-);
 select set_config(
   'test.cash_session_id',
   public.open_repairdesk_cash_session(
@@ -593,6 +588,11 @@ select set_config(
     0
   )::text,
   true
+);
+select public.record_repair_payment(
+  '10000000-0000-4000-8000-000000000001',
+  '40000000-0000-4000-8000-000000000003',
+  1000,'cash','CASH-REPAIR-TEST-001',null
 );
 select * from public.close_repairdesk_cash_session(
   '10000000-0000-4000-8000-000000000001',
