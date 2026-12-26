@@ -137,9 +137,12 @@ begin
     raise exception 'Manager access to this branch is required' using errcode='42501';
   end if;
   if not exists(select 1 from public.tenant_members tm
-    where tm.tenant_id=p_tenant_id and tm.user_id=p_assigned_to and tm.status='active')
-    or not private.can_access_branch(p_tenant_id,p_branch_id) then
-    raise exception 'Assigned staff member is not active or branch access is unavailable' using errcode='22023';
+    where tm.tenant_id=p_tenant_id and tm.user_id=p_assigned_to and tm.status='active'
+      and (tm.role in ('owner','admin') or exists (
+        select 1 from public.branch_memberships bm
+        where bm.tenant_id=p_tenant_id and bm.branch_id=p_branch_id and bm.user_id=p_assigned_to
+      ))) then
+    raise exception 'Assigned staff member is not active or is not assigned to this branch' using errcode='22023';
   end if;
   if length(trim(coalesce(p_title,''))) not between 3 and 180
      or p_priority not in ('low','normal','high','urgent') then
