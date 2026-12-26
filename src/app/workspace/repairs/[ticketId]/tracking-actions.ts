@@ -1,7 +1,7 @@
 "use server";
 
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
@@ -15,11 +15,14 @@ export async function issueRepairTrackingToken(ticketId: string, customerConsent
     const { tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
     const rawToken = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(rawToken, "utf8").digest("hex");
+    const verificationPin = `${randomInt(100000, 1000000)}`;
+    const verificationPinHash = createHash("sha256").update(verificationPin, "utf8").digest("hex");
 
     const { data, error } = await supabase.rpc("issue_repair_tracking_token", {
       p_tenant_id: tenantId,
       p_ticket_id: ticketId,
       p_token_hash: tokenHash,
+      p_verification_pin_hash: verificationPinHash,
       p_customer_consent: customerConsent,
     });
 
@@ -37,6 +40,7 @@ export async function issueRepairTrackingToken(ticketId: string, customerConsent
     return {
       ok: true as const,
       token: rawToken,
+      verificationPin,
       expiresAt: data[0].expires_at as string,
     };
   } catch {
