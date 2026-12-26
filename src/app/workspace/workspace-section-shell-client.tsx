@@ -29,7 +29,7 @@ export default function WorkspaceSectionShellClient({ children, enabledModules, 
   const [mobileOpen, setMobileOpen] = useState(false);
   const visibleLinks = links.filter(({ href }) => {
     if (href === "/workspace/configuration") return canConfigure;
-    if (href === "/workspace/analytics") return canViewAnalytics;
+    if (href === "/workspace/analytics") return canViewAnalytics && (enabledModules.includes("retail") || enabledModules.includes("electronics"));
     if (href === "/workspace/repairs") return enabledModules.includes("repairs");
     if (["/workspace/sales", "/workspace/inventory", "/workspace/purchases"].includes(href)) return enabledModules.includes("retail") || enabledModules.includes("electronics");
     return true;
