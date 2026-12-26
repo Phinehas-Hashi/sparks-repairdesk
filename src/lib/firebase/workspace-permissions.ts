@@ -1,5 +1,3 @@
-import "server-only";
-
 /** Central role-to-capability policy for business workspace mutations.
  * Database RPC/RLS authorization remains the final enforcement boundary.
  */
