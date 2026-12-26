@@ -75,6 +75,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
     { label: "Purchasing", href: "/workspace/purchases", icon: ClipboardList },
     { label: "Customers", href: "/workspace/customers", icon: Users },
     { label: "Team", href: "/workspace/team", icon: BriefcaseBusiness },
+    { label: "Staff workspace", href: "/workspace/staff", icon: Users },
     { label: "Branches", href: "/workspace/branches", icon: Building2 },
     { label: "Finance", href: "/workspace/finance", icon: Activity },
     { label: "Packages & billing", href: "/workspace/subscription", icon: CreditCard },

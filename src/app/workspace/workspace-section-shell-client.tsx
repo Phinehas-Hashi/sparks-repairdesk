@@ -4,13 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/auth/actions";
-import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X, CreditCard, LifeBuoy, Bell, Settings } from "lucide-react";
+import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X, CreditCard, LifeBuoy, Bell, Settings, BarChart3 } from "lucide-react";
 
 const links = [
   { href: "/workspace", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/workspace/notifications", label: "Notifications", icon: Bell },
   { href: "/workspace/repairs", label: "Repairs", icon: Wrench },
   { href: "/workspace/sales", label: "Point of sale", icon: CircleDollarSign },
+  { href: "/workspace/analytics", label: "Retail analytics", icon: BarChart3 },
+  { href: "/workspace/staff", label: "Staff workspace", icon: Users },
   { href: "/workspace/inventory", label: "Inventory", icon: Boxes },
   { href: "/workspace/purchases", label: "Purchasing", icon: ClipboardList },
   { href: "/workspace/customers", label: "Customers", icon: Users },
@@ -22,11 +24,12 @@ const links = [
   { href: "/workspace/support", label: "Support", icon: LifeBuoy },
 ];
 
-export default function WorkspaceSectionShellClient({ children, enabledModules, unreadCount, canConfigure }: { children: React.ReactNode; enabledModules: string[]; unreadCount: number; canConfigure: boolean }) {
+export default function WorkspaceSectionShellClient({ children, enabledModules, unreadCount, canConfigure, canViewAnalytics }: { children: React.ReactNode; enabledModules: string[]; unreadCount: number; canConfigure: boolean; canViewAnalytics: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const visibleLinks = links.filter(({ href }) => {
     if (href === "/workspace/configuration") return canConfigure;
+    if (href === "/workspace/analytics") return canViewAnalytics && (enabledModules.includes("retail") || enabledModules.includes("electronics"));
     if (href === "/workspace/repairs") return enabledModules.includes("repairs");
     if (["/workspace/sales", "/workspace/inventory", "/workspace/purchases"].includes(href)) return enabledModules.includes("retail") || enabledModules.includes("electronics");
     return true;

@@ -16,7 +16,12 @@ export async function createSale(formData:FormData){
  if(!branchId||!Array.isArray(items)||!Array.isArray(payments)||!Number.isFinite(discount)||discount<0)redirect("/workspace/sales?error=invalid");
  const {data,error}=await supabase.rpc("create_repairdesk_sale",{p_tenant_id:tenantId,p_branch_id:branchId,p_customer_id:customerId,p_items:items as never,p_payments:payments as never,p_discount:discount});
  if(error||!data){console.error("[sales] checkout failed",{code:error?.code,message:error?.message,details:error?.details,hint:error?.hint});const message=(error?.message??"").toLowerCase();const reason=error?.code==="42501"?"access":message.includes("insufficient stock")?"stock":message.includes("product unavailable")?"product":message.includes("payment")?"payment":message.includes("branch")?"branch":"checkout";redirect("/workspace/sales?error="+reason);}
- revalidatePath("/workspace/sales");redirect("/workspace/sales/"+data);
+ const exchangeReturnId=String(formData.get("exchange_return_id")??"");
+ if(exchangeReturnId){
+  const {error:exchangeError}=await supabase.rpc("link_sale_return_exchange",{p_tenant_id:tenantId,p_return_id:exchangeReturnId,p_exchange_sale_id:data});
+  if(exchangeError){console.error("[sales] exchange link failed",{code:exchangeError.code,message:exchangeError.message});redirect("/workspace/sales/"+data+"?exchange_link=error");}
+ }
+ revalidatePath("/workspace/sales");redirect("/workspace/sales/"+data+(exchangeReturnId?"?exchange_link=success":""));
 }
 export async function recordSaleReturn(formData:FormData){
  const {supabase,tenantId}=await context("sales.return");
