@@ -3,9 +3,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
-async function ctx(roles:string[]=["owner","admin","branch_manager","storekeeper"]){
+import { hasWorkspaceCapability, type WorkspaceCapability } from "@/lib/firebase/workspace-permissions";
+async function ctx(capability:WorkspaceCapability="purchase.manage"){
  const supabase=await createClient();const {tenantId,role}=await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
- if(!roles.includes(role))redirect("/workspace");
+ if(!hasWorkspaceCapability(role,capability))redirect("/workspace");
  return {supabase,tenantId};
 }
 export async function createPurchaseOrder(formData:FormData){
@@ -27,7 +28,7 @@ export async function receivePurchase(formData:FormData){
  revalidatePath("/workspace/purchases");revalidatePath("/workspace/inventory");redirect("/workspace/purchases?created=receipt");
 }
 export async function paySupplier(formData:FormData){
- const {supabase,tenantId}=await ctx(["owner","admin","branch_manager","accountant"]);
+ const {supabase,tenantId}=await ctx("purchase.pay");
  const amount=Number(formData.get("amount"));
  if(!Number.isFinite(amount)||amount<=0)redirect("/workspace/purchases?error=payment");
  const {error}=await supabase.rpc("record_repairdesk_supplier_payment",{p_tenant_id:tenantId,p_supplier_id:String(formData.get("supplier_id")??""),p_branch_id:String(formData.get("branch_id")??""),p_amount:amount,p_method:String(formData.get("method")??""),p_reference:String(formData.get("reference")??"")||null,p_notes:String(formData.get("notes")??"")||null});
