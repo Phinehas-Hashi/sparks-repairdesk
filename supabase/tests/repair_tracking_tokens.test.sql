@@ -184,8 +184,8 @@ select is(
   (select count(*)::int from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
-    repeat('a', 64),
-    repeat('1', 64),
+    encode(digest('tracking-token-a', 'sha256'), 'hex'),
+    encode(hmac('111111', 'tracking-token-a', 'sha256'), 'hex'),
     true
   )),
   1,
@@ -256,7 +256,7 @@ set local role service_role;
 select set_config(
   'test.tracking_valid',
   (select 'valid:' || ticket_number || ':' || public_status
-   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('1', 64), repeat('1', 64))),
+   from public.lookup_repair_tracking_token(encode(digest('tracking-token-a', 'sha256'), 'hex'), encode(hmac('111111', 'tracking-token-a', 'sha256'), 'hex'), encode(hmac('111111', 'tracking-token-a', 'sha256'), 'hex'))),
   true
 );
 select set_config(
@@ -273,7 +273,7 @@ select is(current_setting('test.tracking_valid'), 'valid:SR-TEST-001:received',
 select set_config(
   'test.tracking_wrong_pin',
   (select count(*)::text
-   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('9', 64), repeat('f', 64))),
+   from public.lookup_repair_tracking_token(encode(digest('tracking-token-a', 'sha256'), 'hex'), encode(digest('tracking-token-9', 'sha256'), 'hex'), encode(hmac('000000', 'tracking-token-a', 'sha256'), 'hex'))),
   true
 );
 select is(current_setting('test.tracking_wrong_pin'), '0',
@@ -292,8 +292,8 @@ select is(
   (select count(*)::int from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
-    repeat('d', 64),
-    repeat('4', 64),
+    encode(digest('tracking-token-d', 'sha256'), 'hex'),
+    encode(hmac('444444', 'tracking-token-d', 'sha256'), 'hex'),
     true
   )),
   1,
@@ -305,13 +305,13 @@ set local role service_role;
 select set_config(
   'test.tracking_revoked',
   (select count(*)::text
-   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('3', 64), repeat('1', 64))),
+   from public.lookup_repair_tracking_token(encode(digest('tracking-token-a', 'sha256'), 'hex'), repeat('3', 64), encode(hmac('111111', 'tracking-token-a', 'sha256'), 'hex'))),
   true
 );
 select set_config(
   'test.tracking_reissued',
   (select 'valid:' || ticket_number
-   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('4', 64), repeat('4', 64))),
+   from public.lookup_repair_tracking_token(encode(digest('tracking-token-d', 'sha256'), 'hex'), encode(hmac('444444', 'tracking-token-d', 'sha256'), 'hex'), encode(hmac('444444', 'tracking-token-d', 'sha256'), 'hex'))),
   true
 );
 reset role;
@@ -325,13 +325,13 @@ select is(current_setting('test.tracking_reissued'), 'valid:SR-TEST-001',
 update private.repair_tracking_tokens
 set issued_at = now() - interval '2 hours',
     expires_at = now() - interval '1 minute'
-where token_hash = repeat('d', 64);
+where token_hash = encode(digest('tracking-token-d', 'sha256'), 'hex');
 
 set local role service_role;
 select set_config(
   'test.tracking_expired',
   (select count(*)::text
-   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('5', 64), repeat('4', 64))),
+   from public.lookup_repair_tracking_token(encode(digest('tracking-token-d', 'sha256'), 'hex'), repeat('5', 64), encode(hmac('444444', 'tracking-token-d', 'sha256'), 'hex'))),
   true
 );
 
@@ -373,8 +373,8 @@ select is(
   (select count(*)::int from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
-    repeat('7', 64),
-    repeat('7', 64),
+    encode(digest('tracking-token-7', 'sha256'), 'hex'),
+    encode(digest('tracking-token-7', 'sha256'), 'hex'),
     true
   )),
   1,
@@ -387,9 +387,9 @@ begin
   for i in 1..15 loop
     perform 1
     from public.lookup_repair_tracking_token(
-      repeat('7', 64),
+      encode(digest('tracking-token-7', 'sha256'), 'hex'),
       encode(digest('tracking-client-' || i::text, 'sha256'), 'hex'),
-      repeat('7', 64)
+      encode(digest('tracking-token-7', 'sha256'), 'hex')
     );
   end loop;
 end;
@@ -398,9 +398,9 @@ select set_config(
   'test.tracking_token_limited',
   (select result
    from public.lookup_repair_tracking_token(
-     repeat('7', 64),
+     encode(digest('tracking-token-7', 'sha256'), 'hex'),
      encode(digest('tracking-client-16', 'sha256'), 'hex'),
-     repeat('7', 64)
+     encode(digest('tracking-token-7', 'sha256'), 'hex')
    )),
   true
 );
@@ -419,8 +419,8 @@ select is(
   (select count(*)::int from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
-    repeat('9', 64),
-    repeat('9', 64),
+    encode(digest('tracking-token-9', 'sha256'), 'hex'),
+    encode(digest('tracking-token-9', 'sha256'), 'hex'),
     true
   )),
   1,
@@ -440,7 +440,7 @@ set local role service_role;
 select set_config(
   'test.tracking_manually_revoked',
   (select count(*)::text
-   from public.lookup_repair_tracking_token(repeat('9', 64), repeat('7', 64), repeat('9', 64))),
+   from public.lookup_repair_tracking_token(encode(digest('tracking-token-9', 'sha256'), 'hex'), encode(digest('tracking-token-7', 'sha256'), 'hex'), encode(digest('tracking-token-9', 'sha256'), 'hex'))),
   true
 );
 reset role;
@@ -454,8 +454,8 @@ select is(
   (select count(*)::int from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
-    repeat('8', 64),
-    repeat('8', 64),
+    encode(digest('tracking-token-8', 'sha256'), 'hex'),
+    encode(digest('tracking-token-8', 'sha256'), 'hex'),
     true
   )),
   1,
@@ -468,7 +468,7 @@ set local role service_role;
 select set_config(
   'test.tracking_closed',
   (select public_status
-   from public.lookup_repair_tracking_token(repeat('8', 64), repeat('8', 64), repeat('8', 64))),
+   from public.lookup_repair_tracking_token(encode(digest('tracking-token-8', 'sha256'), 'hex'), encode(digest('tracking-token-8', 'sha256'), 'hex'), encode(digest('tracking-token-8', 'sha256'), 'hex'))),
   true
 );
 reset role;
