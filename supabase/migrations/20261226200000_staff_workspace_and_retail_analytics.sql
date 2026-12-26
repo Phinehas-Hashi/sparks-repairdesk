@@ -238,20 +238,35 @@ end; $$;
 
 create or replace view public.retail_branch_daily_summary
 with (security_invoker=true) as
-with sale_costs as (
+with return_totals as (
+  select sr.tenant_id,sr.sale_id,
+         coalesce(sum(sri.line_total),0)::numeric(14,2) as returned_value,
+         coalesce(sum(sri.quantity*si.unit_cost) filter (where sr.restock),0)::numeric(14,2) as returned_cost,
+         coalesce(sum(sr.refund_amount),0)::numeric(14,2) as refund_amount
+  from public.sale_returns sr
+  join public.sale_return_items sri on sri.tenant_id=sr.tenant_id and sri.return_id=sr.id
+  join public.sale_items si on si.tenant_id=sri.tenant_id and si.id=sri.sale_item_id
+  group by sr.tenant_id,sr.sale_id
+), sale_costs as (
   select tenant_id,sale_id,
-         coalesce(sum(quantity*unit_cost),0)::numeric(14,2) as cost_of_goods_sold,
-         coalesce(sum(line_total-quantity*unit_cost),0)::numeric(14,2) as gross_margin
+         coalesce(sum(quantity*unit_cost),0)::numeric(14,2) as cost_of_goods_sold
   from public.sale_items group by tenant_id,sale_id
 )
 select s.tenant_id,s.branch_id,(s.created_at at time zone 'Africa/Nairobi')::date as sale_date,
        count(*) filter (where s.status<>'refunded') as transaction_count,
-       coalesce(sum(s.total_amount) filter (where s.status<>'refunded'),0)::numeric(14,2) as gross_sales,
-       coalesce(sum(s.amount_paid),0)::numeric(14,2) as amount_collected,
+       coalesce(sum(greatest(0,s.total_amount-
+         case when s.subtotal>0 then coalesce(rt.returned_value,0)*(s.total_amount/s.subtotal)
+              else coalesce(rt.returned_value,0) end)) filter (where s.status<>'refunded'),0)::numeric(14,2) as gross_sales,
+       coalesce(sum(greatest(0,s.amount_paid-coalesce(rt.refund_amount,0))),0)::numeric(14,2) as amount_collected,
        coalesce(sum(s.discount_amount),0)::numeric(14,2) as discounts,
-       coalesce(sum(sc.cost_of_goods_sold),0)::numeric(14,2) as cost_of_goods_sold,
-       coalesce(sum(sc.gross_margin),0)::numeric(14,2) as gross_margin
-from public.sales s left join sale_costs sc on sc.tenant_id=s.tenant_id and sc.sale_id=s.id
+       coalesce(sum(greatest(0,sc.cost_of_goods_sold-coalesce(rt.returned_cost,0))),0)::numeric(14,2) as cost_of_goods_sold,
+       coalesce(sum(greatest(0,s.total_amount-
+         case when s.subtotal>0 then coalesce(rt.returned_value,0)*(s.total_amount/s.subtotal)
+              else coalesce(rt.returned_value,0) end)
+         -greatest(0,sc.cost_of_goods_sold-coalesce(rt.returned_cost,0))) filter (where s.status<>'refunded'),0)::numeric(14,2) as gross_margin
+from public.sales s
+left join sale_costs sc on sc.tenant_id=s.tenant_id and sc.sale_id=s.id
+left join return_totals rt on rt.tenant_id=s.tenant_id and rt.sale_id=s.id
 group by s.tenant_id,s.branch_id,(s.created_at at time zone 'Africa/Nairobi')::date;
 grant select on public.retail_branch_daily_summary to authenticated;
 
