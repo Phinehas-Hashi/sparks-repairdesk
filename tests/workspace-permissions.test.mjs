@@ -8,6 +8,7 @@ test("owners and admins have the full operational capability set", () => {
       "repair.assign", "repair.work", "repair.customer_approval", "repair.collect",
       "repair.close", "repair.payment.record", "repair.warranty.submit",
       "repair.warranty.review", "inventory.manage", "inventory.allocate",
+      "finance.expense.record", "finance.cash.open", "finance.cash.close",
     ]) assert.equal(hasWorkspaceCapability(role, capability), true, `${role} has ${capability}`);
   }
 });
@@ -26,8 +27,14 @@ test("cashiers and accountants receive only their financial capabilities", () =>
   assert.equal(hasWorkspaceCapability("cashier", "repair.collect"), true);
   assert.equal(hasWorkspaceCapability("cashier", "repair.payment.record"), true);
   assert.equal(hasWorkspaceCapability("cashier", "repair.customer_approval"), false);
+  assert.equal(hasWorkspaceCapability("cashier", "finance.cash.open"), true);
+  assert.equal(hasWorkspaceCapability("cashier", "finance.cash.close"), true);
+  assert.equal(hasWorkspaceCapability("cashier", "finance.expense.record"), false);
   assert.equal(hasWorkspaceCapability("accountant", "repair.payment.record"), true);
   assert.equal(hasWorkspaceCapability("accountant", "repair.collect"), false);
+  assert.equal(hasWorkspaceCapability("accountant", "finance.expense.record"), true);
+  assert.equal(hasWorkspaceCapability("accountant", "finance.cash.close"), true);
+  assert.equal(hasWorkspaceCapability("accountant", "finance.cash.open"), false);
 });
 
 test("technicians can work only within ticket assignment checks and allocate parts", () => {
@@ -43,6 +50,13 @@ test("storekeepers manage stock but cannot approve customer repairs or collect d
   assert.equal(hasWorkspaceCapability("storekeeper", "inventory.allocate"), true);
   assert.equal(hasWorkspaceCapability("storekeeper", "repair.customer_approval"), false);
   assert.equal(hasWorkspaceCapability("storekeeper", "repair.collect"), false);
+});
+
+
+test("branch managers can perform all branch finance operations", () => {
+  assert.equal(hasWorkspaceCapability("branch_manager", "finance.expense.record"), true);
+  assert.equal(hasWorkspaceCapability("branch_manager", "finance.cash.open"), true);
+  assert.equal(hasWorkspaceCapability("branch_manager", "finance.cash.close"), true);
 });
 
 test("unknown and suspended role labels receive no capabilities", () => {
