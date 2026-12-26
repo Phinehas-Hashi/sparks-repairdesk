@@ -4,19 +4,20 @@ import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/firebase/workspace-context";
 import { getWorkspaceBranches } from "@/lib/firebase/workspace-branches";
 import WorkspaceSectionShell from "../workspace-section-shell";
-import { clockIn, clockOut, createTask, updateTaskStatus } from "./actions";
+import { clockIn, clockOut, createTask, updateTaskStatus, updateStaffAccess } from "./actions";
 
 const managerRoles = ["owner","admin","branch_manager"];
 const dateTime = (value: string) => new Date(value).toLocaleString("en-KE", { dateStyle:"medium", timeStyle:"short", timeZone:"Africa/Nairobi" });
 
 export default async function StaffWorkspacePage() {
   const supabase = await createClient(); const context = await getWorkspaceContext(supabase);
-  const { tenantId, userId, role } = context; const isManager = managerRoles.includes(role);
+  const { tenantId, userId, role } = context; const isManager = managerRoles.includes(role); const canManageAccounts = ["owner","admin"].includes(role);
   const branches = await getWorkspaceBranches(supabase,tenantId,userId,role);
-  const [{ data: tasks }, { data: shifts }, { data: members }, { data: activity }] = await Promise.all([
+  const [{ data: tasks }, { data: shifts }, { data: members }, { data: branchAssignments }, { data: activity }] = await Promise.all([
     supabase.from("staff_tasks").select("id,title,description,status,priority,due_at,assigned_to,branch_id,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
     supabase.from("staff_attendance").select("id,user_id,branch_id,clocked_in_at,clocked_out_at").eq("tenant_id",tenantId).order("clocked_in_at",{ascending:false}).limit(100),
     isManager ? supabase.from("tenant_members").select("user_id,role,status").eq("tenant_id",tenantId).eq("status","active") : Promise.resolve({data:[],error:null}),
+    isManager ? supabase.from("branch_memberships").select("user_id,branch_id").eq("tenant_id",tenantId) : Promise.resolve({data:[],error:null}),
     isManager ? supabase.from("workspace_activity_events").select("id,event_type,summary,created_at,actor_user_id,branch_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(50) : Promise.resolve({data:[],error:null}),
   ]);
   const myOpenShift = (shifts ?? []).find(s => s.user_id===userId && !s.clocked_out_at);
@@ -70,6 +71,16 @@ export default async function StaffWorkspacePage() {
       {isManager && <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
         <div className="border-b border-white/[.07] p-5"><div className="flex items-center gap-2"><Activity size={17} className="text-[#d8ad58]"/><h2 className="text-sm font-semibold">Activity history</h2></div><p className="mt-1 text-xs text-white/40">Recent task and attendance events across branches you can access.</p></div>
         {(activity??[]).length===0?<p className="p-8 text-center text-xs text-white/40">No staff activity recorded yet.</p>:<div className="divide-y divide-white/[.06]">{(activity??[]).map(e=><div key={e.id} className="flex flex-wrap justify-between gap-2 p-4 text-xs"><div><p className="text-white/75">{e.summary}</p><p className="mt-1 text-[10px] text-white/35">{e.event_type} · {e.actor_user_id?.slice(0,8)??"System"}</p></div><p className="text-[10px] text-white/40">{dateTime(e.created_at)}</p></div>)}</div>}
+      </section>}
+      {canManageAccounts && <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
+        <div className="border-b border-white/[.07] p-5"><h2 className="text-sm font-semibold">Staff accounts & permissions</h2><p className="mt-1 text-xs text-white/40">Change staff roles and branch access. Owner and administrator accounts are protected.</p></div>
+        <div className="divide-y divide-white/[.06]">{(members??[]).filter(m=>!["owner","admin"].includes(m.role)).map(member=>{const assigned=(branchAssignments??[]).filter(a=>a.user_id===member.user_id).map(a=>a.branch_id);return <form key={member.user_id} action={updateStaffAccess} className="grid gap-3 p-4 sm:grid-cols-[1fr_180px_1.4fr_auto] sm:items-center sm:px-5">
+          <input type="hidden" name="user_id" value={member.user_id}/>
+          <div><p className="text-xs font-medium">Staff · {member.user_id.slice(0,8)}</p><p className="mt-1 text-[10px] text-white/35">Current role: {member.role}</p></div>
+          <select name="role" defaultValue={member.role} className="rounded-lg border border-white/10 bg-[#101113] px-3 py-2 text-xs"><option value="branch_manager">Branch manager</option><option value="receptionist">Receptionist</option><option value="technician">Technician</option><option value="cashier">Cashier</option><option value="storekeeper">Storekeeper</option><option value="accountant">Accountant</option></select>
+          <div className="flex flex-wrap gap-x-3 gap-y-2">{branches.map(branch=><label key={branch.id} className="flex items-center gap-1.5 text-[10px] text-white/55"><input type="checkbox" name="branch_ids" value={branch.id} defaultChecked={assigned.includes(branch.id)}/>{branch.name}</label>)}</div>
+          <button className="rounded-lg border border-[#d8ad58]/40 px-3 py-2 text-[10px] font-medium text-[#e9c477]">Save access</button>
+        </form>;})}</div>
       </section>}
       {isManager && <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">
         <div className="border-b border-white/[.07] p-5"><div className="flex items-center gap-2"><Users size={17} className="text-[#d8ad58]"/><h2 className="text-sm font-semibold">Attendance register</h2></div></div>
