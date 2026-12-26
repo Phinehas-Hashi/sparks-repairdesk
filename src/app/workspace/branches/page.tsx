@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Building2, MapPin, Phone, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 import WorkspaceSectionShell from "../workspace-section-shell";
 import { createBranch } from "./actions";
 import Drawer from "@/components/drawer";
@@ -11,6 +12,7 @@ type Branch = { id: string; name: string; code: string; phone: string | null; em
 export default async function BranchesPage() {
   const supabase = await createClient();
   const { tenantId, role } = await getWorkspaceIdentity(supabase);
+  const canManageBranches = hasWorkspaceCapability(role, "branch.manage");
   const [{ data: branches, error }, { count: staffCount }, { data: capacity }] = await Promise.all([
     supabase.from("branches").select("id,name,code,phone,email,address,is_main,is_active,created_at")
       .eq("tenant_id", tenantId).order("is_main", { ascending: false }).order("name"),
@@ -31,7 +33,7 @@ export default async function BranchesPage() {
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Main branch</p><p className="mt-3 text-lg font-semibold">{rows.find((branch) => branch.is_main)?.name ?? "Not set"}</p></div>
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Active team members</p><p className="mt-3 text-2xl font-semibold">{staffCount ?? 0}</p></div>
       </section>
-      {["owner","admin"].includes(role) && <Drawer title="Add a branch" description="Create another business location. Available capacity is enforced by your subscription." trigger={<button type="button" className="rounded-lg bg-[#d8ad58] px-4 py-2.5 text-xs font-semibold text-[#171717]">Add branch</button>} size="md">
+      {canManageBranches && <Drawer title="Add a branch" description="Create another business location. Available capacity is enforced by your subscription." trigger={<button type="button" className="rounded-lg bg-[#d8ad58] px-4 py-2.5 text-xs font-semibold text-[#171717]">Add branch</button>} size="md">
 <div className="mb-4"><h2 className="text-sm font-semibold">Add a branch</h2><p className="mt-1 text-xs text-white/40">Available only to business owners and administrators. {limits ? `Capacity: ${limits.branch_count} of ${limits.branch_limit} branches in use.` : "Capacity is checked on the server against your subscription."}</p></div><form action={createBranch} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><input name="name" required maxLength={100} placeholder="Branch name" className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-xs text-white outline-none"/><input name="code" required maxLength={24} placeholder="Branch code" className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-xs uppercase text-white outline-none"/><input name="phone" type="tel" placeholder="Phone (optional)" className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-xs text-white outline-none"/><input name="email" type="email" placeholder="Email (optional)" className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-xs text-white outline-none"/><button type="submit" disabled={!!limits && limits.branch_count >= limits.branch_limit} className="rounded-xl bg-[#d8ad58] px-4 py-3 text-xs font-semibold text-[#17130a] disabled:cursor-not-allowed disabled:opacity-40">{limits && limits.branch_count >= limits.branch_limit ? "Branch limit reached" : "Create branch"}</button><input name="address" maxLength={300} placeholder="Branch address (optional)" className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-xs text-white outline-none sm:col-span-2 xl:col-span-5"/></form>
 </Drawer>}
       <section className="rounded-xl border border-white/[.08] bg-[#191b1f]">
