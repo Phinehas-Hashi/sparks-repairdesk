@@ -61,4 +61,46 @@ grant execute on function public.platform_founder_set_tenant_status(uuid,text,te
 grant execute on function public.platform_founder_escalate_support_case(uuid,integer,text,uuid) to authenticated;
 grant execute on function public.platform_founder_save_configuration(text,jsonb,text) to authenticated;
 grant execute on function public.platform_founder_system_snapshot() to authenticated;
+
+drop policy if exists platform_configuration_founder_read on public.platform_configuration;
+create policy platform_configuration_founder_read on public.platform_configuration
+  for select to authenticated using (private.is_platform_operator(array['owner']));
+grant select on public.platform_configuration to authenticated;
+drop policy if exists platform_health_snapshots_founder_read on public.platform_health_snapshots;
+create policy platform_health_snapshots_founder_read on public.platform_health_snapshots
+  for select to authenticated using (private.is_platform_operator(array['owner']));
+grant select on public.platform_health_snapshots to authenticated;
+
+create or replace function public.platform_founder_support_queue(p_limit integer default 100)
+returns table(
+  case_id uuid, tenant_id uuid, tenant_name text, subject text, description text,
+  category text, priority text, status text, opened_by_email text, assigned_to_email text,
+  created_at timestamptz, updated_at timestamptz, resolved_at timestamptz, note_count bigint,
+  escalation_level integer, escalation_reason text, escalated_at timestamptz
+)
+language plpgsql stable security definer set search_path = ''
+as $function$
+begin
+  if not private.is_platform_operator(array['owner']) then
+    raise exception 'Founder access required' using errcode = '42501';
+  end if;
+  return query
+  select c.id, c.tenant_id, t.name, c.subject, c.description, c.category, c.priority, c.status,
+    opener.email, assignee.email, c.created_at, c.updated_at, c.resolved_at,
+    (select count(*) from public.platform_support_case_notes n where n.case_id=c.id),
+    c.escalation_level, c.escalation_reason, c.escalated_at
+  from public.platform_support_cases c
+  left join public.tenants t on t.id=c.tenant_id
+  left join private.app_users opener on opener.id=c.opened_by_app_user_id
+  left join private.app_users assignee on assignee.id=c.assigned_to_app_user_id
+  order by
+    case c.status when 'open' then 0 when 'in_progress' then 1 when 'waiting_customer' then 2 when 'resolved' then 3 else 4 end,
+    case c.priority when 'urgent' then 0 when 'high' then 1 when 'normal' then 2 else 3 end,
+    c.updated_at desc
+  limit greatest(1,least(coalesce(p_limit,100),300));
+end;
+$function$;
+revoke all on function public.platform_founder_support_queue(integer) from public, anon, authenticated;
+grant execute on function public.platform_founder_support_queue(integer) to authenticated;
+
 commit;
