@@ -16,5 +16,5 @@ export default async function WorkspaceSectionShell({ children }: { children: Re
   const { count: unreadCount } = await supabase.from("business_notifications")
     .select("id", { count: "exact", head: true }).eq("tenant_id", tenantId)
     .eq("recipient_user_id", userId).is("read_at", null).is("archived_at", null);
-  return <WorkspaceSectionShellClient enabledModules={enabledModules} unreadCount={unreadCount ?? 0} canConfigure={role === "owner"}>{children}</WorkspaceSectionShellClient>;
+  return <WorkspaceSectionShellClient enabledModules={enabledModules} unreadCount={unreadCount ?? 0} canConfigure={role === "owner"} canViewAnalytics={["owner","admin","branch_manager","accountant"].includes(role)}>{children}</WorkspaceSectionShellClient>;
 }
