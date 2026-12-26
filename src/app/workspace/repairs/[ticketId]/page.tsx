@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-reac
 import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
 import { allocateRepairPart } from "../../inventory/actions";
+import { recordRepairPayment, submitWarrantyClaim, updateWarrantyClaim } from "./commercial-actions";
 import TrackingTokenPanel from "./tracking-token-panel";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
@@ -53,6 +54,18 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
     .order("created_at",{ascending:false});
   type UsedPart = {id:string;quantity:number;unit_cost:number;created_at:string;inventory_products:{name:string;sku:string;unit:string}|null};
   const usedParts = (usedPartRows??[]) as unknown as UsedPart[];
+  const [{data:paymentRows},{data:claimRows}] = await Promise.all([
+    supabase.from("repair_payments").select("id,amount,payment_method,reference,received_at").eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id).order("received_at",{ascending:false}),
+    supabase.from("repair_warranty_claims").select("id,claim_number,description,status,resolution_note,submitted_at,reviewed_at,resolved_at").eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id).order("submitted_at",{ascending:false})
+  ]);
+  type RepairPayment = {id:string;amount:number;payment_method:string;reference:string|null;received_at:string};
+  type WarrantyClaim = {id:string;claim_number:string;description:string;status:string;resolution_note:string|null;submitted_at:string;reviewed_at:string|null;resolved_at:string|null};
+  const payments=(paymentRows??[]) as RepairPayment[];
+  const claims=(claimRows??[]) as WarrantyClaim[];
+  const paidTotal=payments.reduce((sum,p)=>sum+Number(p.amount),0);
+  const balance=Math.max(0,Number(ticket.estimate_amount??0)-paidTotal);
+  const warrantyExpiry=ticket.collected_at&&ticket.warranty_days>0 ? new Date(new Date(ticket.collected_at).getTime()+ticket.warranty_days*86400000) : null;
+  const warrantyActive=Boolean(warrantyExpiry&&warrantyExpiry.getTime()>=Date.now());
   const { data: stockRows } = await supabase.from("branch_stock")
     .select("product_id,quantity,inventory_products(id,sku,name,unit)")
     .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).gt("quantity",0);
@@ -89,8 +102,9 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
       </div>
     </header>
     <div className="mx-auto grid max-w-6xl gap-5 p-4 sm:p-7 lg:grid-cols-[1.4fr_.8fr]">
+      {query.updated&&query.updated!=="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">{query.updated==="payment"?"Repair payment recorded.":"Warranty claim updated."}</p>}
       {query.updated==="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">Ticket updated successfully.</p>}
-      {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":"The requested action is not valid for the current ticket stage."}</p>}
+      {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":query.error==="payment"?"Payment could not be recorded. Check amount, balance, reference and permissions.":query.error==="warranty-claim"?"Warranty claim could not be submitted or updated. Check warranty period and claim status.":"The requested action is not valid for the current ticket stage."}</p>}
       <section className="space-y-5">
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <div className="flex items-start gap-3"><div className="rounded-lg bg-[#f2b84b]/10 p-3 text-[#f2b84b]"><Smartphone size={20}/></div><div><h1 className="text-lg font-semibold">{[ticket.brand,ticket.model,ticket.device_type].filter(Boolean).join(" ")}</h1><p className="mt-1 text-xs text-white/40">Received {date(ticket.created_at)}</p></div></div>
@@ -157,6 +171,32 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
             <button type="submit" disabled={availableParts.length===0} className={button}>{availableParts.length===0?"No stock available":"Allocate parts to repair"}</button>
           </form>
         </section>}
+        <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <h2 className="text-sm font-semibold">Repair payments</h2>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+            <div><p className="text-white/40">Estimate</p><p className="mt-1 font-semibold">KSh {Number(ticket.estimate_amount??0).toLocaleString("en-KE")}</p></div>
+            <div><p className="text-white/40">Paid</p><p className="mt-1 font-semibold text-emerald-200">KSh {paidTotal.toLocaleString("en-KE")}</p></div>
+            <div><p className="text-white/40">Balance</p><p className="mt-1 font-semibold text-[#ffd27a]">KSh {balance.toLocaleString("en-KE")}</p></div>
+          </div>
+          {payments.length>0&&<div className="mt-4 space-y-2 border-t border-white/[.07] pt-3">{payments.map(p=><div key={p.id} className="flex justify-between gap-3 text-xs"><div><p>{p.payment_method.replace("_"," ").toUpperCase()}</p><p className="mt-1 text-[10px] text-white/40">{date(p.received_at)}{p.reference?" · "+p.reference:""}</p></div><p className="shrink-0">KSh {Number(p.amount).toLocaleString("en-KE")}</p></div>)}</div>}
+          {["owner","admin","branch_manager","receptionist","cashier","accountant"].includes(role)&&ticket.estimate_amount!==null&&balance>0&&["ready","collected"].includes(ticket.status)&&<form action={recordRepairPayment} className="mt-4 space-y-3 border-t border-white/[.07] pt-4">
+            <input type="hidden" name="ticket_id" value={ticket.id}/>
+            <label className="block text-[11px] text-white/50">Amount received (KSh)<input name="amount" required type="number" min="0.01" max={balance} step="0.01" className={field}/></label>
+            <label className="block text-[11px] text-white/50">Payment method<select name="method" required className={field}><option value="cash">Cash</option><option value="mpesa">M-Pesa</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option></select></label>
+            <label className="block text-[11px] text-white/50">Transaction / receipt reference<input name="reference" maxLength={120} className={field}/></label>
+            <label className="block text-[11px] text-white/50">Notes<input name="notes" maxLength={1000} className={field}/></label>
+            <button type="submit" className={button}>Record payment</button>
+          </form>}
+          {balance===0&&ticket.estimate_amount!==null&&<p className="mt-3 text-xs text-emerald-200">The recorded estimate is fully paid.</p>}
+        </section>
+        <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <h2 className="text-sm font-semibold">Warranty claims</h2>
+          <p className="mt-1 text-xs text-white/40">{warrantyExpiry?(warrantyActive?"Warranty active until ":"Warranty expired on ")+date(warrantyExpiry.toISOString()):"No active warranty period is recorded."}</p>
+          {claims.length===0?<p className="mt-3 text-xs text-white/40">No warranty claims recorded.</p>:<div className="mt-4 space-y-4">{claims.map(claim=><div key={claim.id} className="border-t border-white/[.07] pt-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold">{claim.claim_number}</p><span className="rounded-full bg-white/[.06] px-2 py-1 text-[10px] text-[#ffd27a]">{claim.status.replace("_"," ")}</span></div><p className="mt-2 whitespace-pre-wrap text-xs text-white/65">{claim.description}</p><p className="mt-1 text-[10px] text-white/35">Submitted {date(claim.submitted_at)}</p>{claim.resolution_note&&<p className="mt-2 text-xs text-white/50">Note: {claim.resolution_note}</p>}
+            {isManager&&<form action={updateWarrantyClaim} className="mt-3 space-y-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="claim_id" value={claim.id}/><label className="block text-[10px] text-white/45">Review / resolution note<input name="note" maxLength={1000} className={field}/></label><div className="flex flex-wrap gap-2">{claim.status==="submitted"&&<><button name="action" value="approve" className={button}>Approve</button><button name="action" value="reject" className={secondary}>Reject</button></>}{claim.status==="approved"&&<button name="action" value="start" className={button}>Start warranty work</button>}{claim.status==="in_progress"&&<button name="action" value="resolve" className={button}>Resolve claim</button>}</div></form>}
+          </div>)}</div>}
+          {isReception&&ticket.status==="collected"&&warrantyActive&&<form action={submitWarrantyClaim} className="mt-4 space-y-3 border-t border-white/[.07] pt-4"><input type="hidden" name="ticket_id" value={ticket.id}/><label className="block text-[11px] text-white/50">Customer's warranty issue<textarea name="description" required minLength={5} maxLength={2000} rows={4} className={field} placeholder="Describe the fault reported during the warranty period..."/></label><button type="submit" className={button}>Submit warranty claim</button></form>}
+        </section>
         <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <h2 className="text-sm font-semibold">Estimate & warranty</h2>
           <div className="mt-4 flex justify-between text-xs"><span className="text-white/40">Estimate</span><span>KSh {ticket.estimate_amount===null?"—":Number(ticket.estimate_amount).toLocaleString("en-KE")}</span></div>
