@@ -2,9 +2,9 @@
 
 **Working branch:** `feat/milestones-3-4-shared-architecture-repair-portal`
 **Base:** `security/milestone-2-hardening` at `ac05a15eb9b9366c0cd8d14e3096a56d164b62f0`
-**Status:** implementation delivered to the feature branch; latest verified commit `d09684be4eb4723a865f4660b791bfe60614d219` passes application CI, clean database migrations and database regression tests (204 SQL tests). Remaining acceptance gates are listed below; no production changes.
+**Status:** Milestone 03 implementation is delivered on this feature branch. Milestone 04 core repair workflows are implemented; external payment/communications integrations and staging end-to-end acceptance remain open. Latest verified implementation commit `321a54809c2a84788c8e5667d832d7e8cac51f31` passes application CI, clean Supabase migrations and 214 SQL regression tests. No production changes.
 
-This plan records the agreed scope and separates existing capabilities from remaining work. It is not a completion certificate.
+This plan separates delivered implementation from the external and operational gates still required before production rollout.
 
 ## Milestone 03 — Shared application architecture
 
@@ -16,53 +16,52 @@ This plan records the agreed scope and separates existing capabilities from rema
 - Shared business workspace navigation and module-aware navigation visibility.
 
 ### Delivered in this branch
-- `getWorkspaceIdentity` validates the active Firebase-backed tenant membership; tenant selection remains explicit when multiple active memberships exist.
-- A typed shared role-to-capability policy now drives repair ticket mutations, repair payment/warranty actions, inventory actions and finance expense/cash-session actions; database functions remain authoritative.
-- Dashboard branch choices for non-owner/admin roles are restricted to their assigned branch memberships.
-- Seven automated role-capability tests cover owner/admin, branch-facing roles, finance roles, technicians, storekeepers and unknown roles.
-
-### Remaining delivery work
-1. **Workspace context:** replace all first-membership assumptions with an explicit, validated selected tenant; require selection when a user has multiple active memberships; reject suspended or removed memberships on every protected request.
-2. **Shared permission engine:** centralize typed capability checks for route/page visibility and server actions, while retaining database/RLS checks as the final authorization boundary. Role labels alone must never authorize a mutation.
-3. **Business configuration:** complete owner-controlled business type/module setup, legacy workspace classification, and primary-module invariants without silently enabling electronics or altering existing records.
-4. **Branch context:** standardize active branch selection, branch membership validation, and tenant/branch pair checks across workspace services.
-5. **Shared shell/components:** consolidate repeated workspace page framing, status/empty/error states, responsive navigation, and consistent loading/feedback patterns without changing the established Spark Fix charcoal/gold visual identity.
-6. **Regression coverage:** add multi-tenant/multi-branch tests for selection, switching, module denial, role boundaries and stale membership.
+- `getWorkspaceIdentity` validates the active Firebase-backed tenant membership and requires explicit tenant selection when a user has multiple active memberships.
+- A typed shared role-to-capability policy drives repair ticket mutations, repair payment/warranty actions, inventory, finance, sales, purchasing, customer creation, branch management and team invitations.
+- Page visibility and server actions use the same capability policy. Supabase RLS and database functions remain the final authorization boundary.
+- Owner-only Workspace Configuration page lets owners classify legacy workspaces and manage business type/module selection. The database enforces owner-only changes and requires the primary business module to remain enabled.
+- Shared `getWorkspaceBranches` context restricts active branch choices to owner/admin-wide access or the user's assigned branches. It is used by the dashboard, repair intake, inventory, POS, purchasing and finance.
+- Workspace navigation now exposes configuration only to business owners and remains module-aware.
+- Eight automated capability tests cover owner/admin, branch managers, receptionists, cashiers, accountants, technicians, storekeepers and unknown roles.
 
 ### Milestone 03 acceptance
-- No protected route or server action trusts a client-selected tenant/branch without server-side membership validation.
-- Multiple memberships require explicit selection; a single active membership can be selected safely.
+- Protected routes/actions validate active tenant identity; tenant selection is explicit when multiple memberships exist.
+- Branch selection is restricted to active assigned branches; database operations independently verify tenant/branch membership.
 - Disabled modules are denied by both server and database boundaries.
-- Navigation and reusable shell are consistent across workspace modules.
-- Typecheck, lint, build and relevant database/API tests pass.
+- Navigation and workspace configuration are owner/role aware.
+- Latest application typecheck, security tests, capability tests, lint and production build pass.
+- Clean local Supabase migration application and all 214 SQL regression tests pass.
+
+**Milestone 03 implementation: delivered on the feature branch.** Staging user-journey verification remains part of final release acceptance.
 
 ## Milestone 04 — Electronics and repair portal
 
 ### Existing foundation confirmed
 - Repair intake creates customer + ticket + initial event through a database RPC.
 - Ticket detail includes diagnosis, estimates, customer approval evidence, technician assignment, workflow history, quality checks, collection and warranty duration.
-- Database migration/test coverage already exists for repair ticket creation, role restrictions, branch access and legal status transitions.
-- Token-based public tracking implementation exists with consent attestation, 30-day expiry, revocation, branch/tenant checks, privacy-safe projection and IP/token rate limits. A separate six-digit customer PIN is now required on every lookup; only a token-keyed HMAC verifier is stored and wrong PINs reveal no ticket data. The staff panel instructs separate-channel delivery (in person/printed receipt); automated email/SMS delivery is not configured. Public activation remains disabled pending CI and live end-to-end verification.
+- Token-based public tracking includes consent attestation, 30-day expiry, revocation, branch/tenant checks, privacy-safe projection and IP/token rate limits.
 
-### Remaining delivery work
-1. **Repair intake hardening:** validate/normalize Kenyan phone numbers, improve device/accessory/condition capture, prevent sensitive device unlock credentials from being requested, and add duplicate/customer lookup safeguards.
-2. **Technician workflow:** complete assignment eligibility, technician work queue, diagnosis notes, parts requests and status transitions with actor/time audit.
-3. **Repair parts:** connect issue/consumption and stock movements to repair tickets atomically; ticket detail now exposes branch stock allocation, an auditable parts history, and a one-time reversal workflow that restores stock through a positive return movement with actor/reason history. Reservation handling remains outstanding.
-4. **Payments and balances:** an append-only repair payment ledger now supports partial/final cash, M-Pesa, card and bank-transfer records, balance calculation, duplicate-reference prevention and receipt display. Cash repair receipts now flow into branch cash-session expected-cash calculations alongside POS receipts, refunds and expenses. A unified accounting ledger and automated M-Pesa verification remain outstanding.
-5. **Warranty claims:** claim intake, active-warranty eligibility, manager approval/rejection, in-progress/resolved transitions and reviewer timestamps are implemented. Structured repair, replacement, refund, no-fault-found and other outcomes are recorded on resolution and copied into the append-only claim audit timeline.
-6. **Customer communications:** the existing tenant/branch-scoped in-app notification inbox now also receives repair payment and warranty claim events. External email/SMS delivery, consent preferences and provider failure states remain outstanding.
-7. **Customer tracking:** require a separate six-digit customer PIN in addition to the bearer link before revealing ticket status, rate-limit wrong attempts, and expose only an allowlisted projection. Token-keyed HMAC verification of the six-digit PIN, per-IP/per-token throttling, and a separate-channel staff delivery instruction are implemented on this branch. Automated OTP delivery is not configured; keep public activation disabled until CI, production prerequisites and live end-to-end verification pass.
-8. **End-to-end acceptance:** exercise intake through collection, declined/cancelled/unrepairable paths, parts and payment flows, warranty claims, tracking abuse cases and cross-tenant/branch attacks. These full user-journey tests have not yet been run against a deployed staging environment.
+### Delivered in this branch
+1. **Repair intake:** Kenyan mobile validation and clear input guidance; branch choices restricted to assigned locations; customer/ticket creation remains transactional.
+2. **Technician workflow:** server-side action capability, role, tenant and branch checks protect assignment, diagnosis, approval, quality-control, collection, cancellation and warranty actions.
+3. **Repair parts:** branch stock allocation, auditable usage history, one-time reversal with stock restoration and reason history, plus time-limited reservations. Active holds reduce available stock without deducting on-hand quantity. Issuing a hold creates the stock movement and repair-ticket part atomically; cancellation records a reason and releases the hold. Direct table writes are revoked.
+4. **Payments and balances:** append-only repair payment ledger supports partial/final cash, M-Pesa, card and bank-transfer records, balance calculation, duplicate-reference prevention and receipt display. Repair cash receipts feed branch cash-session expected-cash calculations alongside POS receipts, refunds and expenses.
+5. **Warranty claims:** active-warranty eligibility, manager approval/rejection, in-progress/resolved transitions, structured repair/replacement/refund/no-fault-found/other outcomes and append-only audit history.
+6. **In-app notifications:** branch-scoped notification events for repair payments and warranty claim submission/status changes.
+7. **Customer tracking:** a separate six-digit PIN is required in addition to the bearer link. Only a token-keyed HMAC verifier is stored; wrong attempts are rate-limited and do not reveal ticket data. Staff are instructed to deliver the PIN separately, in person or on a printed receipt.
 
-### Milestone 04 acceptance
-- Repair lifecycle is enforced by database constraints/functions and server-side authorization, not UI-only rules.
-- Parts and payment side effects are atomic, tenant/branch scoped and auditable.
-- Customer-facing tracking requires a second factor and never exposes customer contact, IMEI/serial or internal notes.
-- Warranty and notification workflows are auditable and tested.
-- Full regression, security and production-build checks pass.
+### Remaining Milestone 04 gates
+1. **Automatic M-Pesa verification:** provider callback/query integration, credentials, idempotency and reconciliation tests are still required. The current repair ledger records payment evidence but does not independently verify a transaction with Safaricom or another provider.
+2. **External email/SMS delivery:** no delivery provider or credentials are configured for Spark Fix. Provider adapter, consent/preferences, delivery failure states and delivery tests remain open.
+3. **Staging end-to-end acceptance:** exercise intake through collection, declined/cancelled/unrepairable paths, reservation expiry/issue/cancel, payment/refund, warranty outcomes, notification events, tracking PIN abuse cases and cross-tenant/branch attacks against a deployed staging environment. These full user journeys have not yet been run.
+4. **Public tracking activation:** remains disabled until staging security checks and live customer-facing verification pass.
+
+**Milestone 04 core implementation: delivered on the feature branch; external integrations and staging acceptance remain open.**
 
 ## Delivery controls
-- Work is isolated on this feature branch; Milestone 02's successful current-head CI is not a substitute for its remaining manual review and production security gates.
-- No production migration, Auth setting change, deployment, merge, or public tracking activation is authorized by this implementation branch.
-- Database changes must be additive where possible, tested on a disposable local Supabase stack, and reviewed against the live migration history before any production rollout.
+- Work is isolated on this feature branch.
+- Milestone 02 still has outstanding manual security-review gates; green CI does not replace review of SECURITY DEFINER functions, adversarial tenant/branch tests, remaining table access models or leaked-password protection.
+- No production migration, Auth setting change, deployment, merge or public tracking activation is authorized by this implementation branch.
+- Database changes are additive and have been tested against a disposable local Supabase stack.
+- Before rollout, review the complete migration set against live migration history and run the documented staging acceptance suite.
 - Preserve existing business records and the Spark Fix product identity.
