@@ -615,5 +615,64 @@ select is(
   'expected cash includes the repair cash receipt'
 );
 
+-- Warranty claim resolution must record a structured disposition and audit it.
+insert into public.repair_tickets(
+  id,tenant_id,branch_id,customer_id,ticket_number,device_type,reported_fault,
+  received_by,status,estimate_amount,collected_at,warranty_days
+)
+select '40000000-0000-4000-8000-000000000004',
+       '10000000-0000-4000-8000-000000000001',
+       '20000000-0000-4000-8000-000000000001',
+       '30000000-0000-4000-8000-000000000001',
+       'SR-TEST-004','Phone','Warranty outcome test repair',
+       app_user_id,'collected',1000,now(),30
+from private.firebase_identity_map where firebase_uid='tracking-owner-001';
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+select set_config(
+  'test.warranty_claim_id',
+  public.submit_repair_warranty_claim(
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000004',
+    'Screen has failed again during the active warranty period'
+  )::text,
+  true
+);
+select public.update_repair_warranty_claim(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('test.warranty_claim_id')::uuid,
+  'approve','Approved under warranty',null
+);
+select public.update_repair_warranty_claim(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('test.warranty_claim_id')::uuid,
+  'start','Warranty work started',null
+);
+select public.update_repair_warranty_claim(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('test.warranty_claim_id')::uuid,
+  'resolve','Defective screen replaced under warranty','replacement'
+);
+reset role;
+
+select is(
+  (select resolution_type from public.repair_warranty_claims
+   where id=current_setting('test.warranty_claim_id')::uuid),
+  'replacement',
+  'resolved warranty claim stores its structured repair or replacement outcome'
+);
+select is(
+  (select resolution_type from public.repair_warranty_claim_events
+   where claim_id=current_setting('test.warranty_claim_id')::uuid
+     and to_status='resolved'),
+  'replacement',
+  'warranty audit history records the structured resolution outcome'
+);
+
 select * from finish();
 rollback;
