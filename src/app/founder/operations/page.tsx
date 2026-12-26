@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { escalateSupportCase, changeBusinessAccountStatus } from "./actions";
 import { AlertTriangle, Building2, LifeBuoy } from "lucide-react";
 
-type CaseRow={case_id:string;subject:string;description?:string;tenant_name?:string;priority:string;status:string;category?:string;escalation_level?:number;created_at:string};
+type CaseRow={case_id:string;subject:string;description?:string;tenant_name?:string;priority:string;status:string;category?:string;escalation_level?:number;escalation_reason?:string;escalated_at?:string;assigned_to_email?:string;created_at:string};
 type BusinessRow={id:string;name:string;status:string;plan_code?:string};
 const card="rounded-2xl border border-white/[.08] bg-[#15181d] p-5";
 const input="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none focus:border-[#d8ad58]/60";
@@ -24,7 +24,7 @@ export default async function FounderOperations(){
   </section>
   <section className="space-y-3"><div><h2 className="text-lg font-semibold">Support escalation</h2><p className="text-xs text-white/40">Level 1: team lead  -  Level 2: senior operations  -  Level 3: founder / urgent incident.</p></div>
    {caseError?<p className="text-sm text-rose-300">Support queue could not be loaded: {caseError.message}</p>:queue.length===0?<div className={card}><p className="text-sm text-white/50">No open support cases in the queue.</p></div>:queue.map(c=><article key={c.case_id} className={card}>
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-medium">{c.subject}</p><p className="mt-1 text-xs text-white/40">{c.tenant_name??"Business account"}  -  {c.category??"General"}  -  {c.status}</p></div><div className="text-right text-xs text-white/45"><p>{c.priority} priority</p><p>Level {c.escalation_level??0}</p></div></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-medium">{c.subject}</p><p className="mt-1 text-xs text-white/40">{c.tenant_name??"Business account"}  -  {c.category??"General"}  -  {c.status}  -  Assigned: {c.assigned_to_email??"Unassigned"}</p></div><div className="text-right text-xs text-white/45"><p>{c.priority} priority</p><p>Level {c.escalation_level??0}</p></div></div>
     <form action={escalateSupportCase} className="mt-4 grid gap-2 sm:grid-cols-[120px_1fr_auto]"><input type="hidden" name="case_id" value={c.case_id}/><select name="level" className={input} defaultValue={String(Math.max(1,(c.escalation_level??0)+1))}><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option></select><input name="reason" minLength={8} required placeholder="Reason for escalation" className={input}/><button className={button}>Escalate</button></form>
    </article>)}
   </section>

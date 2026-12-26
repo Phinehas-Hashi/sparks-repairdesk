@@ -39,6 +39,8 @@ if p_value is null or length(coalesce(p_description,'')) not between 4 and 240 t
 if p_key='maintenance_mode' and jsonb_typeof(p_value)<>'boolean' then raise exception 'Maintenance mode must be boolean'; end if;
 if p_key='support_escalation_hours' and (jsonb_typeof(p_value)<>'number' or (p_value#>>'{}')::numeric not between 1 and 168) then raise exception 'Escalation hours must be between 1 and 168'; end if;
 if p_key='default_trial_days' and (jsonb_typeof(p_value)<>'number' or (p_value#>>'{}')::numeric not between 1 and 90) then raise exception 'Trial days must be between 1 and 90'; end if;
+if p_key='incident_banner' and (jsonb_typeof(p_value)<>'string' or length(p_value#>>'{}')>500) then raise exception 'Incident banner must be text up to 500 characters'; end if;
+if p_key='support_contact_email' and (jsonb_typeof(p_value)<>'string' or ((p_value#>>'{}')<>'' and (p_value#>>'{}') !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$')) then raise exception 'Enter a valid support email address'; end if;
 select jsonb_build_object('value',value,'description',description) into v_before from public.platform_configuration where key=p_key;
 insert into public.platform_configuration(key,value,description,updated_by_app_user_id,updated_at) values(p_key,p_value,trim(p_description),v_actor,now()) on conflict(key) do update set value=excluded.value,description=excluded.description,updated_by_app_user_id=excluded.updated_by_app_user_id,updated_at=now();
 insert into public.platform_commercial_audit(actor_app_user_id,action,entity_type,before_state,after_state) values(v_actor,'platform_configuration_updated','configuration',coalesce(v_before,'{}'::jsonb),jsonb_build_object('key',p_key,'value',p_value,'description',p_description));

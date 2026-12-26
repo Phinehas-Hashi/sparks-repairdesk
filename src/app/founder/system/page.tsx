@@ -16,9 +16,9 @@ export default async function FounderSystem(){
  const configs=(configurations??[]) as Config[];
  const value=(key:string,fallback:string)=>String(configs.find(x=>x.key===key)?.value??fallback).replace(/^"|"$/g,"");
  const settings=[
-  {key:"maintenance_mode",label:"Maintenance mode",type:"boolean",initial:value("maintenance_mode","false"),description:"Controls the platform maintenance flag. Does not expose or modify credentials."},
-  {key:"support_escalation_hours",label:"Support escalation window (hours)",type:"number",initial:value("support_escalation_hours","24"),description:"Operational target before unresolved support issues should be escalated."},
-  {key:"default_trial_days",label:"Default trial length (days)",type:"number",initial:value("default_trial_days","7"),description:"Default trial policy for newly provisioned business accounts."},
+  {key:"maintenance_mode",label:"Maintenance mode",type:"boolean",initial:value("maintenance_mode","false"),description:"Stores the maintenance-mode flag for founder operations; this setting does not independently block customer traffic."},
+  {key:"support_escalation_hours",label:"Support escalation window (hours)",type:"number",initial:value("support_escalation_hours","24"),description:"Manual escalation target in hours; automatic escalation scheduling is not enabled by this setting."},
+  {key:"default_trial_days",label:"Default trial length (days)",type:"number",initial:value("default_trial_days","7"),description:"Default trial policy value for future provisioning integration; existing trials are unchanged."},
   {key:"incident_banner",label:"Incident banner",type:"text",initial:value("incident_banner",""),description:"Founder-managed incident notice text. Empty means no notice."},
   {key:"support_contact_email",label:"Support contact email",type:"email",initial:value("support_contact_email",""),description:"Published support contact address."}
  ];
