@@ -55,7 +55,7 @@ create or replace function public.record_repair_payment(
  p_reference text default null,p_notes text default null
 ) returns uuid language plpgsql security definer set search_path='' as $$
 declare
- v_user uuid:=auth.uid(); v_role text; v_ticket public.repair_tickets%rowtype;
+ v_user uuid:=private.current_app_user_id(); v_role text; v_ticket public.repair_tickets%rowtype;
  v_paid numeric; v_id uuid; v_reference text:=nullif(trim(p_reference),'');
 begin
  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
@@ -93,7 +93,7 @@ create or replace function public.submit_repair_warranty_claim(
  p_tenant_id uuid,p_ticket_id uuid,p_description text
 ) returns uuid language plpgsql security definer set search_path='' as $$
 declare
- v_user uuid:=auth.uid(); v_role text; v_ticket public.repair_tickets%rowtype;
+ v_user uuid:=private.current_app_user_id(); v_role text; v_ticket public.repair_tickets%rowtype;
  v_id uuid; v_number text;
 begin
  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
@@ -127,7 +127,7 @@ end; $$;
 create or replace function public.update_repair_warranty_claim(
  p_tenant_id uuid,p_claim_id uuid,p_action text,p_note text default null
 ) returns void language plpgsql security definer set search_path='' as $$
-declare v_user uuid:=auth.uid(); v_role text; v_claim public.repair_warranty_claims%rowtype;
+declare v_user uuid:=private.current_app_user_id(); v_role text; v_claim public.repair_warranty_claims%rowtype;
 begin
  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
  select tm.role into v_role from public.tenant_members tm
