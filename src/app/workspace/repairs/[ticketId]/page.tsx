@@ -72,22 +72,27 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   // Server component request-time check; the timestamp is intentionally evaluated once per request.
   // eslint-disable-next-line react-hooks/purity
   const warrantyActive=Boolean(warrantyExpiry&&warrantyExpiry.getTime()>=Date.now());
-  const [{ data: stockRows }, { data: reservationRows }] = await Promise.all([
+  const [{ data: stockRows }, { data: reservationRows }, { data: ticketReservationRows }] = await Promise.all([
     supabase.from("branch_stock")
       .select("product_id,quantity,inventory_products(id,sku,name,unit)")
       .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).gt("quantity",0),
     supabase.from("repair_part_reservations")
       .select("id,repair_ticket_id,product_id,quantity,status,expires_at,reserved_at,inventory_products(name,sku,unit)")
-      .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id)
+      .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).eq("status","reserved")
+      .order("reserved_at",{ascending:false}),
+    supabase.from("repair_part_reservations")
+      .select("id,repair_ticket_id,product_id,quantity,status,expires_at,reserved_at,cancellation_note,inventory_products(name,sku,unit)")
+      .eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id)
       .order("reserved_at",{ascending:false})
   ]);
   type StockRow = { product_id:string; quantity:number; inventory_products:{id:string;sku:string;name:string;unit:string}|null };
   type PartReservation = {id:string;repair_ticket_id:string;product_id:string;quantity:number;status:string;expires_at:string;reserved_at:string;cancellation_note:string|null;inventory_products:{name:string;sku:string;unit:string}|null};
-  const partReservations = (reservationRows??[]) as unknown as PartReservation[];
+  const activeReservationRows = (reservationRows??[]) as unknown as PartReservation[];
+  const partReservations = (ticketReservationRows??[]) as unknown as PartReservation[];
   // Request-time expiry evaluation keeps expired holds out of the available-stock calculation.
   // eslint-disable-next-line react-hooks/purity
   const reservationCheckTime = Date.now();
-  const activeReservations = partReservations.filter(item=>item.status==="reserved"&&new Date(item.expires_at).getTime()>reservationCheckTime);
+  const activeReservations = activeReservationRows.filter(item=>item.status==="reserved"&&new Date(item.expires_at).getTime()>reservationCheckTime);
   const availableParts = ((stockRows??[]) as unknown as StockRow[]).map(item=>{
     const held=activeReservations.filter(reservation=>reservation.product_id===item.product_id)
       .reduce((total,reservation)=>total+Number(reservation.quantity),0);
@@ -186,7 +191,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
               <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-medium">{reservation.inventory_products?.name??"Inventory item"}</p><p className="mt-1 text-[10px] text-white/40">{reservation.inventory_products?.sku??"—"} · {reservation.quantity} units · reserved {date(reservation.reserved_at)}</p></div><span className={`rounded-full px-2 py-1 text-[10px] ${active?"bg-[#f2b84b]/10 text-[#ffd27a]":"bg-white/[.06] text-white/40"}`}>{active?"Reserved":"Expired"}</span></div>
               <p className="mt-2 text-[10px] text-white/35">{reservation.status==="issued"?"Issued ":reservation.status==="cancelled"?"Cancelled ":active?"Expires ":"Expired "}{date(reservation.expires_at)}</p>{reservation.cancellation_note&&<p className="mt-1 text-[10px] text-white/40">Cancellation reason: {reservation.cancellation_note}</p>}
               {canAllocateParts&&reservation.status==="reserved"&&active&&<div className="mt-3 flex flex-wrap gap-2">
-                <form action={issueRepairPartReservation}><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="reservation_id" value={reservation.id}/><button type="submit" className={button}>Issue parts</button></form>
+                {(ticket.status==="awaiting_parts"||ticket.status==="in_repair")&&<form action={issueRepairPartReservation}><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="reservation_id" value={reservation.id}/><button type="submit" className={button}>Issue parts</button></form>}
                 <form action={cancelRepairPartReservation} className="flex min-w-0 flex-1 gap-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="reservation_id" value={reservation.id}/><input name="note" required minLength={3} maxLength={1000} placeholder="Cancellation reason" className={field}/><button type="submit" className={secondary}>Cancel</button></form>
               </div>}
               {canAllocateParts&&reservation.status==="reserved"&&!active&&<form action={cancelRepairPartReservation} className="mt-3 flex gap-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="reservation_id" value={reservation.id}/><input name="note" required minLength={3} maxLength={1000} placeholder="Reason for closing expired hold" className={field}/><button type="submit" className={secondary}>Close expired hold</button></form>}
