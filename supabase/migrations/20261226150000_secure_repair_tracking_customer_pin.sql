@@ -127,7 +127,7 @@ revoke all on function public.lookup_repair_tracking_token(text,text,text) from 
 grant execute on function public.lookup_repair_tracking_token(text,text,text) to service_role;
 
 comment on column private.repair_tracking_tokens.verification_pin_hash is
-  'SHA-256 hash of the separate six-digit customer verification PIN; raw PIN is never stored.';
+  'HMAC-SHA-256 verifier of the separate six-digit customer PIN keyed by the high-entropy raw bearer token; neither raw PIN nor bearer token is stored.';
 comment on function public.lookup_repair_tracking_token(text,text,text) is
   'Returns the privacy-safe repair projection only when both the bearer token and separate customer PIN match; both failure modes are indistinguishable and rate limited.';
 
