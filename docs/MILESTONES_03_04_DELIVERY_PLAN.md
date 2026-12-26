@@ -1,0 +1,62 @@
+# Spark Fix — Milestones 03–04 Delivery Plan
+
+**Working branch:** `feat/milestones-3-4-shared-architecture-repair-portal`
+**Base:** `security/milestone-2-hardening` at `ac05a15eb9b9366c0cd8d14e3096a56d164b62f0`
+**Status:** implementation branch opened; no production changes.
+
+This plan records the agreed scope and separates existing capabilities from remaining work. It is not a completion certificate.
+
+## Milestone 03 — Shared application architecture
+
+### Existing foundation confirmed
+- Next.js modular monolith with Firebase identity and Supabase data access.
+- Separate business workspace, platform admin and founder route groups.
+- Tenant and branch membership tables, role templates and database authorization helpers.
+- Workspace module configuration for repairs, retail and electronics.
+- Shared business workspace navigation and module-aware navigation visibility.
+
+### Remaining delivery work
+1. **Workspace context:** replace all first-membership assumptions with an explicit, validated selected tenant; require selection when a user has multiple active memberships; reject suspended or removed memberships on every protected request.
+2. **Shared permission engine:** centralize typed capability checks for route/page visibility and server actions, while retaining database/RLS checks as the final authorization boundary. Role labels alone must never authorize a mutation.
+3. **Business configuration:** complete owner-controlled business type/module setup, legacy workspace classification, and primary-module invariants without silently enabling electronics or altering existing records.
+4. **Branch context:** standardize active branch selection, branch membership validation, and tenant/branch pair checks across workspace services.
+5. **Shared shell/components:** consolidate repeated workspace page framing, status/empty/error states, responsive navigation, and consistent loading/feedback patterns without changing the established Spark Fix charcoal/gold visual identity.
+6. **Regression coverage:** add multi-tenant/multi-branch tests for selection, switching, module denial, role boundaries and stale membership.
+
+### Milestone 03 acceptance
+- No protected route or server action trusts a client-selected tenant/branch without server-side membership validation.
+- Multiple memberships require explicit selection; a single active membership can be selected safely.
+- Disabled modules are denied by both server and database boundaries.
+- Navigation and reusable shell are consistent across workspace modules.
+- Typecheck, lint, build and relevant database/API tests pass.
+
+## Milestone 04 — Electronics and repair portal
+
+### Existing foundation confirmed
+- Repair intake creates customer + ticket + initial event through a database RPC.
+- Ticket detail includes diagnosis, estimates, customer approval evidence, technician assignment, workflow history, quality checks, collection and warranty duration.
+- Database migration/test coverage already exists for repair ticket creation, role restrictions, branch access and legal status transitions.
+- Token-based public tracking implementation exists, but production activation and OTP verification remain unconfirmed.
+
+### Remaining delivery work
+1. **Repair intake hardening:** validate/normalize Kenyan phone numbers, improve device/accessory/condition capture, prevent sensitive device unlock credentials from being requested, and add duplicate/customer lookup safeguards.
+2. **Technician workflow:** complete assignment eligibility, technician work queue, diagnosis notes, parts requests and status transitions with actor/time audit.
+3. **Repair parts:** connect parts reservation, issue/consumption, stock movements and reversal handling to repair tickets atomically; reject cross-tenant or cross-branch inventory references.
+4. **Payments and balances:** support deposits, partial/final payments, M-Pesa/cash recording, balances and printable receipts; reconcile repair revenue with the existing finance ledger without double-counting.
+5. **Warranty claims:** add claim intake, eligibility dates, decision/reason, repair/replacement outcome and auditable status history; do not silently rewrite original repair records.
+6. **Customer communications:** add consent-aware notifications for key milestones, with delivery provider configuration and failure states visible to staff.
+7. **Customer tracking:** verify production migration/runtime prerequisites, implement an additional customer verification factor (OTP) before revealing ticket status, rate-limit attempts, and expose only an allowlisted projection. Keep public activation disabled until live end-to-end verification passes.
+8. **End-to-end acceptance:** exercise intake through collection, declined/cancelled/unrepairable paths, parts and payment flows, warranty claims, tracking abuse cases and cross-tenant/branch attacks.
+
+### Milestone 04 acceptance
+- Repair lifecycle is enforced by database constraints/functions and server-side authorization, not UI-only rules.
+- Parts and payment side effects are atomic, tenant/branch scoped and auditable.
+- Customer-facing tracking requires a second factor and never exposes customer contact, IMEI/serial or internal notes.
+- Warranty and notification workflows are auditable and tested.
+- Full regression, security and production-build checks pass.
+
+## Delivery controls
+- Work is isolated on this feature branch; Milestone 02's successful current-head CI is not a substitute for its remaining manual review and production security gates.
+- No production migration, Auth setting change, deployment, merge, or public tracking activation is authorized by this implementation branch.
+- Database changes must be additive where possible, tested on a disposable local Supabase stack, and reviewed against the live migration history before any production rollout.
+- Preserve existing business records and the Spark Fix product identity.
