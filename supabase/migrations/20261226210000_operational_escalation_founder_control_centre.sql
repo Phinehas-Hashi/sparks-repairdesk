@@ -11,7 +11,7 @@ declare v_actor uuid:=private.current_app_user_id(); v_before jsonb; v_after jso
 begin
 if not private.is_platform_operator(array['owner']) then raise exception 'Founder access required' using errcode='42501'; end if;
 if p_status not in ('active','restricted','suspended','cancelled') then raise exception 'Unsupported business account status'; end if;
-if length(trim(coalesce(p_reason,'')))<8 or length(p_reason)>500 then raise exception 'Provide an account-management reason (;ßuÁ‚ùÁS500 characters)'; end if;
+if length(trim(coalesce(p_reason,'')))<8 or length(p_reason)>500 then raise exception 'Provide an account-management reason (8 to 500 characters)'; end if;
 select jsonb_build_object('id',id,'name',name,'status',status,'plan_code',plan_code) into v_before from public.tenants where id=p_tenant_id for update;
 if v_before is null then raise exception 'Business account not found'; end if;
 update public.tenants set status=p_status,updated_at=now() where id=p_tenant_id;
@@ -23,7 +23,7 @@ declare v_actor uuid:=private.current_app_user_id(); v_before jsonb; v_after jso
 begin
 if not private.is_platform_operator(array['owner']) then raise exception 'Founder access required' using errcode='42501'; end if;
 if p_level not between 1 and 3 then raise exception 'Escalation level must be 1, 2 or 3'; end if;
-if length(trim(coalesce(p_reason,'')))<8 or length(p_reason)>1000 then raise exception 'Provide an escalation reason (:È›y¯ßy”1000 characters)'; end if;
+if length(trim(coalesce(p_reason,'')))<8 or length(p_reason)>1000 then raise exception 'Provide an escalation reason (8 to 1000 characters)'; end if;
 select to_jsonb(c) into v_before from public.platform_support_cases c where c.id=p_case_id and c.status not in ('resolved','closed') for update;
 if v_before is null then raise exception 'Open support case not found'; end if;
 update public.platform_support_cases set escalation_level=p_level,escalated_at=now(),escalation_reason=trim(p_reason),last_escalated_by=v_actor,assigned_to_app_user_id=coalesce(p_assignee,assigned_to_app_user_id),priority=case when p_level=3 then 'urgent' when p_level=2 then 'high' else priority end,updated_at=now() where id=p_case_id;
