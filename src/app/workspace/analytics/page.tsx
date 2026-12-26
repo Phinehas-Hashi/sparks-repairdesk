@@ -15,8 +15,8 @@ export default async function RetailAnalyticsPage({searchParams}:{searchParams:P
  const branches=await getWorkspaceBranches(supabase,tenantId,userId,role);
  const days=[7,30,90].includes(Number(params.days))?Number(params.days):30;
  const selected=params.branch&&branches.some(b=>b.id===params.branch)?params.branch:"all";
- const from=new Date(Date.now()-days*86400000).toISOString();
- let query=supabase.from("retail_branch_daily_summary").select("branch_id,sale_date,transaction_count,gross_sales,amount_collected,discounts,cost_of_goods_sold,gross_margin").eq("tenant_id",tenantId).gte("sale_date",from.slice(0,10)).order("sale_date",{ascending:false});
+ const {data:cutoffDate,error:cutoffError}=await supabase.rpc("retail_analytics_start_date",{p_days:days});\n const cutoff=String(cutoffDate??"1970-01-01");const from=cutoff+"T00:00:00+03:00";
+ let query=supabase.from("retail_branch_daily_summary").select("branch_id,sale_date,transaction_count,gross_sales,amount_collected,discounts,cost_of_goods_sold,gross_margin").eq("tenant_id",tenantId).gte("sale_date",cutoff).order("sale_date",{ascending:false});
  if(selected!=="all")query=query.eq("branch_id",selected);
  const [{data:daily,error},{data:sales}] = await Promise.all([
   query,
@@ -36,7 +36,7 @@ export default async function RetailAnalyticsPage({searchParams}:{searchParams:P
   <header className="border-b border-white/[.08] px-4 py-4 sm:px-7"><div className="mx-auto flex max-w-[1450px] items-center justify-between"><div className="flex items-center gap-3"><Link href="/workspace/sales" className="rounded-lg border border-white/10 p-2 text-white/60"><ArrowLeft size={17}/></Link><div><p className="text-sm font-semibold">Retail analytics</p><p className="mt-1 text-[10px] text-white/35">Sales performance and gross margin · KES</p></div></div><Link href="/workspace/sales" className="text-xs text-[#ffd27a]">Open POS</Link></div></header>
   <div className="mx-auto max-w-[1450px] space-y-5 p-4 sm:p-7">
    <form action="/workspace/analytics" method="get" className="flex flex-wrap gap-2"><select name="days" defaultValue={String(days)} className="rounded-lg border border-white/10 bg-[#191b1f] px-3 py-2 text-xs"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><select name="branch" defaultValue={selected} className="rounded-lg border border-white/10 bg-[#191b1f] px-3 py-2 text-xs"><option value="all">All accessible branches</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select><button className="rounded-lg bg-[#d8ad58] px-4 py-2 text-xs font-semibold text-black">Apply filters</button></form>
-   {error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.06] p-3 text-xs text-rose-200">Analytics could not be loaded. Confirm the retail analytics migration has been applied to the target database.</p>}
+   {(error||cutoffError)&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.06] p-3 text-xs text-rose-200">Analytics could not be loaded. Confirm the retail analytics migration has been applied to the target database.</p>}
    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
     {[["Gross sales",money(total("gross_sales")),TrendingUp],["Payments collected",money(total("amount_collected")),Banknote],["Gross margin",money(total("gross_margin")),BarChart3],["Transactions",transactions.toLocaleString("en-KE"),Package]].map(([label,value,Icon])=><article key={String(label)} className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><div className="flex items-center justify-between"><p className="text-xs text-white/45">{String(label)}</p><span className="rounded-lg bg-[#d8ad58]/10 p-2 text-[#d8ad58]"><Icon size={17}/></span></div><p className="mt-4 text-xl font-semibold">{String(value)}</p></article>)}
    </section>
