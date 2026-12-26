@@ -18,7 +18,7 @@ export type WorkspaceCapability =
 
 const capabilitiesByRole: Record<string, readonly WorkspaceCapability[]> = {
   owner: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close"],
-  admin: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate"],
+  admin: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close"],
   branch_manager: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close"],
   receptionist: ["repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit"],
   cashier: ["repair.collect","repair.payment.record","finance.cash.open","finance.cash.close"],
