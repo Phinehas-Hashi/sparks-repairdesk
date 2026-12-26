@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 
 async function context(allowTechnician = false, requiredModules = ["retail", "electronics"]) {
   const supabase = await createClient();
   const { userId, tenantId, role } = await getWorkspaceIdentity(supabase, requiredModules);
-  if (!["owner","admin","branch_manager","storekeeper", ...(allowTechnician ? ["technician"] : [])].includes(role)) redirect("/workspace/inventory?error=access");
+  const capability = allowTechnician ? "inventory.allocate" : "inventory.manage";
+  if (!hasWorkspaceCapability(role, capability)) redirect("/workspace/inventory?error=access");
   return { supabase, userId, tenantId };
 }
 
