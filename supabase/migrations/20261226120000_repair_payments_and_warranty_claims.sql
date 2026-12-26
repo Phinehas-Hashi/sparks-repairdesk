@@ -8,7 +8,7 @@ create table public.repair_payments (
  payment_method text not null check(payment_method in ('cash','mpesa','card','bank_transfer')),
  reference text,
  notes text,
- received_by uuid not null references auth.users(id),
+ received_by uuid not null references private.app_users(id),
  received_at timestamptz not null default now(),
  foreign key(tenant_id,branch_id) references public.branches(tenant_id,id) on delete restrict,
  foreign key(tenant_id,repair_ticket_id) references public.repair_tickets(tenant_id,id) on delete restrict
@@ -27,8 +27,8 @@ create table public.repair_warranty_claims (
  status text not null default 'submitted'
    check(status in ('submitted','approved','rejected','in_progress','resolved')),
  resolution_note text,
- submitted_by uuid not null references auth.users(id),
- reviewed_by uuid references auth.users(id),
+ submitted_by uuid not null references private.app_users(id),
+ reviewed_by uuid references private.app_users(id),
  submitted_at timestamptz not null default now(),
  reviewed_at timestamptz,
  resolved_at timestamptz,
