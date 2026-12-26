@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     }
 
     const tokenHash = createHash("sha256").update(body.token, "utf8").digest("hex");
-    const verificationPinHash = createHash("sha256").update(body.verificationPin, "utf8").digest("hex");
+    const verificationPinHash = createHmac("sha256", body.token).update(body.verificationPin, "utf8").digest("hex");
     const requestFingerprint = createHash("sha256").update(clientIp, "utf8").digest("hex");
     const supabase = createSupabaseClient(url, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
