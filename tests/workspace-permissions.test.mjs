@@ -89,3 +89,23 @@ test("unknown and suspended role labels receive no capabilities", () => {
   assert.equal(hasWorkspaceCapability("unknown", "repair.work"), false);
   assert.equal(hasWorkspaceCapability("", "inventory.manage"), false);
 });
+
+test("staff workspace capabilities follow manager and assigned-staff roles", () => {
+  for (const role of ["owner", "admin"]) {
+    assert.equal(hasWorkspaceCapability(role, "staff.accounts.manage"), true);
+    assert.equal(hasWorkspaceCapability(role, "staff.tasks.assign"), true);
+    assert.equal(hasWorkspaceCapability(role, "staff.attendance.manage"), true);
+    assert.equal(hasWorkspaceCapability(role, "retail.analytics.view"), true);
+  }
+  assert.equal(hasWorkspaceCapability("branch_manager", "staff.accounts.manage"), false);
+  assert.equal(hasWorkspaceCapability("branch_manager", "staff.tasks.assign"), true);
+  assert.equal(hasWorkspaceCapability("branch_manager", "staff.attendance.manage"), true);
+  assert.equal(hasWorkspaceCapability("branch_manager", "retail.analytics.view"), true);
+  for (const role of ["technician", "receptionist", "cashier", "storekeeper", "accountant"]) {
+    assert.equal(hasWorkspaceCapability(role, "staff.tasks.update"), true);
+    assert.equal(hasWorkspaceCapability(role, "staff.accounts.manage"), false);
+    assert.equal(hasWorkspaceCapability(role, "staff.tasks.assign"), false);
+  }
+  assert.equal(hasWorkspaceCapability("accountant", "retail.analytics.view"), true);
+  assert.equal(hasWorkspaceCapability("technician", "retail.analytics.view"), false);
+});
