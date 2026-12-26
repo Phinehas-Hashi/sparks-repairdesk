@@ -61,7 +61,7 @@ begin
  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
  select tm.role into v_role from public.tenant_members tm
  where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
- if v_role not in ('owner','admin','branch_manager','receptionist','cashier','accountant') then
+ if v_role is null or v_role not in ('owner','admin','branch_manager','receptionist','cashier','accountant') then
   raise exception 'Not authorized to record repair payments' using errcode='42501';
  end if;
  if p_amount is null or p_amount<=0 or p_amount>100000000
@@ -99,7 +99,7 @@ begin
  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
  select tm.role into v_role from public.tenant_members tm
  where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
- if v_role not in ('owner','admin','branch_manager','receptionist') then
+ if v_role is null or v_role not in ('owner','admin','branch_manager','receptionist') then
   raise exception 'Not authorized to submit warranty claims' using errcode='42501';
  end if;
  if p_description is null or length(trim(p_description)) not between 5 and 2000 then
@@ -132,7 +132,7 @@ begin
  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
  select tm.role into v_role from public.tenant_members tm
  where tm.tenant_id=p_tenant_id and tm.user_id=v_user and tm.status='active';
- if v_role not in ('owner','admin','branch_manager') then
+ if v_role is null or v_role not in ('owner','admin','branch_manager') then
   raise exception 'Only managers may review warranty claims' using errcode='42501';
  end if;
  if p_action not in ('approve','reject','start','resolve')
