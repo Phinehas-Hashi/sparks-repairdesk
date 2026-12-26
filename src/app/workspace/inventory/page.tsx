@@ -9,7 +9,6 @@ import { createInventoryProduct, createInventorySupplier, recordStockMovement, t
 import Drawer from "@/components/drawer";
 
 type Params=Promise<{created?:string;error?:string;q?:string}>;
-type Branch={id:string;name:string;is_main:boolean};
 type Product={id:string;sku:string;name:string;category:string|null;unit:string;cost_price:number;selling_price:number;reorder_level:number};
 type Stock={branch_id:string;product_id:string;quantity:number;inventory_products:Product|null;branches:{name:string}|null};
 type Movement={id:string;movement_type:string;quantity_delta:number;created_at:string;reference:string|null;notes:string|null;inventory_products:{name:string;sku:string}|null;branches:{name:string}|null};
