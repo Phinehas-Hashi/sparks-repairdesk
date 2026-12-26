@@ -21,13 +21,14 @@ export type WorkspaceCapability =
   | "sales.create"
   | "sales.return"
   | "sales.payment"
+  | "sales.discount"
   | "branch.manage"
   | "team.invite";
 
 const capabilitiesByRole: Record<string, readonly WorkspaceCapability[]> = {
-  owner: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close","customer.create","purchase.manage","purchase.pay","sales.create","sales.return","sales.payment","branch.manage","team.invite"],
+  owner: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close","customer.create","purchase.manage","purchase.pay","sales.create","sales.return","sales.payment","sales.discount","branch.manage","team.invite"],
   admin: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close","customer.create","purchase.manage","purchase.pay","sales.create","sales.return","sales.payment","branch.manage","team.invite"],
-  branch_manager: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close","customer.create","purchase.manage","purchase.pay","sales.create","sales.return","sales.payment"],
+  branch_manager: ["repair.assign","repair.work","repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","repair.warranty.review","inventory.manage","inventory.allocate","finance.expense.record","finance.cash.open","finance.cash.close","customer.create","purchase.manage","purchase.pay","sales.create","sales.return","sales.payment","sales.discount"],
   receptionist: ["repair.customer_approval","repair.collect","repair.close","repair.payment.record","repair.warranty.submit","customer.create","sales.create","sales.payment"],
   cashier: ["repair.collect","repair.payment.record","finance.cash.open","finance.cash.close","sales.create","sales.return","sales.payment"],
   accountant: ["repair.payment.record","finance.expense.record","finance.cash.close","purchase.pay"],
