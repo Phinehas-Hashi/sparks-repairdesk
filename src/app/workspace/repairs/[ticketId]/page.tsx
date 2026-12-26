@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
-import { allocateRepairPart, reverseRepairPart } from "../../inventory/actions";
+import { allocateRepairPart, reverseRepairPart, reserveRepairPart, issueRepairPartReservation, cancelRepairPartReservation } from "../../inventory/actions";
 import { recordRepairPayment, submitWarrantyClaim, updateWarrantyClaim } from "./commercial-actions";
 import TrackingTokenPanel from "./tracking-token-panel";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
@@ -72,11 +72,28 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   // Server component request-time check; the timestamp is intentionally evaluated once per request.
   // eslint-disable-next-line react-hooks/purity
   const warrantyActive=Boolean(warrantyExpiry&&warrantyExpiry.getTime()>=Date.now());
-  const { data: stockRows } = await supabase.from("branch_stock")
-    .select("product_id,quantity,inventory_products(id,sku,name,unit)")
-    .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).gt("quantity",0);
+  const [{ data: stockRows }, { data: reservationRows }] = await Promise.all([
+    supabase.from("branch_stock")
+      .select("product_id,quantity,inventory_products(id,sku,name,unit)")
+      .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).gt("quantity",0),
+    supabase.from("repair_part_reservations")
+      .select("id,repair_ticket_id,product_id,quantity,status,expires_at,reserved_at,inventory_products(name,sku,unit)")
+      .eq("tenant_id",tenantId).eq("branch_id",ticket.branch_id).eq("status","reserved")
+      .order("reserved_at",{ascending:false})
+  ]);
   type StockRow = { product_id:string; quantity:number; inventory_products:{id:string;sku:string;name:string;unit:string}|null };
-  const availableParts = (stockRows??[]) as unknown as StockRow[];
+  type PartReservation = {id:string;repair_ticket_id:string;product_id:string;quantity:number;status:string;expires_at:string;reserved_at:string;inventory_products:{name:string;sku:string;unit:string}|null};
+  const partReservations = (reservationRows??[]) as unknown as PartReservation[];
+  // Request-time expiry evaluation keeps expired holds out of the available-stock calculation.
+  // eslint-disable-next-line react-hooks/purity
+  const reservationCheckTime = Date.now();
+  const activeReservations = partReservations.filter(item=>new Date(item.expires_at).getTime()>reservationCheckTime);
+  const availableParts = ((stockRows??[]) as unknown as StockRow[]).map(item=>{
+    const held=activeReservations.filter(reservation=>reservation.product_id===item.product_id)
+      .reduce((total,reservation)=>total+Number(reservation.quantity),0);
+    return {...item,availableQuantity:Math.max(0,Number(item.quantity)-held)};
+  }).filter(item=>item.availableQuantity>0);
+  const ticketReservations=partReservations.filter(item=>item.repair_ticket_id===ticket.id);
 
   const [{data:events},{data:branchStaff}] = await Promise.all([
     supabase.from("repair_ticket_events").select("id,from_status,to_status,note,created_at")
@@ -109,9 +126,9 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
       </div>
     </header>
     <div className="mx-auto grid max-w-6xl gap-5 p-4 sm:p-7 lg:grid-cols-[1.4fr_.8fr]">
-      {query.updated&&query.updated!=="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">{query.updated==="payment"?"Repair payment recorded.":query.updated==="part-reversal"?"Unused part returned to branch stock.":"Warranty claim updated."}</p>}
+      {query.updated&&query.updated!=="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">{query.updated==="payment"?"Repair payment recorded.":query.updated==="part-reversal"?"Unused part returned to branch stock.":query.updated==="part-reserved"?"Parts reserved for this repair.":query.updated==="part-issued"?"Reserved parts issued to this repair.":query.updated==="part-cancelled"?"Part reservation cancelled and stock released.":"Warranty claim updated."}</p>}
       {query.updated==="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">Ticket updated successfully.</p>}
-      {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":query.error==="payment"?"Payment could not be recorded. Check amount, balance, reference and permissions.":query.error==="warranty-claim"?"Warranty claim could not be submitted or updated. Check warranty period and claim status.":query.error==="part-reversal"?"Part could not be returned. Check permissions, the reason and whether it was already reversed.":"The requested action is not valid for the current ticket stage."}</p>}
+      {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":query.error==="payment"?"Payment could not be recorded. Check amount, balance, reference and permissions.":query.error==="warranty-claim"?"Warranty claim could not be submitted or updated. Check warranty period and claim status.":query.error==="part-reversal"?"Part could not be returned. Check permissions, the reason and whether it was already reversed.":query.error==="part-reservation"?"Parts could not be reserved. Check available stock, quantity and ticket status.":query.error==="part-issue"?"Reservation could not be issued. It may have expired or the ticket may have changed status.":query.error==="part-cancel"?"Reservation could not be cancelled. Check its status and cancellation reason.":"The requested action is not valid for the current ticket stage."}</p>}
       <section className="space-y-5">
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <div className="flex items-start gap-3"><div className="rounded-lg bg-[#f2b84b]/10 p-3 text-[#f2b84b]"><Smartphone size={20}/></div><div><h1 className="text-lg font-semibold">{[ticket.brand,ticket.model,ticket.device_type].filter(Boolean).join(" ")}</h1><p className="mt-1 text-xs text-white/40">Received {date(ticket.created_at)}</p></div></div>
@@ -160,24 +177,40 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
           <h2 className="text-sm font-semibold">Allocated parts history</h2>
           {usedParts.length===0?<p className="mt-3 text-xs text-white/40">No inventory parts have been allocated to this repair.</p>:<div className="mt-3 space-y-3">{usedParts.map(part=><div key={part.id} className="border-b border-white/[.06] pb-3 last:border-0 last:pb-0"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-medium">{part.inventory_products?.name??"Inventory item"}</p><p className="mt-1 text-[10px] text-white/40">{part.inventory_products?.sku??"—"} · {part.quantity} {part.inventory_products?.unit??"units"} · {date(part.created_at)}</p><p className={`mt-1 text-[10px] ${part.reversed_at?"text-emerald-300":"text-white/35"}`}>{part.reversed_at?"Returned to stock":"Consumed from stock"}</p>{part.reversal_note&&<p className="mt-1 text-[10px] text-white/35">Reversal: {part.reversal_note}</p>}</div><p className="shrink-0 text-xs text-white/60">KSh {(Number(part.unit_cost)*Number(part.quantity)).toLocaleString("en-KE")}</p></div>{canReverseParts&&!part.reversed_at&&<form action={reverseRepairPart} className="mt-3 flex flex-wrap items-end gap-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="part_id" value={part.id}/><label className="min-w-0 flex-1 text-[10px] text-white/45">Reason for return<input name="note" required minLength={3} maxLength={1000} placeholder="e.g. Part not fitted; returned unused" className={field}/></label><button type="submit" className={secondary}>Return to stock</button></form>}</div>)}</div>}
         </section>
-        {(ticket.status==="awaiting_parts"||ticket.status==="in_repair")&&canAllocateParts&&<section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
-          <h2 className="text-sm font-semibold">Parts used on this repair</h2>
-          <p className="mt-1 text-xs text-white/40">Allocate available stock from {ticket.branches?.name??"this branch"}. Stock is deducted and recorded against this ticket in one database transaction.</p>
-          <form action={allocateRepairPart} className="mt-4 space-y-3">
-            <input type="hidden" name="branch_id" value={ticket.branch_id}/>
-            <input type="hidden" name="ticket_id" value={ticket.id}/>
-            <label className="block text-[11px] text-white/50">Inventory item
-              <select name="product_id" required className={field} defaultValue="">
-                <option value="" disabled>Select available part</option>
-                {availableParts.map(item=><option key={item.product_id} value={item.product_id}>{item.inventory_products?.sku??"SKU"} · {item.inventory_products?.name??"Product"} — {item.quantity} {item.inventory_products?.unit??"units"} available</option>)}
-              </select>
-            </label>
-            <label className="block text-[11px] text-white/50">Quantity
-              <input name="quantity" required type="number" min="0.01" step="0.01" className={field}/>
-            </label>
-            <button type="submit" disabled={availableParts.length===0} className={button}>{availableParts.length===0?"No stock available":"Allocate parts to repair"}</button>
-          </form>
-        </section>}
+        <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+          <h2 className="text-sm font-semibold">Part reservations</h2>
+          <p className="mt-1 text-xs text-white/40">Reserve stock for this ticket without deducting it from on-hand inventory. Active reservations reduce stock available to other repairs.</p>
+          {ticketReservations.length===0?<p className="mt-3 text-xs text-white/40">No parts are currently reserved for this repair.</p>:<div className="mt-4 space-y-3">{ticketReservations.map(reservation=>{
+            const active=new Date(reservation.expires_at).getTime()>reservationCheckTime;
+            return <div key={reservation.id} className="rounded-lg border border-white/[.06] p-3">
+              <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-medium">{reservation.inventory_products?.name??"Inventory item"}</p><p className="mt-1 text-[10px] text-white/40">{reservation.inventory_products?.sku??"—"} · {reservation.quantity} units · reserved {date(reservation.reserved_at)}</p></div><span className={`rounded-full px-2 py-1 text-[10px] ${active?"bg-[#f2b84b]/10 text-[#ffd27a]":"bg-white/[.06] text-white/40"}`}>{active?"Reserved":"Expired"}</span></div>
+              <p className="mt-2 text-[10px] text-white/35">{active?"Expires ":"Expired "}{date(reservation.expires_at)}</p>
+              {canAllocateParts&&active&&<div className="mt-3 flex flex-wrap gap-2">
+                <form action={issueRepairPartReservation}><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="reservation_id" value={reservation.id}/><button type="submit" className={button}>Issue parts</button></form>
+                <form action={cancelRepairPartReservation} className="flex min-w-0 flex-1 gap-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="reservation_id" value={reservation.id}/><input name="note" required minLength={3} maxLength={1000} placeholder="Cancellation reason" className={field}/><button type="submit" className={secondary}>Cancel</button></form>
+              </div>}
+              {canAllocateParts&&!active&&<form action={cancelRepairPartReservation} className="mt-3 flex gap-2"><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="reservation_id" value={reservation.id}/><input name="note" required minLength={3} maxLength={1000} placeholder="Reason for closing expired hold" className={field}/><button type="submit" className={secondary}>Close expired hold</button></form>}
+            </div>;
+          })}</div>}
+          {(ticket.status==="awaiting_parts"||ticket.status==="in_repair")&&canAllocateParts&&<div className="mt-4 border-t border-white/[.07] pt-4">
+            <h3 className="text-xs font-semibold">Reserve a part</h3>
+            <form action={reserveRepairPart} className="mt-3 space-y-3">
+              <input type="hidden" name="branch_id" value={ticket.branch_id}/>
+              <input type="hidden" name="ticket_id" value={ticket.id}/>
+              <label className="block text-[11px] text-white/50">Inventory item
+                <select name="product_id" required className={field} defaultValue="">
+                  <option value="" disabled>Select available part</option>
+                  {availableParts.map(item=><option key={item.product_id} value={item.product_id}>{item.inventory_products?.sku??"SKU"} · {item.inventory_products?.name??"Product"} — {item.availableQuantity} {item.inventory_products?.unit??"units"} available</option>)}
+                </select>
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-[11px] text-white/50">Quantity<input name="quantity" required type="number" min="0.01" step="0.01" className={field}/></label>
+                <label className="block text-[11px] text-white/50">Hold duration<select name="expires_in_hours" defaultValue="48" className={field}><option value="24">24 hours</option><option value="48">48 hours</option><option value="72">3 days</option><option value="168">7 days</option></select></label>
+              </div>
+              <button type="submit" disabled={availableParts.length===0} className={button}>{availableParts.length===0?"No unreserved stock available":"Reserve parts"}</button>
+            </form>
+          </div>}
+        </section>
         <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <h2 className="text-sm font-semibold">Repair payments</h2>
           <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
