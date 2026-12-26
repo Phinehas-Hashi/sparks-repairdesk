@@ -151,19 +151,19 @@ where t.slug = 'other-tracking-shop'
 limit 1;
 
 select ok(
-  not has_function_privilege('anon', 'public.issue_repair_tracking_token(uuid,uuid,text,boolean)', 'EXECUTE'),
+  not has_function_privilege('anon', 'public.issue_repair_tracking_token(uuid,uuid,text,text,boolean)', 'EXECUTE'),
   'anonymous users cannot issue tracking tokens'
 );
 select ok(
-  not has_function_privilege('anon', 'public.lookup_repair_tracking_token(text,text)', 'EXECUTE'),
+  not has_function_privilege('anon', 'public.lookup_repair_tracking_token(text,text,text)', 'EXECUTE'),
   'anonymous users cannot execute the lookup function'
 );
 select ok(
-  not has_function_privilege('authenticated', 'public.lookup_repair_tracking_token(text,text)', 'EXECUTE'),
+  not has_function_privilege('authenticated', 'public.lookup_repair_tracking_token(text,text,text)', 'EXECUTE'),
   'authenticated browser users cannot execute the lookup function'
 );
 select ok(
-  has_function_privilege('service_role', 'public.lookup_repair_tracking_token(text,text)', 'EXECUTE'),
+  has_function_privilege('service_role', 'public.lookup_repair_tracking_token(text,text,text)', 'EXECUTE'),
   'only the server service role can execute the lookup function'
 );
 select ok(
@@ -185,6 +185,7 @@ select is(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('a', 64),
+    repeat('1', 64),
     true
   )),
   1,
@@ -196,6 +197,7 @@ select throws_ok(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('b', 64),
+    repeat('2', 64),
     false
   )$$,
   '22023',
@@ -228,6 +230,7 @@ select throws_ok(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('c', 64),
+    repeat('3', 64),
     true
   )$q$,
   '42501',
@@ -239,6 +242,7 @@ select throws_ok(
     current_setting('test.other_tenant_id')::uuid,
     '40000000-0000-4000-8000-000000000002',
     repeat('c', 64),
+    repeat('3', 64),
     true
   )$q$,
   '42501',
@@ -252,13 +256,13 @@ set local role service_role;
 select set_config(
   'test.tracking_valid',
   (select 'valid:' || ticket_number || ':' || public_status
-   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('1', 64))),
+   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('1', 64), repeat('1', 64))),
   true
 );
 select set_config(
   'test.tracking_unknown',
   (select count(*)::text
-   from public.lookup_repair_tracking_token(repeat('f', 64), repeat('2', 64))),
+   from public.lookup_repair_tracking_token(repeat('f', 64), repeat('2', 64), repeat('2', 64))),
   true
 );
 reset role;
@@ -280,6 +284,7 @@ select is(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('d', 64),
+    repeat('4', 64),
     true
   )),
   1,
@@ -291,13 +296,13 @@ set local role service_role;
 select set_config(
   'test.tracking_revoked',
   (select count(*)::text
-   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('3', 64))),
+   from public.lookup_repair_tracking_token(repeat('a', 64), repeat('3', 64), repeat('1', 64))),
   true
 );
 select set_config(
   'test.tracking_reissued',
   (select 'valid:' || ticket_number
-   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('4', 64))),
+   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('4', 64), repeat('4', 64))),
   true
 );
 reset role;
@@ -317,7 +322,7 @@ set local role service_role;
 select set_config(
   'test.tracking_expired',
   (select count(*)::text
-   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('5', 64))),
+   from public.lookup_repair_tracking_token(repeat('d', 64), repeat('5', 64), repeat('4', 64))),
   true
 );
 
@@ -328,6 +333,7 @@ begin
     perform 1
     from public.lookup_repair_tracking_token(
       repeat(lpad(to_hex(i), 2, '0'), 32),
+      repeat('6', 64),
       repeat('6', 64)
     );
   end loop;
@@ -337,7 +343,7 @@ $$;
 select set_config(
   'test.tracking_limited',
   (select result
-   from public.lookup_repair_tracking_token(repeat('e', 64), repeat('6', 64))),
+   from public.lookup_repair_tracking_token(repeat('e', 64), repeat('6', 64), repeat('6', 64))),
   true
 );
 reset role;
@@ -359,6 +365,7 @@ select is(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('7', 64),
+    repeat('7', 64),
     true
   )),
   1,
@@ -372,7 +379,8 @@ begin
     perform 1
     from public.lookup_repair_tracking_token(
       repeat('7', 64),
-      encode(digest('tracking-client-' || i::text, 'sha256'), 'hex')
+      encode(digest('tracking-client-' || i::text, 'sha256'), 'hex'),
+      repeat('7', 64)
     );
   end loop;
 end;
@@ -382,7 +390,8 @@ select set_config(
   (select result
    from public.lookup_repair_tracking_token(
      repeat('7', 64),
-     encode(digest('tracking-client-16', 'sha256'), 'hex')
+     encode(digest('tracking-client-16', 'sha256'), 'hex'),
+     repeat('7', 64)
    )),
   true
 );
@@ -401,6 +410,7 @@ select is(
   (select count(*)::int from public.issue_repair_tracking_token(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
+    repeat('9', 64),
     repeat('9', 64),
     true
   )),
@@ -421,7 +431,7 @@ set local role service_role;
 select set_config(
   'test.tracking_manually_revoked',
   (select count(*)::text
-   from public.lookup_repair_tracking_token(repeat('9', 64), repeat('7', 64))),
+   from public.lookup_repair_tracking_token(repeat('9', 64), repeat('7', 64), repeat('9', 64))),
   true
 );
 reset role;
@@ -436,6 +446,7 @@ select is(
     '10000000-0000-4000-8000-000000000001',
     '40000000-0000-4000-8000-000000000001',
     repeat('8', 64),
+    repeat('8', 64),
     true
   )),
   1,
@@ -448,7 +459,7 @@ set local role service_role;
 select set_config(
   'test.tracking_closed',
   (select public_status
-   from public.lookup_repair_tracking_token(repeat('8', 64), repeat('8', 64))),
+   from public.lookup_repair_tracking_token(repeat('8', 64), repeat('8', 64), repeat('8', 64))),
   true
 );
 reset role;
