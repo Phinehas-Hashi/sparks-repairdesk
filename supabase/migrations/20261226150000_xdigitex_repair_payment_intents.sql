@@ -9,7 +9,7 @@ create table public.repair_payment_intents (
  provider_reference text unique,
  amount numeric(12,2) not null check(amount>0),
  currency text not null default 'KES' check(currency='KES'),
- phone text not null check(phone ~ '^\\+254[0-9]{9}$'),
+ phone text not null check(phone ~ '^\+254[0-9]{9}$'),
  status text not null default 'initiating'
    check(status in ('initiating','pending','processing','completed','failed')),
  created_by uuid not null references private.app_users(id),
