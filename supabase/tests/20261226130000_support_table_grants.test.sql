@@ -1,42 +1,51 @@
--- Ensure support internals are not directly accessible through the Data API.
--- Privileged access must go through RPCs that enforce operator or tenant checks.
-do $$
-declare
-  v_role text;
-  v_table text;
-begin
-  foreach v_role in array array['anon','authenticated'] loop
-    foreach v_table in array array[
-      'public.platform_support_audit',
-      'public.platform_support_case_notes',
-      'public.platform_support_cases'
-    ] loop
-      if has_table_privilege(v_role, v_table, 'SELECT')
-         or has_table_privilege(v_role, v_table, 'INSERT')
-         or has_table_privilege(v_role, v_table, 'UPDATE')
-         or has_table_privilege(v_role, v_table, 'DELETE')
-         or has_table_privilege(v_role, v_table, 'TRUNCATE')
-         or has_table_privilege(v_role, v_table, 'REFERENCES')
-         or has_table_privilege(v_role, v_table, 'TRIGGER') then
-        raise exception 'Unexpected direct table privilege: role %, table %', v_role, v_table;
-      end if;
-    end loop;
-  end loop;
+-- pgTAP regression coverage: direct Data API grants must stay revoked.
+-- Support access is mediated by SECURITY DEFINER RPCs with role/membership checks.
+begin;
+select plan(44);
 
-  if not has_function_privilege(
-    'authenticated',
-    'public.tenant_support_case_create(uuid,text,text,text)',
-    'EXECUTE'
-  ) then
-    raise exception 'Authenticated tenant support RPC must remain executable';
-  end if;
-
-  if not has_function_privilege(
-    'authenticated',
-    'public.platform_support_case_create(text,text,text,text,uuid)',
-    'EXECUTE'
-  ) then
-    raise exception 'Authenticated platform support RPC must remain executable; function enforces support-operator role';
-  end if;
-end
-$$;
+select ok(not has_table_privilege('anon', 'public.platform_support_audit', 'SELECT'), 'anon has no SELECT on platform_support_audit');
+select ok(not has_table_privilege('anon', 'public.platform_support_audit', 'INSERT'), 'anon has no INSERT on platform_support_audit');
+select ok(not has_table_privilege('anon', 'public.platform_support_audit', 'UPDATE'), 'anon has no UPDATE on platform_support_audit');
+select ok(not has_table_privilege('anon', 'public.platform_support_audit', 'DELETE'), 'anon has no DELETE on platform_support_audit');
+select ok(not has_table_privilege('anon', 'public.platform_support_audit', 'TRUNCATE'), 'anon has no TRUNCATE on platform_support_audit');
+select ok(not has_table_privilege('anon', 'public.platform_support_audit', 'REFERENCES'), 'anon has no REFERENCES on platform_support_audit');
+select ok(not has_table_privilege('anon', 'public.platform_support_audit', 'TRIGGER'), 'anon has no TRIGGER on platform_support_audit');
+select ok(not has_table_privilege('anon', 'public.platform_support_case_notes', 'SELECT'), 'anon has no SELECT on platform_support_case_notes');
+select ok(not has_table_privilege('anon', 'public.platform_support_case_notes', 'INSERT'), 'anon has no INSERT on platform_support_case_notes');
+select ok(not has_table_privilege('anon', 'public.platform_support_case_notes', 'UPDATE'), 'anon has no UPDATE on platform_support_case_notes');
+select ok(not has_table_privilege('anon', 'public.platform_support_case_notes', 'DELETE'), 'anon has no DELETE on platform_support_case_notes');
+select ok(not has_table_privilege('anon', 'public.platform_support_case_notes', 'TRUNCATE'), 'anon has no TRUNCATE on platform_support_case_notes');
+select ok(not has_table_privilege('anon', 'public.platform_support_case_notes', 'REFERENCES'), 'anon has no REFERENCES on platform_support_case_notes');
+select ok(not has_table_privilege('anon', 'public.platform_support_case_notes', 'TRIGGER'), 'anon has no TRIGGER on platform_support_case_notes');
+select ok(not has_table_privilege('anon', 'public.platform_support_cases', 'SELECT'), 'anon has no SELECT on platform_support_cases');
+select ok(not has_table_privilege('anon', 'public.platform_support_cases', 'INSERT'), 'anon has no INSERT on platform_support_cases');
+select ok(not has_table_privilege('anon', 'public.platform_support_cases', 'UPDATE'), 'anon has no UPDATE on platform_support_cases');
+select ok(not has_table_privilege('anon', 'public.platform_support_cases', 'DELETE'), 'anon has no DELETE on platform_support_cases');
+select ok(not has_table_privilege('anon', 'public.platform_support_cases', 'TRUNCATE'), 'anon has no TRUNCATE on platform_support_cases');
+select ok(not has_table_privilege('anon', 'public.platform_support_cases', 'REFERENCES'), 'anon has no REFERENCES on platform_support_cases');
+select ok(not has_table_privilege('anon', 'public.platform_support_cases', 'TRIGGER'), 'anon has no TRIGGER on platform_support_cases');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_audit', 'SELECT'), 'authenticated has no SELECT on platform_support_audit');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_audit', 'INSERT'), 'authenticated has no INSERT on platform_support_audit');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_audit', 'UPDATE'), 'authenticated has no UPDATE on platform_support_audit');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_audit', 'DELETE'), 'authenticated has no DELETE on platform_support_audit');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_audit', 'TRUNCATE'), 'authenticated has no TRUNCATE on platform_support_audit');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_audit', 'REFERENCES'), 'authenticated has no REFERENCES on platform_support_audit');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_audit', 'TRIGGER'), 'authenticated has no TRIGGER on platform_support_audit');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_case_notes', 'SELECT'), 'authenticated has no SELECT on platform_support_case_notes');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_case_notes', 'INSERT'), 'authenticated has no INSERT on platform_support_case_notes');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_case_notes', 'UPDATE'), 'authenticated has no UPDATE on platform_support_case_notes');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_case_notes', 'DELETE'), 'authenticated has no DELETE on platform_support_case_notes');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_case_notes', 'TRUNCATE'), 'authenticated has no TRUNCATE on platform_support_case_notes');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_case_notes', 'REFERENCES'), 'authenticated has no REFERENCES on platform_support_case_notes');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_case_notes', 'TRIGGER'), 'authenticated has no TRIGGER on platform_support_case_notes');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_cases', 'SELECT'), 'authenticated has no SELECT on platform_support_cases');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_cases', 'INSERT'), 'authenticated has no INSERT on platform_support_cases');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_cases', 'UPDATE'), 'authenticated has no UPDATE on platform_support_cases');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_cases', 'DELETE'), 'authenticated has no DELETE on platform_support_cases');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_cases', 'TRUNCATE'), 'authenticated has no TRUNCATE on platform_support_cases');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_cases', 'REFERENCES'), 'authenticated has no REFERENCES on platform_support_cases');
+select ok(not has_table_privilege('authenticated', 'public.platform_support_cases', 'TRIGGER'), 'authenticated has no TRIGGER on platform_support_cases');
+select ok(has_function_privilege('authenticated', 'public.tenant_support_case_create(uuid,text,text,text)', 'EXECUTE'), 'authenticated can call tenant support RPC');
+select ok(has_function_privilege('authenticated', 'public.platform_support_case_create(text,text,text,text,uuid)', 'EXECUTE'), 'authenticated can call platform support RPC, guarded internally by operator role');
+select * from finish();
+rollback;
