@@ -2,7 +2,7 @@
 
 **Working branch:** `feat/milestones-3-4-shared-architecture-repair-portal`
 **Base:** `security/milestone-2-hardening` at `ac05a15eb9b9366c0cd8d14e3096a56d164b62f0`
-**Status:** implementation branch opened; no production changes.
+**Status:** implementation delivered to the feature branch; latest verified commit `2dbd5a3e7d051006d7538370e983ad3e315a0c0e` passes application CI, clean database migrations and database regression tests. Remaining acceptance gates are listed below; no production changes.
 
 This plan records the agreed scope and separates existing capabilities from remaining work. It is not a completion certificate.
 
@@ -14,6 +14,12 @@ This plan records the agreed scope and separates existing capabilities from rema
 - Tenant and branch membership tables, role templates and database authorization helpers.
 - Workspace module configuration for repairs, retail and electronics.
 - Shared business workspace navigation and module-aware navigation visibility.
+
+### Delivered in this branch
+- `getWorkspaceIdentity` validates the active Firebase-backed tenant membership; tenant selection remains explicit when multiple active memberships exist.
+- A typed shared role-to-capability policy now drives repair ticket mutations, repair payment/warranty actions and inventory actions; database functions remain authoritative.
+- Dashboard branch choices for non-owner/admin roles are restricted to their assigned branch memberships.
+- Six automated role-capability tests cover owner/admin, branch-facing roles, finance roles, technicians, storekeepers and unknown roles.
 
 ### Remaining delivery work
 1. **Workspace context:** replace all first-membership assumptions with an explicit, validated selected tenant; require selection when a user has multiple active memberships; reject suspended or removed memberships on every protected request.
@@ -45,8 +51,8 @@ This plan records the agreed scope and separates existing capabilities from rema
 4. **Payments and balances:** an append-only repair payment ledger now supports partial/final cash, M-Pesa, card and bank-transfer records, balance calculation, duplicate-reference prevention and receipt display. Cash repair receipts now flow into branch cash-session expected-cash calculations alongside POS receipts, refunds and expenses. A unified accounting ledger and automated M-Pesa verification remain outstanding.
 5. **Warranty claims:** claim intake, active-warranty eligibility, manager approval/rejection, in-progress/resolved transitions and reviewer timestamps are implemented. Structured repair, replacement, refund, no-fault-found and other outcomes are recorded on resolution and copied into the append-only claim audit timeline.
 6. **Customer communications:** the existing tenant/branch-scoped in-app notification inbox now also receives repair payment and warranty claim events. External email/SMS delivery, consent preferences and provider failure states remain outstanding.
-7. **Customer tracking:** require a separate six-digit customer PIN in addition to the bearer link before revealing ticket status, rate-limit wrong attempts, and expose only an allowlisted projection. PIN hashing, per-IP/per-token throttling, and a separate-channel staff delivery instruction are implemented on this branch. Automated OTP delivery is not configured; keep public activation disabled until CI, production prerequisites and live end-to-end verification pass.
-8. **End-to-end acceptance:** exercise intake through collection, declined/cancelled/unrepairable paths, parts and payment flows, warranty claims, tracking abuse cases and cross-tenant/branch attacks.
+7. **Customer tracking:** require a separate six-digit customer PIN in addition to the bearer link before revealing ticket status, rate-limit wrong attempts, and expose only an allowlisted projection. Token-keyed HMAC verification of the six-digit PIN, per-IP/per-token throttling, and a separate-channel staff delivery instruction are implemented on this branch. Automated OTP delivery is not configured; keep public activation disabled until CI, production prerequisites and live end-to-end verification pass.
+8. **End-to-end acceptance:** exercise intake through collection, declined/cancelled/unrepairable paths, parts and payment flows, warranty claims, tracking abuse cases and cross-tenant/branch attacks. These full user-journey tests have not yet been run against a deployed staging environment.
 
 ### Milestone 04 acceptance
 - Repair lifecycle is enforced by database constraints/functions and server-side authorization, not UI-only rules.
