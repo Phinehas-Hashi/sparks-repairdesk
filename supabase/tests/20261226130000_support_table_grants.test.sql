@@ -1,4 +1,6 @@
 -- pgTAP regression coverage: direct Data API grants must stay revoked.
+begin;
+create extension if not exists pgtap with schema extensions;
 -- Support access is mediated by SECURITY DEFINER RPCs with role/membership checks.
 begin;
 select plan(44);
