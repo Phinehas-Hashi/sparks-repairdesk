@@ -4,11 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 
 export async function recordRepairPayment(formData: FormData) {
   const supabase = await createClient();
   const { tenantId, role } = await getWorkspaceIdentity(supabase, ["repairs"]);
-  if (!["owner","admin","branch_manager","receptionist","cashier","accountant"].includes(role)) {
+  if (!hasWorkspaceCapability(role, "repair.payment.record")) {
     redirect("/workspace/repairs?error=access");
   }
   const ticketId = String(formData.get("ticket_id") ?? "");
@@ -33,7 +34,7 @@ export async function recordRepairPayment(formData: FormData) {
 export async function submitWarrantyClaim(formData: FormData) {
   const supabase = await createClient();
   const { tenantId, role } = await getWorkspaceIdentity(supabase, ["repairs"]);
-  if (!["owner","admin","branch_manager","receptionist"].includes(role)) {
+  if (!hasWorkspaceCapability(role, "repair.warranty.submit")) {
     redirect("/workspace/repairs?error=access");
   }
   const ticketId = String(formData.get("ticket_id") ?? "");
@@ -52,7 +53,7 @@ export async function submitWarrantyClaim(formData: FormData) {
 export async function updateWarrantyClaim(formData: FormData) {
   const supabase = await createClient();
   const { tenantId, role } = await getWorkspaceIdentity(supabase, ["repairs"]);
-  if (!["owner","admin","branch_manager"].includes(role)) {
+  if (!hasWorkspaceCapability(role, "repair.warranty.review")) {
     redirect("/workspace/repairs?error=access");
   }
   const ticketId = String(formData.get("ticket_id") ?? "");
