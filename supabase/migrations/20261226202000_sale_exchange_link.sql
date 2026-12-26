@@ -11,7 +11,7 @@ create or replace function public.link_sale_return_exchange(
   p_tenant_id uuid,p_return_id uuid,p_exchange_sale_id uuid
 ) returns void language plpgsql security definer set search_path='' as $$
 declare
-  v_user uuid:=auth.uid(); v_role text; v_return public.sale_returns%rowtype;
+  v_user uuid:=private.current_app_user_id(); v_role text; v_return public.sale_returns%rowtype;
   v_original public.sales%rowtype; v_exchange public.sales%rowtype;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
