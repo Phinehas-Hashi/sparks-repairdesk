@@ -3,15 +3,15 @@ import { ArrowLeft, ClipboardCheck, Clock3, Users, Activity } from "lucide-react
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/firebase/workspace-context";
 import { getWorkspaceBranches } from "@/lib/firebase/workspace-branches";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 import WorkspaceSectionShell from "../workspace-section-shell";
 import { clockIn, clockOut, createTask, updateTaskStatus, updateStaffAccess } from "./actions";
 
-const managerRoles = ["owner","admin","branch_manager"];
 const dateTime = (value: string) => new Date(value).toLocaleString("en-KE", { dateStyle:"medium", timeStyle:"short", timeZone:"Africa/Nairobi" });
 
 export default async function StaffWorkspacePage() {
   const supabase = await createClient(); const context = await getWorkspaceContext(supabase);
-  const { tenantId, userId, role } = context; const isManager = managerRoles.includes(role); const canManageAccounts = ["owner","admin"].includes(role);
+  const { tenantId, userId, role } = context; const isManager = hasWorkspaceCapability(role,"staff.attendance.manage"); const canManageAccounts = hasWorkspaceCapability(role,"staff.accounts.manage"); const canAssignTasks = hasWorkspaceCapability(role,"staff.tasks.assign");
   const branches = await getWorkspaceBranches(supabase,tenantId,userId,role);
   const [{ data: tasks }, { data: shifts }, { data: members }, { data: branchAssignments }, { data: activity }] = await Promise.all([
     supabase.from("staff_tasks").select("id,title,description,status,priority,due_at,assigned_to,branch_id,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
@@ -48,7 +48,7 @@ export default async function StaffWorkspacePage() {
             <button disabled={!branches.length} className="w-full rounded-lg bg-[#d8ad58] px-4 py-2.5 text-xs font-semibold text-black disabled:opacity-40">Clock in</button>
           </form>}
         </article>
-        {isManager && <article className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
+        {canAssignTasks && <article className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
           <div className="flex items-center gap-2"><ClipboardCheck size={17} className="text-[#d8ad58]"/><h2 className="text-sm font-semibold">Assign a task</h2></div>
           <form action={createTask} className="mt-4 grid gap-3 sm:grid-cols-2">
             <input name="title" required minLength={3} maxLength={180} placeholder="Task title" className="sm:col-span-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs"/>
