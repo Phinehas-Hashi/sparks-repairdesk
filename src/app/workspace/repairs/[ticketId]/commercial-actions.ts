@@ -60,12 +60,16 @@ export async function updateWarrantyClaim(formData: FormData) {
   const claimId = String(formData.get("claim_id") ?? "");
   const action = String(formData.get("action") ?? "");
   const note = String(formData.get("note") ?? "").trim();
+  const resolutionType = String(formData.get("resolution_type") ?? "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !/^[0-9a-f-]{36}$/i.test(claimId) ||
-    !["approve","reject","start","resolve"].includes(action) || note.length > 1000) {
+    !["approve","reject","start","resolve"].includes(action) || note.length > 1000 ||
+    (action === "resolve" && !["repair","replacement","refund","no_fault_found","other"].includes(resolutionType)) ||
+    (action !== "resolve" && resolutionType !== "")) {
     redirect(`/workspace/repairs/${ticketId}?error=warranty-claim`);
   }
   const { error } = await supabase.rpc("update_repair_warranty_claim", {
     p_tenant_id: tenantId, p_claim_id: claimId, p_action: action, p_note: note || null,
+    p_resolution_type: action === "resolve" ? resolutionType : null,
   });
   if (error) redirect(`/workspace/repairs/${ticketId}?error=warranty-claim`);
   revalidatePath(`/workspace/repairs/${ticketId}`);
