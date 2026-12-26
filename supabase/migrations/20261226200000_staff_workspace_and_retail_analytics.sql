@@ -275,6 +275,14 @@ grant select on public.retail_branch_daily_summary to authenticated;
 revoke all on function public.create_staff_task(uuid,uuid,uuid,text,text,text,timestamptz) from public,anon;
 revoke all on function public.update_staff_task_status(uuid,uuid,text) from public,anon;
 revoke all on function public.staff_clock_in(uuid,uuid,text) from public,anon;
+create or replace function public.retail_analytics_start_date(p_days integer default 30)
+returns date language sql stable security invoker set search_path='' as $
+  select (now() at time zone 'Africa/Nairobi')::date
+    - (greatest(1,least(90,coalesce(p_days,30)))-1);
+$;
+revoke all on function public.retail_analytics_start_date(integer) from public,anon;
+grant execute on function public.retail_analytics_start_date(integer) to authenticated;
+
 revoke all on function public.staff_clock_out(uuid,uuid,text) from public,anon;
 grant execute on function public.create_staff_task(uuid,uuid,uuid,text,text,text,timestamptz) to authenticated;
 grant execute on function public.update_staff_task_status(uuid,uuid,text) to authenticated;
