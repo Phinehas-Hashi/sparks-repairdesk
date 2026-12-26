@@ -62,7 +62,7 @@ export default async function WorkspaceConfigurationPage({ searchParams }: { sea
               <span><span className="block text-xs font-medium text-white/80">{module.label}</span><span className="mt-1 block text-[10px] leading-4 text-white/40">{module.description}</span></span>
             </label>)}
           </fieldset>
-          <p className="text-[10px] leading-5 text-white/35">Changes take effect immediately. Disabling a module blocks its workspace routes and database operations; it does not delete the module's historical records.</p>
+          <p className="text-[10px] leading-5 text-white/35">Changes take effect immediately. Disabling a module blocks its workspace routes and database operations; it does not delete the module&apos;s historical records.</p>
           <button type="submit" className="rounded-lg bg-[#f2b84b] px-5 py-3 text-xs font-semibold text-[#171717]">Save workspace configuration</button>
         </form>
       </section>
