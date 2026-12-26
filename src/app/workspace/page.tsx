@@ -10,7 +10,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   const params = await searchParams;
   const supabase = await createClient();
   const workspace = await getWorkspaceContext(supabase);
-  const { firebaseUser, userId, tenantId } = workspace;
+  const { firebaseUser, userId, tenantId, role } = workspace;
   const moduleCodes = ["repairs", "retail", "electronics"] as const;
   const moduleChecks = await Promise.all(moduleCodes.map((moduleCode) =>
     supabase.rpc("tenant_has_module", { p_tenant_id: tenantId, p_module_code: moduleCode })
@@ -29,7 +29,14 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     supabase.from("tenant_members").select("user_id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "active"),
   ]);
 
-  const branches = (branchRows ?? []) as { id: string; name: string; is_main: boolean }[];
+  let branches = (branchRows ?? []) as { id: string; name: string; is_main: boolean }[];
+  if (!["owner", "admin"].includes(role)) {
+    const { data: memberships, error: membershipError } = await supabase.from("branch_memberships")
+      .select("branch_id").eq("tenant_id", tenantId).eq("user_id", userId);
+    if (membershipError) throw new Error("Unable to verify your assigned branches.");
+    const assignedBranchIds = new Set((memberships ?? []).map((membership) => membership.branch_id));
+    branches = branches.filter((branch) => assignedBranchIds.has(branch.id));
+  }
   const selectedBranch = params.branch && params.branch !== "all" && branches.some((branch) => branch.id === params.branch)
     ? params.branch
     : "all";
