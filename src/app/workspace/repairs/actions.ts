@@ -5,6 +5,14 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 
+/** Accept common Kenyan mobile formats without rewriting existing customer identifiers. */
+function isValidKenyanMobile(value: string) {
+  const trimmed = value.trim();
+  if (!/^[+0-9\\s().-]+$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\\D/g, "");
+  return /^(?:0[17]\\d{8}|254[17]\\d{8})$/.test(digits);
+}
+
 export async function createRepairTicket(formData: FormData) {
   const supabase = await createClient();
   const { userId, tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
@@ -28,7 +36,7 @@ export async function createRepairTicket(formData: FormData) {
   const condition = String(formData.get("device_condition") ?? "").trim();
   const accessories = String(formData.get("accessories") ?? "").trim();
 
-  if (!branchId || customerName.length < 2 || customerPhone.length < 7 || deviceType.length < 2 || fault.length < 3) {
+  if (!branchId || customerName.length < 2 || !isValidKenyanMobile(customerPhone) || deviceType.length < 2 || fault.length < 3) {
     redirect("/workspace/repairs?error=validation");
   }
 
