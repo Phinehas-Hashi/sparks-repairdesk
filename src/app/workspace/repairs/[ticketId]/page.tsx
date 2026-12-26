@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
 import { reverseRepairPart, reserveRepairPart, issueRepairPartReservation, cancelRepairPartReservation } from "../../inventory/actions";
 import { recordRepairPayment, submitWarrantyClaim, updateWarrantyClaim } from "./commercial-actions";
+import { initiateXdigitexRepairPayment, refreshXdigitexRepairPayment } from "./xdigitex-actions";
 import TrackingTokenPanel from "./tracking-token-panel";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
 import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
@@ -55,15 +56,16 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
     .order("created_at",{ascending:false});
   type UsedPart = {id:string;quantity:number;unit_cost:number;created_at:string;reversed_at:string|null;reversal_note:string|null;inventory_products:{name:string;sku:string;unit:string}|null};
   const usedParts = (usedPartRows??[]) as unknown as UsedPart[];
-  const [{data:paymentRows},{data:claimRows},{data:claimEventRows}] = await Promise.all([
+  const [{data:paymentRows},{data:claimRows},{data:claimEventRows},{data:paymentIntentRows}] = await Promise.all([
     supabase.from("repair_payments").select("id,amount,payment_method,reference,received_at").eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id).order("received_at",{ascending:false}),
     supabase.from("repair_warranty_claims").select("id,claim_number,description,status,resolution_note,resolution_type,submitted_at,reviewed_at,resolved_at").eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id).order("submitted_at",{ascending:false}),
-    supabase.from("repair_warranty_claim_events").select("id,claim_id,from_status,to_status,note,created_at").eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id).order("created_at",{ascending:false})
+    supabase.from("repair_warranty_claim_events").select("id,claim_id,from_status,to_status,note,created_at").eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id).order("created_at",{ascending:false}),
+    supabase.from("repair_payment_intents").select("id,amount,phone,status,provider_reference,created_at").eq("tenant_id",tenantId).eq("repair_ticket_id",ticket.id).order("created_at",{ascending:false}).limit(10)
   ]);
   type RepairPayment = {id:string;amount:number;payment_method:string;reference:string|null;received_at:string};
   type WarrantyClaim = {id:string;claim_number:string;description:string;status:string;resolution_note:string|null;resolution_type:string|null;submitted_at:string;reviewed_at:string|null;resolved_at:string|null};
   type WarrantyEvent = {id:string;claim_id:string;from_status:string|null;to_status:string;note:string|null;created_at:string};
-  const payments=(paymentRows??[]) as RepairPayment[];
+  const payments=(paymentRows??[]) as RepairPayment[];\n  type PaymentIntent = {id:string;amount:number;phone:string;status:string;provider_reference:string|null;created_at:string};\n  const paymentIntents=(paymentIntentRows??[]) as PaymentIntent[];
   const claims=(claimRows??[]) as WarrantyClaim[];
   const claimEvents=(claimEventRows??[]) as WarrantyEvent[];
   const paidTotal=payments.reduce((sum,p)=>sum+Number(p.amount),0);
@@ -131,7 +133,7 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
       </div>
     </header>
     <div className="mx-auto grid max-w-6xl gap-5 p-4 sm:p-7 lg:grid-cols-[1.4fr_.8fr]">
-      {query.updated&&query.updated!=="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">{query.updated==="payment"?"Repair payment recorded.":query.updated==="part-reversal"?"Unused part returned to branch stock.":query.updated==="part-reserved"?"Parts reserved for this repair.":query.updated==="part-issued"?"Reserved parts issued to this repair.":query.updated==="part-cancelled"?"Part reservation cancelled and stock released.":"Warranty claim updated."}</p>}
+      {query.updated&&query.updated!=="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">{query.updated==="xdigitex-pending"?"M-Pesa prompt sent. Payment is pending customer confirmation.":query.updated==="xdigitex-status"?"M-Pesa payment status refreshed.":query.updated==="payment"?"Repair payment recorded.":query.updated==="part-reversal"?"Unused part returned to branch stock.":query.updated==="part-reserved"?"Parts reserved for this repair.":query.updated==="part-issued"?"Reserved parts issued to this repair.":query.updated==="part-cancelled"?"Part reservation cancelled and stock released.":"Warranty claim updated."}</p>}
       {query.updated==="1"&&<p role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-emerald-200 lg:col-span-2">Ticket updated successfully.</p>}
       {query.error&&<p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/[.07] p-3 text-xs text-rose-200 lg:col-span-2">{query.error==="access"?"Your role or branch assignment does not permit this action.":query.error==="estimate"?"Enter a valid estimate amount.":query.error==="diagnosis"?"Add the diagnosis before submitting the estimate.":query.error==="qc-notes"?"Add quality check notes before recording the result.":query.error==="approval-method"?"Select how the customer approved the repair.":query.error==="warranty"?"Warranty must be between 0 and 3,650 days.":query.error==="payment"?"Payment could not be recorded. Check amount, balance, reference and permissions.":query.error==="warranty-claim"?"Warranty claim could not be submitted or updated. Check warranty period and claim status.":query.error==="part-reversal"?"Part could not be returned. Check permissions, the reason and whether it was already reversed.":query.error==="part-reservation"?"Parts could not be reserved. Check available stock, quantity and ticket status.":query.error==="part-issue"?"Reservation could not be issued. It may have expired or the ticket may have changed status.":query.error==="part-cancel"?"Reservation could not be cancelled. Check its status and cancellation reason.":"The requested action is not valid for the current ticket stage."}</p>}
       <section className="space-y-5">
@@ -224,14 +226,31 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
             <div><p className="text-white/40">Balance</p><p className="mt-1 font-semibold text-[#ffd27a]">KSh {balance.toLocaleString("en-KE")}</p></div>
           </div>
           {payments.length>0&&<div className="mt-4 space-y-2 border-t border-white/[.07] pt-3">{payments.map(p=><div key={p.id} className="flex justify-between gap-3 text-xs"><div><p>{p.payment_method.replace("_"," ").toUpperCase()}</p><p className="mt-1 text-[10px] text-white/40">{date(p.received_at)}{p.reference?" · "+p.reference:""}</p></div><p className="shrink-0">KSh {Number(p.amount).toLocaleString("en-KE")}</p></div>)}</div>}
-          {["owner","admin","branch_manager","receptionist","cashier","accountant"].includes(role)&&ticket.estimate_amount!==null&&balance>0&&["ready","collected"].includes(ticket.status)&&<form action={recordRepairPayment} className="mt-4 space-y-3 border-t border-white/[.07] pt-4">
-            <input type="hidden" name="ticket_id" value={ticket.id}/>
-            <label className="block text-[11px] text-white/50">Amount received (KSh)<input name="amount" required type="number" min="0.01" max={balance} step="0.01" className={field}/></label>
-            <label className="block text-[11px] text-white/50">Payment method<select name="method" required className={field}><option value="cash">Cash</option><option value="mpesa">M-Pesa</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option></select></label>
-            <label className="block text-[11px] text-white/50">Transaction / receipt reference<input name="reference" maxLength={120} className={field}/></label>
-            <label className="block text-[11px] text-white/50">Notes<input name="notes" maxLength={1000} className={field}/></label>
-            <button type="submit" className={button}>Record payment</button>
-          </form>}
+          {["owner","admin","branch_manager","receptionist","cashier","accountant"].includes(role)&&ticket.estimate_amount!==null&&balance>0&&["ready","collected"].includes(ticket.status)&&<div className="mt-4 space-y-4 border-t border-white/[.07] pt-4">
+            <form action={initiateXdigitexRepairPayment} className="space-y-3 rounded-lg border border-[#f2b84b]/20 bg-[#f2b84b]/[.04] p-3">
+              <input type="hidden" name="ticket_id" value={ticket.id}/>
+              <div><p className="text-xs font-semibold text-[#ffd27a]">M-Pesa · Xdigitex</p><p className="mt-1 text-[10px] text-white/45">Send a payment prompt to the customer. The ledger updates only after Xdigitex confirms payment.</p></div>
+              <label className="block text-[11px] text-white/50">Customer M-Pesa number<input name="phone" required type="tel" defaultValue={ticket.customers?.phone??""} placeholder="07XXXXXXXX or +2547XXXXXXXX" className={field}/></label>
+              <label className="block text-[11px] text-white/50">Amount to request (KSh)<input name="amount" required type="number" min="1" max={balance} step="0.01" defaultValue={balance} className={field}/></label>
+              <button type="submit" className={button}>Send M-Pesa prompt</button>
+            </form>
+            <form action={recordRepairPayment} className="space-y-3">
+              <input type="hidden" name="ticket_id" value={ticket.id}/>
+              <p className="text-xs font-semibold">Record another payment</p>
+              <label className="block text-[11px] text-white/50">Amount received (KSh)<input name="amount" required type="number" min="0.01" max={balance} step="0.01" className={field}/></label>
+              <label className="block text-[11px] text-white/50">Payment method<select name="method" required className={field}><option value="cash">Cash</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option></select></label>
+              <label className="block text-[11px] text-white/50">Transaction / receipt reference<input name="reference" maxLength={120} className={field}/></label>
+              <label className="block text-[11px] text-white/50">Notes<input name="notes" maxLength={1000} className={field}/></label>
+              <button type="submit" className={button}>Record payment</button>
+            </form>
+          </div>}
+          {paymentIntents.length>0&&<div className="mt-4 space-y-2 border-t border-white/[.07] pt-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-white/35">M-Pesa requests</p>
+            {paymentIntents.map(intent=><div key={intent.id} className="flex items-center justify-between gap-3 rounded-lg bg-black/15 p-3 text-xs">
+              <div><p>KSh {Number(intent.amount).toLocaleString("en-KE")} · {intent.phone}</p><p className="mt-1 text-[10px] text-white/40">{intent.status.toUpperCase()}{intent.provider_reference?" · "+intent.provider_reference:""} · {date(intent.created_at)}</p></div>
+              {["initiating","pending","processing"].includes(intent.status)&&<form action={refreshXdigitexRepairPayment}><input type="hidden" name="ticket_id" value={ticket.id}/><input type="hidden" name="intent_id" value={intent.id}/><button type="submit" className={secondary}>Check status</button></form>}
+            </div>)}
+          </div>}
           {balance===0&&ticket.estimate_amount!==null&&<p className="mt-3 text-xs text-emerald-200">The recorded estimate is fully paid.</p>}
         </section>
         <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5">
