@@ -561,5 +561,59 @@ select throws_ok(
 );
 reset role;
 
+-- A repair cash receipt must be included in the branch cash-up calculation.
+insert into public.repair_tickets(
+  id,tenant_id,branch_id,customer_id,ticket_number,device_type,reported_fault,
+  received_by,status,estimate_amount,collected_at,warranty_days
+)
+select '40000000-0000-4000-8000-000000000003',
+       '10000000-0000-4000-8000-000000000001',
+       '20000000-0000-4000-8000-000000000001',
+       '30000000-0000-4000-8000-000000000001',
+       'SR-TEST-003','Phone','Cash reconciliation test repair',
+       app_user_id,'collected',1000,now(),0
+from private.firebase_identity_map where firebase_uid='tracking-owner-001';
+
+set local role authenticated;
+select set_config(
+  'request.jwt.claims',
+  '{"iss":"https://securetoken.google.com/spark-repairdesk","aud":"spark-repairdesk","sub":"tracking-owner-001","role":"authenticated","email":"tracking-owner@example.test","email_verified":true}',
+  true
+);
+select public.record_repair_payment(
+  '10000000-0000-4000-8000-000000000001',
+  '40000000-0000-4000-8000-000000000003',
+  1000,'cash','CASH-REPAIR-TEST-001',null
+);
+select set_config(
+  'test.cash_session_id',
+  public.open_repairdesk_cash_session(
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    0
+  )::text,
+  true
+);
+select * from public.close_repairdesk_cash_session(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('test.cash_session_id')::uuid,
+  1000,
+  'Cash repair payment included'
+);
+reset role;
+
+select is(
+  (select cash_sales from public.cash_sessions
+   where id=current_setting('test.cash_session_id')::uuid),
+  1000::numeric,
+  'cash reconciliation includes cash repair payments as branch receipts'
+);
+select is(
+  (select expected_cash from public.cash_sessions
+   where id=current_setting('test.cash_session_id')::uuid),
+  1000::numeric,
+  'expected cash includes the repair cash receipt'
+);
+
 select * from finish();
 rollback;
