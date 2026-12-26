@@ -36,16 +36,16 @@ This plan records the agreed scope and separates existing capabilities from rema
 - Repair intake creates customer + ticket + initial event through a database RPC.
 - Ticket detail includes diagnosis, estimates, customer approval evidence, technician assignment, workflow history, quality checks, collection and warranty duration.
 - Database migration/test coverage already exists for repair ticket creation, role restrictions, branch access and legal status transitions.
-- Token-based public tracking implementation exists, but production activation and OTP verification remain unconfirmed.
+- Token-based public tracking implementation exists with consent attestation, 30-day expiry, revocation, branch/tenant checks, privacy-safe projection and IP/token rate limits. It remains a bearer-link-only flow: OTP/second-factor verification is still outstanding, and public activation remains disabled.
 
 ### Remaining delivery work
 1. **Repair intake hardening:** validate/normalize Kenyan phone numbers, improve device/accessory/condition capture, prevent sensitive device unlock credentials from being requested, and add duplicate/customer lookup safeguards.
 2. **Technician workflow:** complete assignment eligibility, technician work queue, diagnosis notes, parts requests and status transitions with actor/time audit.
-3. **Repair parts:** connect parts reservation, issue/consumption, stock movements and reversal handling to repair tickets atomically; reject cross-tenant or cross-branch inventory references.
-4. **Payments and balances:** support deposits, partial/final payments, M-Pesa/cash recording, balances and printable receipts; reconcile repair revenue with the existing finance ledger without double-counting.
-5. **Warranty claims:** add claim intake, eligibility dates, decision/reason, repair/replacement outcome and auditable status history; do not silently rewrite original repair records.
-6. **Customer communications:** add consent-aware notifications for key milestones, with delivery provider configuration and failure states visible to staff.
-7. **Customer tracking:** verify production migration/runtime prerequisites, implement an additional customer verification factor (OTP) before revealing ticket status, rate-limit attempts, and expose only an allowlisted projection. Keep public activation disabled until live end-to-end verification passes.
+3. **Repair parts:** connect issue/consumption and stock movements to repair tickets atomically; ticket detail now exposes branch stock allocation and an auditable parts history. Reservation and reversal handling remain outstanding.
+4. **Payments and balances:** an append-only repair payment ledger now supports partial/final cash, M-Pesa, card and bank-transfer records, balance calculation, duplicate-reference prevention and receipt display. Reconciliation with the existing finance ledger and automated M-Pesa verification remain outstanding.
+5. **Warranty claims:** claim intake, active-warranty eligibility, manager approval/rejection, in-progress/resolved transitions and reviewer timestamps are implemented. Repair/replacement outcome detail and dedicated claim history audit events remain outstanding.
+6. **Customer communications:** the existing tenant/branch-scoped in-app notification inbox now also receives repair payment and warranty claim events. External email/SMS delivery, consent preferences and provider failure states remain outstanding.
+7. **Customer tracking:** implement an additional customer verification factor (OTP) before revealing ticket status, rate-limit attempts, and expose only an allowlisted projection. The current bearer-token flow has rate limits and an allowlisted projection but no OTP; keep public activation disabled until OTP, production prerequisites and live end-to-end verification pass.
 8. **End-to-end acceptance:** exercise intake through collection, declined/cancelled/unrepairable paths, parts and payment flows, warranty claims, tracking abuse cases and cross-tenant/branch attacks.
 
 ### Milestone 04 acceptance
