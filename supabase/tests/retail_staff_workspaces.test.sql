@@ -1,7 +1,7 @@
 -- pgTAP regression coverage for retail analytics and staff operations.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.staff_tasks'::regclass), 'staff_tasks enforces RLS');
 select ok((select relrowsecurity and relforcerowsecurity from pg_class where oid='public.staff_attendance'::regclass), 'staff_attendance enforces RLS');
@@ -24,6 +24,7 @@ select ok(exists(select 1 from pg_views where schemaname='public' and viewname='
 select ok(exists(select 1 from pg_trigger where tgname='audit_retail_sales' and not tgisinternal), 'sales create events are audited');
 select ok(exists(select 1 from pg_trigger where tgname='audit_retail_stock_movements' and not tgisinternal), 'stock movements are audited');
 select ok(exists(select 1 from pg_trigger where tgname='audit_retail_purchase_orders' and not tgisinternal), 'purchase orders are audited');
+select ok(exists(select 1 from pg_trigger where tgname='audit_retail_sale_returns' and not tgisinternal), 'sale returns are audited');
 select ok(not has_table_privilege('anon','public.retail_branch_daily_summary','SELECT'), 'anon cannot read retail analytics');
 
 select * from finish();
