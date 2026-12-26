@@ -276,10 +276,10 @@ revoke all on function public.create_staff_task(uuid,uuid,uuid,text,text,text,ti
 revoke all on function public.update_staff_task_status(uuid,uuid,text) from public,anon;
 revoke all on function public.staff_clock_in(uuid,uuid,text) from public,anon;
 create or replace function public.retail_analytics_start_date(p_days integer default 30)
-returns date language sql stable security invoker set search_path='' as $
+returns date language sql stable security invoker set search_path='' as $function$
   select (now() at time zone 'Africa/Nairobi')::date
     - (greatest(1,least(90,coalesce(p_days,30)))-1);
-$;
+$function$;
 revoke all on function public.retail_analytics_start_date(integer) from public,anon;
 grant execute on function public.retail_analytics_start_date(integer) to authenticated;
 
