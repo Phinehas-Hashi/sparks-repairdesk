@@ -797,5 +797,16 @@ select is(
   'cancelling a reservation releases the hold without a stock movement'
 );
 
+select ok(
+  not has_table_privilege('authenticated','public.repair_part_reservations','INSERT')
+  and not has_table_privilege('authenticated','public.repair_part_reservations','UPDATE')
+  and not has_table_privilege('authenticated','public.repair_part_reservations','DELETE'),
+  'repair reservations cannot be written directly through the table API'
+);
+select ok(
+  not has_function_privilege('anon','public.reserve_repair_part(uuid,uuid,uuid,uuid,numeric,integer)','EXECUTE'),
+  'anonymous callers cannot create repair part reservations'
+);
+
 select * from finish();
 rollback;
