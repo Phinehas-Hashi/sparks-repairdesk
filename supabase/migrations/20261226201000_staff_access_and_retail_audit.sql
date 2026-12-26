@@ -52,6 +52,8 @@ begin
     v_event:='retail.sale_created'; v_summary:='POS sale recorded: '||coalesce(to_jsonb(new)->>'receipt_number','receipt');
   elsif tg_table_name='stock_movements' then
     v_event:='retail.stock_movement'; v_summary:='Stock movement recorded: '||coalesce(to_jsonb(new)->>'movement_type','movement');
+  elsif tg_table_name='sale_returns' then
+    v_event:='retail.sale_return'; v_summary:='Sale return recorded: '||coalesce(to_jsonb(new)->>'return_number','return');
   else
     v_event:='retail.purchase_order_created'; v_summary:='Purchase order created: '||coalesce(to_jsonb(new)->>'order_number','purchase order');
   end if;
@@ -70,6 +72,9 @@ create trigger audit_retail_stock_movements after insert on public.stock_movemen
 for each row execute function public.log_workspace_business_activity();
 drop trigger if exists audit_retail_purchase_orders on public.purchase_orders;
 create trigger audit_retail_purchase_orders after insert on public.purchase_orders
+for each row execute function public.log_workspace_business_activity();
+drop trigger if exists audit_retail_sale_returns on public.sale_returns;
+create trigger audit_retail_sale_returns after insert on public.sale_returns
 for each row execute function public.log_workspace_business_activity();
 
 revoke all on function public.log_workspace_business_activity() from public,anon,authenticated;
