@@ -9,7 +9,7 @@ test("owners and admins have the full operational capability set", () => {
       "repair.close", "repair.payment.record", "repair.warranty.submit",
       "repair.warranty.review", "inventory.manage", "inventory.allocate",
       "finance.expense.record", "finance.cash.open", "finance.cash.close",
-      "customer.create", "purchase.manage", "purchase.pay", "sales.create", "sales.return", "sales.payment", "branch.manage", "team.invite",
+      "customer.create", "purchase.manage", "purchase.pay", "sales.create", "sales.return", "sales.payment", "sales.discount", "branch.manage", "team.invite",
     ]) assert.equal(hasWorkspaceCapability(role, capability), true, `${role} has ${capability}`);
   }
 });
@@ -37,6 +37,7 @@ test("cashiers and accountants receive only their financial capabilities", () =>
   assert.equal(hasWorkspaceCapability("cashier", "sales.create"), true);
   assert.equal(hasWorkspaceCapability("cashier", "sales.return"), true);
   assert.equal(hasWorkspaceCapability("cashier", "customer.create"), false);
+  assert.equal(hasWorkspaceCapability("cashier", "sales.discount"), false);
   assert.equal(hasWorkspaceCapability("accountant", "repair.payment.record"), true);
   assert.equal(hasWorkspaceCapability("accountant", "repair.collect"), false);
   assert.equal(hasWorkspaceCapability("accountant", "finance.expense.record"), true);
@@ -70,6 +71,7 @@ test("branch managers can perform all branch finance operations", () => {
   assert.equal(hasWorkspaceCapability("branch_manager", "finance.cash.close"), true);
   assert.equal(hasWorkspaceCapability("branch_manager", "sales.create"), true);
   assert.equal(hasWorkspaceCapability("branch_manager", "sales.return"), true);
+  assert.equal(hasWorkspaceCapability("branch_manager", "sales.discount"), true);
   assert.equal(hasWorkspaceCapability("branch_manager", "branch.manage"), false);
   assert.equal(hasWorkspaceCapability("branch_manager", "team.invite"), false);
 });
