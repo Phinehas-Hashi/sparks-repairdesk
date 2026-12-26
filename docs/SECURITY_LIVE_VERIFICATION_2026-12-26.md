@@ -21,7 +21,7 @@ The live security check completed and reported:
 
 1. **Leaked password protection disabled** — warning. Enable through Supabase Auth security settings after confirming the intended user experience and rollout.
 2. **65 authenticated SECURITY DEFINER execution warnings** — warning. The advisor flags signed-in execution of privileged functions. This is not, by itself, proof of an exploitable authorization flaw; each function must be reviewed for internal tenant/role checks and intended application use before changing grants.
-3. **14 RLS-enabled tables without policies** — informational. Findings include private identity/audit/tracking tables and public platform audit/support/configuration tables. Confirm that each is intentionally inaccessible to normal API roles; do not add permissive policies merely to silence the advisor.
+3. **14 RLS-enabled tables without policies** — informational. A follow-up public-schema grant inspection found seven public RLS-enabled tables without policies. Four had no direct `anon` or `authenticated` table privileges; the three platform support audit/case tables had broad direct grants and are the target of the new revocation migration. The remaining advisor findings include non-public/private-schema tables; do not add permissive policies merely to silence the advisor.
 
 ## Read-only privilege and function inspection
 
@@ -36,19 +36,13 @@ A catalog query confirmed:
 
 ## GitHub CI verification
 
-The security branch remains four commits ahead of `main` and zero commits behind. Draft PR #19 remains open and unmerged.
+The security branch currently contains 11 commits ahead of `main` and zero commits behind. Draft PR #19 remains open and unmerged. CodeQL and RepairDesk CI previously passed on earlier commits. On the current head, the CodeQL run and RepairDesk CI rerun are still in progress. The earlier database run applied every migration successfully, including the support-table grant revocation, but its new pgTAP test initially failed because it lacked a test plan. That test has since been corrected with 44 planned assertions and is being rerun on the current branch head.
 
-The latest recorded workflow runs completed successfully:
-
-- CodeQL JavaScript/TypeScript analysis: success.
-- RepairDesk CI verification job: success (typecheck, internal API security tests, lint, build).
-- RepairDesk disposable local database job: success (clean migration application and Firebase identity regression tests).
-
-This confirms the current CI workflows pass; it does not replace production end-to-end tenant-isolation tests.
+CI success on an earlier commit does not replace current-head validation or production end-to-end tenant-isolation tests.
 
 ## Next remediation sequence
 
-1. Review all authenticated-executable `SECURITY DEFINER` function bodies and map each to application call sites.
+1. Complete the remaining manual line-by-line review of authenticated-executable `SECURITY DEFINER` functions and map each to application call sites. A catalog scan found no function lacking a recognized identity, tenant/branch, operator, active-tenant delegation, or recipient-ownership guard pattern; this is triage evidence, not semantic proof.
 2. Add adversarial two-tenant and multi-branch tests, including attempts to spoof tenant/branch IDs and escalate admin/founder privileges.
 3. Review the 14 no-policy tables against their intended access model and verify schema/table grants.
 4. Enable leaked-password protection after confirming the Auth rollout.
