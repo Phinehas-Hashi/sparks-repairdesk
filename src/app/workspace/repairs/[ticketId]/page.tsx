@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Clock3, Smartphone, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { updateRepairTicket } from "../actions";
-import { allocateRepairPart, reverseRepairPart, reserveRepairPart, issueRepairPartReservation, cancelRepairPartReservation } from "../../inventory/actions";
+import { reverseRepairPart, reserveRepairPart, issueRepairPartReservation, cancelRepairPartReservation } from "../../inventory/actions";
 import { recordRepairPayment, submitWarrantyClaim, updateWarrantyClaim } from "./commercial-actions";
 import TrackingTokenPanel from "./tracking-token-panel";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
