@@ -75,6 +75,8 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
     { label: "Purchasing", href: "/workspace/purchases", icon: ClipboardList },
     { label: "Customers", href: "/workspace/customers", icon: Users },
     { label: "Team", href: "/workspace/team", icon: BriefcaseBusiness },
+    { label: "Staff workspace", href: "/workspace/staff", icon: Users },
+    { label: "Retail analytics", href: "/workspace/analytics", icon: Activity },
     { label: "Branches", href: "/workspace/branches", icon: Building2 },
     { label: "Finance", href: "/workspace/finance", icon: Activity },
     { label: "Packages & billing", href: "/workspace/subscription", icon: CreditCard },
@@ -82,6 +84,7 @@ export default function WorkspacePage({ businessName, ownerName, branches, selec
   ];
   const visibleNav = nav.filter(({ href }) => {
     if (href === "/workspace/repairs") return enabledModules.includes("repairs");
+    if (href === "/workspace/analytics") return enabledModules.includes("retail") || enabledModules.includes("electronics");
     if (["/workspace/sales", "/workspace/inventory", "/workspace/purchases"].includes(href)) return enabledModules.includes("retail") || enabledModules.includes("electronics");
     return true;
   });
