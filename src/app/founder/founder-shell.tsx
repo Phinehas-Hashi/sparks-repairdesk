@@ -17,6 +17,8 @@ const nav = [
   { href: "/founder/notifications", label: "Notifications", icon: Bell },
   { href: "/founder/activity", label: "Audit & activity", icon: Activity },
   { href: "/founder/support", label: "Support centre", icon: LifeBuoy },
+  { href: "/founder/operations", label: "Operations centre", icon: Shield },
+  { href: "/founder/system", label: "System monitoring", icon: Activity },
   { href: "/founder/settings", label: "Platform settings", icon: Settings },
 ];
 

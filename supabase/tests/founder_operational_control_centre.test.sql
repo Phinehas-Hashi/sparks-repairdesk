@@ -1,0 +1,15 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(10);
+select has_table('public','platform_configuration','platform configuration table exists');
+select has_table('public','platform_health_snapshots','system health snapshots table exists');
+select has_column('public','platform_support_cases','escalation_level','support cases store escalation level');
+select has_column('public','platform_support_cases','escalation_reason','support cases store escalation reason');
+select has_column('public','platform_support_cases','last_escalated_by','support cases record escalation actor');
+select ok(to_regprocedure('public.platform_founder_support_queue(integer)') is not null,'founder support queue RPC exists');
+select ok(to_regprocedure('public.platform_founder_escalate_support_case(uuid,integer,text,uuid)') is not null,'founder escalation RPC exists');
+select ok(to_regprocedure('public.platform_founder_set_tenant_status(uuid,text,text)') is not null,'business account status RPC exists');
+select ok(to_regprocedure('public.platform_founder_save_configuration(text,jsonb,text)') is not null,'platform configuration RPC exists');
+select ok(to_regprocedure('public.platform_founder_system_snapshot()') is not null,'founder system snapshot RPC exists');
+select * from finish();
+rollback;
