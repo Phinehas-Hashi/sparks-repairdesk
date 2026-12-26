@@ -54,7 +54,7 @@ begin
   end if;
   return null;
  end if;
- if p_status<>'completed' or p_currency<>'KES' or p_amount is null
+ if p_status<>'completed' or p_currency is distinct from 'KES' or p_amount is null
    or round(p_amount,2)<>round(v_intent.amount,2) then
   raise exception 'Provider payment details do not match the intent' using errcode='22023';
  end if;
