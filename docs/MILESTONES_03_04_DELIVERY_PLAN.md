@@ -2,7 +2,7 @@
 
 **Working branch:** `feat/milestones-3-4-shared-architecture-repair-portal`
 **Base:** `security/milestone-2-hardening` at `ac05a15eb9b9366c0cd8d14e3096a56d164b62f0`
-**Status:** implementation delivered to the feature branch; latest verified commit `2dbd5a3e7d051006d7538370e983ad3e315a0c0e` passes application CI, clean database migrations and database regression tests. Remaining acceptance gates are listed below; no production changes.
+**Status:** implementation delivered to the feature branch; latest verified commit `d09684be4eb4723a865f4660b791bfe60614d219` passes application CI, clean database migrations and database regression tests (204 SQL tests). Remaining acceptance gates are listed below; no production changes.
 
 This plan records the agreed scope and separates existing capabilities from remaining work. It is not a completion certificate.
 
@@ -17,9 +17,9 @@ This plan records the agreed scope and separates existing capabilities from rema
 
 ### Delivered in this branch
 - `getWorkspaceIdentity` validates the active Firebase-backed tenant membership; tenant selection remains explicit when multiple active memberships exist.
-- A typed shared role-to-capability policy now drives repair ticket mutations, repair payment/warranty actions and inventory actions; database functions remain authoritative.
+- A typed shared role-to-capability policy now drives repair ticket mutations, repair payment/warranty actions, inventory actions and finance expense/cash-session actions; database functions remain authoritative.
 - Dashboard branch choices for non-owner/admin roles are restricted to their assigned branch memberships.
-- Six automated role-capability tests cover owner/admin, branch-facing roles, finance roles, technicians, storekeepers and unknown roles.
+- Seven automated role-capability tests cover owner/admin, branch-facing roles, finance roles, technicians, storekeepers and unknown roles.
 
 ### Remaining delivery work
 1. **Workspace context:** replace all first-membership assumptions with an explicit, validated selected tenant; require selection when a user has multiple active memberships; reject suspended or removed memberships on every protected request.
