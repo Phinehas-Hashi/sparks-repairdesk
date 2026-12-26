@@ -29,3 +29,16 @@ export async function updateTaskStatus(formData: FormData) {
   const { error } = await supabase.rpc("update_staff_task_status", { p_tenant_id: tenantId, p_task_id: String(formData.get("task_id") ?? ""), p_status: String(formData.get("status") ?? "") });
   if (error) throw new Error(error.message); revalidatePath("/workspace/staff");
 }
+
+export async function updateStaffAccess(formData: FormData) {
+  const supabase = await createClient(); const { tenantId } = await getWorkspaceContext(supabase);
+  const { error } = await supabase.rpc("update_staff_member_access", {
+    p_tenant_id: tenantId,
+    p_user_id: String(formData.get("user_id") ?? ""),
+    p_role: String(formData.get("role") ?? ""),
+    p_branch_ids: formData.getAll("branch_ids").map(String),
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/workspace/staff");
+  revalidatePath("/workspace/team");
+}
