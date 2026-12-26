@@ -68,7 +68,7 @@ alter table public.workspace_activity_events force row level security;
 drop policy if exists "Staff can read assigned tasks" on public.staff_tasks;
 create policy "Staff can read assigned tasks" on public.staff_tasks
 for select to authenticated using (
-  assigned_to=(select auth.uid())
+  assigned_to=(select private.current_app_user_id())
   and (select private.can_access_branch(tenant_id,branch_id))
   or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
      and (select private.can_access_branch(tenant_id,branch_id))
@@ -85,9 +85,9 @@ for update to authenticated using (
 drop policy if exists "Assignees can update own task status" on public.staff_tasks;
 create policy "Assignees can update own task status" on public.staff_tasks
 for update to authenticated using (
-  assigned_to=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
+  assigned_to=(select private.current_app_user_id()) and (select private.can_access_branch(tenant_id,branch_id))
 ) with check (
-  assigned_to=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
+  assigned_to=(select private.current_app_user_id()) and (select private.can_access_branch(tenant_id,branch_id))
 );
 drop policy if exists "Managers can assign branch tasks" on public.staff_tasks;
 create policy "Managers can assign branch tasks" on public.staff_tasks
@@ -107,25 +107,25 @@ for insert to authenticated with check (
 drop policy if exists "Staff can read own attendance" on public.staff_attendance;
 create policy "Staff can read own attendance" on public.staff_attendance
 for select to authenticated using (
-  user_id=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
+  user_id=(select private.current_app_user_id()) and (select private.can_access_branch(tenant_id,branch_id))
   or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
      and (select private.can_access_branch(tenant_id,branch_id))
 );
 drop policy if exists "Staff can clock in to assigned branch" on public.staff_attendance;
 create policy "Staff can clock in to assigned branch" on public.staff_attendance
 for insert to authenticated with check (
-  user_id=(select auth.uid())
+  user_id=(select private.current_app_user_id())
   and (select private.is_tenant_member(tenant_id))
   and (select private.can_access_branch(tenant_id,branch_id))
 );
 drop policy if exists "Staff can close own attendance" on public.staff_attendance;
 create policy "Staff can close own attendance" on public.staff_attendance
 for update to authenticated using (
-  user_id=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
+  user_id=(select private.current_app_user_id()) and (select private.can_access_branch(tenant_id,branch_id))
   or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
      and (select private.can_access_branch(tenant_id,branch_id))
  ) with check (
-  (user_id=(select auth.uid()) or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager'])))
+  (user_id=(select private.current_app_user_id()) or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager'])))
   and (select private.can_access_branch(tenant_id,branch_id))
 );
 drop policy if exists "Managers can read branch activity" on public.workspace_activity_events;
@@ -133,16 +133,17 @@ create policy "Managers can read branch activity" on public.workspace_activity_e
 for select to authenticated using (
   (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
   and (branch_id is null or (select private.can_access_branch(tenant_id,branch_id)))
-  or actor_user_id=(select auth.uid()) and (branch_id is null or (select private.can_access_branch(tenant_id,branch_id)))
+  or actor_user_id=(select private.current_app_user_id()) and (branch_id is null or (select private.can_access_branch(tenant_id,branch_id)))
 );
 
 drop policy if exists "Members can append workspace activity" on public.workspace_activity_events;
 create policy "Members can append workspace activity" on public.workspace_activity_events
 for insert to authenticated with check (
-  actor_user_id=(select auth.uid())
+  actor_user_id=(select private.current_app_user_id())
   and (select private.is_tenant_member(tenant_id))
   and (branch_id is null or (select private.can_access_branch(tenant_id,branch_id)))
 );
+revoke all on public.staff_tasks,public.staff_attendance,public.workspace_activity_events from anon;
 grant select on public.staff_tasks,public.staff_attendance,public.workspace_activity_events to authenticated;
 revoke insert,update,delete on public.staff_tasks,public.staff_attendance,public.workspace_activity_events from anon,authenticated;
 
@@ -150,7 +151,7 @@ create or replace function public.create_staff_task(
   p_tenant_id uuid,p_branch_id uuid,p_assigned_to uuid,p_title text,
   p_description text default null,p_priority text default 'normal',p_due_at timestamptz default null
 ) returns uuid language plpgsql security definer set search_path='' as $$
-declare v_user uuid:=auth.uid(); v_id uuid:=gen_random_uuid();
+declare v_user uuid:=private.current_app_user_id(); v_id uuid:=gen_random_uuid();
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if not private.has_tenant_role(p_tenant_id,array['owner','admin','branch_manager'])
@@ -179,7 +180,7 @@ end; $$;
 create or replace function public.update_staff_task_status(
   p_tenant_id uuid,p_task_id uuid,p_status text
 ) returns void language plpgsql security definer set search_path='' as $$
-declare v_user uuid:=auth.uid(); v_task public.staff_tasks%rowtype;
+declare v_user uuid:=private.current_app_user_id(); v_task public.staff_tasks%rowtype;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if p_status not in ('todo','in_progress','blocked','completed','cancelled') then
@@ -203,7 +204,7 @@ end; $$;
 create or replace function public.staff_clock_in(
   p_tenant_id uuid,p_branch_id uuid,p_note text default null
 ) returns uuid language plpgsql security definer set search_path='' as $$
-declare v_user uuid:=auth.uid(); v_id uuid:=gen_random_uuid();
+declare v_user uuid:=private.current_app_user_id(); v_id uuid:=gen_random_uuid();
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if not exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant_id
@@ -220,7 +221,7 @@ end; $$;
 
 create or replace function public.staff_clock_out(p_tenant_id uuid,p_attendance_id uuid,p_note text default null)
 returns void language plpgsql security definer set search_path='' as $$
-declare v_user uuid:=auth.uid(); v_row public.staff_attendance%rowtype;
+declare v_user uuid:=private.current_app_user_id(); v_row public.staff_attendance%rowtype;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
   select * into v_row from public.staff_attendance a
@@ -268,6 +269,7 @@ from public.sales s
 left join sale_costs sc on sc.tenant_id=s.tenant_id and sc.sale_id=s.id
 left join return_totals rt on rt.tenant_id=s.tenant_id and rt.sale_id=s.id
 group by s.tenant_id,s.branch_id,(s.created_at at time zone 'Africa/Nairobi')::date;
+revoke all on public.retail_branch_daily_summary from anon;
 grant select on public.retail_branch_daily_summary to authenticated;
 
 revoke all on function public.create_staff_task(uuid,uuid,uuid,text,text,text,timestamptz) from public,anon;
