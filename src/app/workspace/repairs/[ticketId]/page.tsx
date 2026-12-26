@@ -65,7 +65,9 @@ export default async function RepairDetailPage({params,searchParams}:{params:Par
   type RepairPayment = {id:string;amount:number;payment_method:string;reference:string|null;received_at:string};
   type WarrantyClaim = {id:string;claim_number:string;description:string;status:string;resolution_note:string|null;resolution_type:string|null;submitted_at:string;reviewed_at:string|null;resolved_at:string|null};
   type WarrantyEvent = {id:string;claim_id:string;from_status:string|null;to_status:string;note:string|null;created_at:string};
-  const payments=(paymentRows??[]) as RepairPayment[];\n  type PaymentIntent = {id:string;amount:number;phone:string;status:string;provider_reference:string|null;created_at:string};\n  const paymentIntents=(paymentIntentRows??[]) as PaymentIntent[];
+  const payments=(paymentRows??[]) as RepairPayment[];
+  type PaymentIntent = {id:string;amount:number;phone:string;status:string;provider_reference:string|null;created_at:string};
+  const paymentIntents=(paymentIntentRows??[]) as PaymentIntent[];
   const claims=(claimRows??[]) as WarrantyClaim[];
   const claimEvents=(claimEventRows??[]) as WarrantyEvent[];
   const paidTotal=payments.reduce((sum,p)=>sum+Number(p.amount),0);
