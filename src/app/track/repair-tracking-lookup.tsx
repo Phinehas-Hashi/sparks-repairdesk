@@ -98,8 +98,6 @@ export default function RepairTrackingLookup() {
               <button type="submit" disabled={loading || verificationPin.length !== 6} className="w-full rounded-lg bg-[#d8ad58] px-4 py-3 text-sm font-semibold text-[#171717] disabled:opacity-50">{loading ? "Verifying…" : "View repair status"}</button>
               {message && <p role="alert" className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs leading-5 text-white/60">{message}</p>}
             </form>
-          ) : (
-            <p role="status" className="mt-4 rounded-lg border border-white/10 bg-black/20 p-4 text-sm leading-6 text-white/60">{message || "Preparing your secure tracking link…"}</p>
           )}
           <div className="mt-6 border-t border-white/[.07] pt-4"><p className="text-[11px] leading-5 text-white/35">Your private link expires after 30 days. The separate PIN is required each time you check the status. If the shop issues a replacement link, the previous link stops working.</p></div>
         </section>
