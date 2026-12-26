@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (typeof body.token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.token) ||
-        typeof body.verificationPin !== "string" || !/^\\d{6}$/.test(body.verificationPin)) {
+        typeof body.verificationPin !== "string" || !/^\d{6}$/.test(body.verificationPin)) {
       return json({ error: "This tracking link is invalid or no longer available." }, 404);
     }
 
