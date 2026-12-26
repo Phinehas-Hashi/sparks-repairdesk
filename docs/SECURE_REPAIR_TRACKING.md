@@ -18,6 +18,7 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 - Encode the token using base64url without padding.
 - Store only a SHA-256 hash of the token; never store the raw token in the database or application logs. **Implemented on the pilot-readiness branch.**
 - Bind the token to exactly one repair ticket and tenant. **Implemented on the pilot-readiness branch, including branch binding.**
+- Require a separate six-digit customer PIN, generated with a cryptographically secure random generator. Store only an HMAC-SHA-256 verifier keyed by the high-entropy raw bearer token and require it on every lookup. This prevents an offline PIN-only brute-force from the database verifier alone. **Implemented on the feature branch.** Staff must give the PIN separately from the link (in person or on a printed receipt); no email/SMS provider is configured, so automatic PIN delivery is not claimed.
 - Set an explicit expiry (initial policy: 30 days after issue). **Implemented on the pilot-readiness branch.**
 - Permit revocation and re-issue. Re-issue invalidates every prior token for that ticket. **Implemented:** re-issue invalidation and a staff revoke control.
 - Reveal the raw token only once to an authenticated, authorized staff member at intake, with a controlled copy/share flow for the customer. Do not put it in query strings, analytics, logs, or referrer-bearing third-party URLs. **The server action generates the raw token and returns it once; the staff panel displays it once for copying. The link carries the token in the URL fragment, not the path or query.**
@@ -30,7 +31,7 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 - Return the same generic response for unknown, expired, revoked, or invalid tokens. **Implemented in the lookup function/API response.**
 - Never return customer name, phone, email, IMEI/serial, reported fault, diagnosis, internal notes, staff identities, payment data, or branch-private information. **The public projection excludes these fields.**
 - Map internal states to `received`, `in_progress`, `ready_for_collection`, `completed` (collected only), or `closed` (declined, cancelled or unrepairable).
-- Apply per-IP and per-token rate limits, request size limits, and monitoring. **Implemented:** 40 attempts per IP fingerprint and 15 per token hash in 15 minutes; old attempt fingerprints are purged after 24 hours. The API uses the platform-provided `x-real-ip` header and the database RPC is restricted to `service_role` so browsers cannot forge the fingerprint. Request size is capped at 2 KB.
+- Apply per-IP and per-token rate limits, request size limits, and monitoring. **Implemented:** 40 attempts per IP fingerprint and 15 per token hash in 15 minutes, including incorrect PIN attempts; old attempt fingerprints are purged after 24 hours. The API uses the platform-provided `x-real-ip` header and the database RPC is restricted to `service_role` so browsers cannot forge the fingerprint. Request size is capped at 2 KB.
 - Add cache-control `no-store`; prevent indexing and referrer leakage. **Implemented** on the public API and tracking page metadata.
 - Do not log tokens or request bodies. **The API logs only a database error code.**
 
@@ -44,7 +45,8 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 
 ### Required tests
 
-- [x] Valid token returns only approved public fields.
+- [x] Valid token plus correct separate PIN returns only approved public fields.
+- [x] Correct bearer link with incorrect PIN returns no ticket data.
 - [x] Invalid, expired, revoked, and unknown tokens return indistinguishable responses.
 - [x] Tenant-bound issuance rejects a ticket ID paired with another tenant ID; token rows are joined on tenant, branch and ticket.
 - [x] Re-issued token invalidates the previous token.
@@ -59,4 +61,4 @@ Use a high-entropy, revocable bearer token rather than a ticket number plus phon
 
 ## Activation gate
 
-Do not activate the public lookup in production until the branch passes CI, the migration is reviewed and applied to the correct RepairDesk Supabase project, the configured production `SUPABASE_SERVICE_ROLE_KEY` is verified at runtime against that project without exposing its value, the feature is deployed, and the automated/manual regression suite above passes. The staff panel is branch-connected but cannot work in production before those steps. The staff revoke control and append-only issue/revoke audit events are implemented and covered by the database test suite. Full production end-to-end verification remains outstanding.
+Do not activate the public lookup in production until the branch passes CI, the migration is reviewed and applied to the correct RepairDesk Supabase project, the configured production `SUPABASE_SERVICE_ROLE_KEY` is verified at runtime against that project without exposing its value, the feature is deployed, and the automated/manual regression suite above passes. The staff panel is branch-connected but cannot work in production before those steps. The customer PIN is a manually delivered second factor, not an SMS/email OTP; a delivery provider is not configured. The staff revoke control and append-only issue/revoke audit events are implemented and covered by the database test suite. Full production end-to-end verification remains outstanding.

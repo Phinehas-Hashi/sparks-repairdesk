@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, Boxes, PackagePlus, ArrowLeftRight, History, Truck, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { getWorkspaceBranches } from "@/lib/firebase/workspace-branches";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 import { createInventoryProduct, createInventorySupplier, recordStockMovement, transferBranchStock, allocateRepairPart } from "./actions";
 import Drawer from "@/components/drawer";
 
 type Params=Promise<{created?:string;error?:string;q?:string}>;
-type Branch={id:string;name:string;is_main:boolean};
 type Product={id:string;sku:string;name:string;category:string|null;unit:string;cost_price:number;selling_price:number;reorder_level:number};
 type Stock={branch_id:string;product_id:string;quantity:number;inventory_products:Product|null;branches:{name:string}|null};
 type Movement={id:string;movement_type:string;quantity_delta:number;created_at:string;reference:string|null;notes:string|null;inventory_products:{name:string;sku:string}|null;branches:{name:string}|null};
@@ -20,21 +21,21 @@ function Select({name,items,placeholder}:{name:string;items:{id:string;label:str
 }
 export default async function InventoryPage({searchParams}:{searchParams:Params}){
  const params=await searchParams;const query=(params.q??"").trim().slice(0,100);const supabase=await createClient();
- const { tenantId, role } = await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
- if(!["owner","admin","branch_manager","storekeeper","technician"].includes(role))redirect("/workspace");
- const [{data:branches},{data:productRows},{data:stockRows},{data:supplierRows},{data:movementRows},{data:ticketRows}]=await Promise.all([
-  supabase.from("branches").select("id,name,is_main").eq("tenant_id",tenantId).eq("is_active",true).order("is_main",{ascending:false}),
+ const { tenantId, userId, role } = await getWorkspaceIdentity(supabase, ["retail", "electronics"]);
+ if(!hasWorkspaceCapability(role,"inventory.allocate"))redirect("/workspace");
+ const branchList = await getWorkspaceBranches(supabase,tenantId,userId,role);
+ const [{data:productRows},{data:stockRows},{data:supplierRows},{data:movementRows},{data:ticketRows}]=await Promise.all([
   supabase.from("inventory_products").select("id,sku,name,category,unit,cost_price,selling_price,reorder_level").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
   supabase.from("branch_stock").select("branch_id,product_id,quantity,inventory_products(name,sku,unit,reorder_level),branches(name)").eq("tenant_id",tenantId).order("updated_at",{ascending:false}),
   supabase.from("inventory_suppliers").select("id,name,phone").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
   supabase.from("stock_movements").select("id,movement_type,quantity_delta,created_at,reference,notes,inventory_products(name,sku),branches(name)").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(30),
   supabase.from("repair_tickets").select("id,ticket_number,device_type,customers(full_name)").eq("tenant_id",tenantId).in("status",["awaiting_parts","in_repair"]).order("created_at",{ascending:false}).limit(100)
  ]);
- const productList=(productRows??[]) as unknown as Product[],stock=(stockRows??[]) as unknown as Stock[],moves=(movementRows??[]) as unknown as Movement[],branchList=(branches??[]) as Branch[];
+ const productList=(productRows??[]) as unknown as Product[],stock=(stockRows??[]) as unknown as Stock[],moves=(movementRows??[]) as unknown as Movement[];
  const visibleProducts=productList.filter(p=>!query||(p.name+" "+p.sku+" "+(p.category??"")).toLowerCase().includes(query.toLowerCase()));
  const visibleStock=stock.filter(s=>!query||((s.inventory_products?.name??"")+" "+(s.inventory_products?.sku??"")+" "+(s.branches?.name??"")).toLowerCase().includes(query.toLowerCase()));
  const lowStock=stock.filter(s=>s.quantity<=Number(s.inventory_products?.reorder_level??0));
- const canManage=["owner","admin","branch_manager","storekeeper"].includes(role);
+ const canManage=hasWorkspaceCapability(role,"inventory.manage");
  const notices:Record<string,string>={product:"Product could not be saved. Check SKU uniqueness and field values.",supplier:"Supplier could not be saved.",movement:"Check the selected branch, product and quantity.",stock:"Stock movement failed. Check permissions and available quantity.",transfer:"Transfer failed. Check both branches and available stock.",allocation:"Part allocation failed. Check ticket status, assignment and branch stock.",access:"Your role cannot manage inventory."};
  return <main className="min-h-screen bg-[#101113] text-[#f5f3ee]">
   <header className="sticky top-0 z-20 border-b border-white/[.08] bg-[#101113]/95 px-4 py-4 backdrop-blur sm:px-7"><div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3">

@@ -15,6 +15,12 @@ export default async function RepairCollectionReceipt({ params }: { params: Prom
     .eq("id", ticketId).eq("tenant_id", tenantId).maybeSingle();
   if (!ticket || ticket.status !== "collected") notFound();
 
+  const {data:paymentRows} = await supabase.from("repair_payments")
+    .select("amount,payment_method,reference,received_at")
+    .eq("tenant_id",tenantId).eq("repair_ticket_id",ticketId).order("received_at",{ascending:true});
+  const payments=(paymentRows??[]) as {amount:number;payment_method:string;reference:string|null;received_at:string}[];
+  const totalPaid=payments.reduce((sum,p)=>sum+Number(p.amount),0);
+  const balance=Math.max(0,Number(ticket.estimate_amount??0)-totalPaid);
   const customer = ticket.customers as unknown as { full_name: string; phone: string } | null;
   const branch = ticket.branches as unknown as { name: string } | null;
   const date = (value: string | null) => value ? new Intl.DateTimeFormat("en-KE", {
@@ -42,9 +48,15 @@ export default async function RepairCollectionReceipt({ params }: { params: Prom
           <div><p className="text-[10px] uppercase tracking-wider text-white/40 print:text-gray-500">Reported issue</p><p className="mt-2 whitespace-pre-wrap">{ticket.reported_fault}</p></div>
           {ticket.diagnosis && <div><p className="text-[10px] uppercase tracking-wider text-white/40 print:text-gray-500">Work / diagnosis recorded</p><p className="mt-2 whitespace-pre-wrap">{ticket.diagnosis}</p></div>}
         </div>
+        <div className="border-t border-white/10 py-5 print:border-gray-300">
+          <h2 className="text-xs font-semibold">Payment record</h2>
+          {payments.length===0?<p className="mt-2 text-xs text-white/45 print:text-gray-600">No repair payments have been recorded.</p>:<div className="mt-3 space-y-2">{payments.map((payment,index)=><div key={index} className="flex justify-between gap-3 text-xs"><span>{payment.payment_method.replace("_"," ").toUpperCase()} · {date(payment.received_at)}{payment.reference?" · "+payment.reference:""}</span><span>KSh {Number(payment.amount).toLocaleString("en-KE")}</span></div>)}</div>}
+          <div className="mt-3 flex justify-between text-xs"><span>Total recorded payments</span><strong>KSh {totalPaid.toLocaleString("en-KE")}</strong></div>
+          <div className="mt-1 flex justify-between text-xs"><span>Outstanding estimate balance</span><strong>KSh {balance.toLocaleString("en-KE")}</strong></div>
+        </div>
         <div className="ml-auto max-w-xs border-t border-white/10 pt-4 print:border-gray-300">
           <div className="flex justify-between text-sm font-semibold"><span>Recorded estimate</span><span>KSh {ticket.estimate_amount === null ? "—" : Number(ticket.estimate_amount).toLocaleString("en-KE")}</span></div>
-          <p className="mt-3 text-[10px] leading-5 text-white/40 print:text-gray-600">This document confirms device collection and records the repair estimate and warranty. It is not proof of payment. Use a sales receipt or separate payment record as evidence of money received.</p>
+          <p className="mt-3 text-[10px] leading-5 text-white/40 print:text-gray-600">This document confirms device collection, repair estimate, warranty and any payments recorded against this repair. It reflects Spark Fix records and is not a tax invoice.</p>
         </div>
       </section>
     </div>

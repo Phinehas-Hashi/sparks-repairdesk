@@ -8,6 +8,7 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
   const [pending, startTransition] = useTransition();
   const [link, setLink] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
+  const [verificationPin, setVerificationPin] = useState("");
   const [message, setMessage] = useState("");
   const [customerConsent, setCustomerConsent] = useState(false);
 
@@ -18,6 +19,7 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
     }
     setMessage("");
     setLink("");
+    setVerificationPin("");
     startTransition(async () => {
       try {
         const result = await issueRepairTrackingToken(ticketId, customerConsent);
@@ -28,8 +30,9 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
         const url = new URL("/track", window.location.origin);
         url.hash = new URLSearchParams({ token: result.token }).toString();
         setLink(url.toString());
+        setVerificationPin(result.verificationPin);
         setExpiresAt(result.expiresAt);
-        setMessage("Link generated. Copy and send it to the customer now; it will not be shown again.");
+        setMessage("Link and separate PIN generated. Send the link and PIN through different channels; never put the PIN in the same message as the link.");
       } catch {
         setMessage("Unable to issue a tracking link. Please try again.");
       }
@@ -56,6 +59,7 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
           return;
         }
         setLink("");
+        setVerificationPin("");
         setExpiresAt("");
         setMessage("The active tracking link has been revoked.");
       } catch {
@@ -71,7 +75,7 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
         <h2 className="text-sm font-semibold">Customer tracking link</h2>
       </div>
       <p className="mt-2 text-xs leading-5 text-white/45">
-        Generate a private, 30-day link for this customer. Generating a replacement immediately invalidates the previous link.
+        Generate a private, 30-day link and a separate six-digit PIN. Give the PIN to the customer in person or through a different channel from the link. A link without the PIN cannot reveal repair details. Re-issuing invalidates previous credentials.
       </p>
       <label className="mt-4 flex items-start gap-2 text-xs leading-5 text-white/60">
         <input type="checkbox" checked={customerConsent} onChange={(event) => setCustomerConsent(event.target.checked)} className="mt-1 accent-[#d8ad58]" />
@@ -94,6 +98,11 @@ export default function TrackingTokenPanel({ ticketId }: { ticketId: string }) {
             className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-xs font-semibold text-white/75">
             <Copy size={14} /> Copy link
           </button>
+          <div className="rounded-lg border border-[#d8ad58]/20 bg-[#d8ad58]/[.06] p-4">
+            <p className="text-[10px] uppercase tracking-wider text-[#d8ad58]">Separate customer PIN · show once</p>
+            <p className="mt-2 text-2xl font-semibold tracking-[.3em] text-white">{verificationPin}</p>
+            <p className="mt-2 text-[11px] leading-5 text-white/45">Give this code separately from the tracking link, preferably in person or on a printed intake receipt. Do not send both in one message.</p>
+          </div>
         </div>
       )}
       {message && <p role="status" className="mt-3 text-xs text-white/60">{message}</p>}

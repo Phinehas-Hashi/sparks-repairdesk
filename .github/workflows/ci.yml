@@ -26,6 +26,8 @@ jobs:
         run: npm run typecheck
       - name: Test Spark Assistant internal API security
         run: npm run test:assistant
+      - name: Test shared workspace capabilities
+        run: npm run test:workspace
       - name: Lint
         run: npm run lint
       - name: Build

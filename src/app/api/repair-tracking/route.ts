@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
@@ -25,14 +25,15 @@ export async function POST(request: NextRequest) {
     const rawBody = await request.text();
     if (rawBody.length > 2048) return json({ error: "Invalid tracking request." }, 400);
 
-    let body: { token?: unknown };
+    let body: { token?: unknown; verificationPin?: unknown };
     try {
       body = JSON.parse(rawBody) as { token?: unknown };
     } catch {
       return json({ error: "Invalid tracking request." }, 400);
     }
 
-    if (typeof body.token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.token)) {
+    if (typeof body.token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.token) ||
+        typeof body.verificationPin !== "string" || !/^\d{6}$/.test(body.verificationPin)) {
       return json({ error: "This tracking link is invalid or no longer available." }, 404);
     }
 
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
     }
 
     const tokenHash = createHash("sha256").update(body.token, "utf8").digest("hex");
+    const verificationPinHash = createHmac("sha256", body.token).update(body.verificationPin, "utf8").digest("hex");
     const requestFingerprint = createHash("sha256").update(clientIp, "utf8").digest("hex");
     const supabase = createSupabaseClient(url, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -57,6 +59,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await supabase.rpc("lookup_repair_tracking_token", {
       p_token_hash: tokenHash,
       p_request_fingerprint: requestFingerprint,
+      p_verification_pin_hash: verificationPinHash,
     });
 
     if (error) {

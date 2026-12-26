@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, BriefcaseBusiness, ShieldCheck, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 import WorkspaceSectionShell from "../workspace-section-shell";
 import Drawer from "@/components/drawer";
 import TeamInvitationForm from "./invitation-form";
@@ -16,6 +17,7 @@ const roleLabels: Record<string, string> = {
 export default async function TeamPage() {
   const supabase = await createClient();
   const { tenantId, role } = await getWorkspaceIdentity(supabase);
+  const canInviteTeam = hasWorkspaceCapability(role, "team.invite");
   const [{ data: members, error }, { data: branches }, { data: availableBranches }, { data: invitations }, { data: capacity }] = await Promise.all([
     supabase.from("tenant_members").select("user_id,role,status,joined_at,created_at")
       .eq("tenant_id", tenantId).order("created_at", { ascending: true }),
@@ -46,7 +48,7 @@ export default async function TeamPage() {
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Active members</p><p className="mt-3 text-2xl font-semibold">{rows.filter((member) => member.status === "active").length}</p></div>
         <div className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><p className="text-xs text-white/40">Branch assignments</p><p className="mt-3 text-2xl font-semibold">{branches?.length ?? 0}</p></div>
       </section>
-      {["owner","admin"].includes(role) && <><section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-medium">Team capacity</p><p className="mt-1 text-[10px] text-white/40">Active members and pending invitations both reserve seats.</p></div><p className="text-sm font-semibold">{limits ? `${limits.team_count} / ${limits.team_limit}` : `${rows.length} members`} <span className="text-[10px] font-normal text-white/35">seats used</span></p></div></section>
+      {canInviteTeam && <><section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-medium">Team capacity</p><p className="mt-1 text-[10px] text-white/40">Active members and pending invitations both reserve seats.</p></div><p className="text-sm font-semibold">{limits ? `${limits.team_count} / ${limits.team_limit}` : `${rows.length} members`} <span className="text-[10px] font-normal text-white/35">seats used</span></p></div></section>
       <Drawer title="Invite a team member" description="Choose their role and branch access. Invitations are email-verified and reserve a subscription seat." trigger={<button type="button" className="rounded-lg bg-[#d8ad58] px-4 py-2.5 text-xs font-semibold text-[#171717]">Invite team member</button>} size="md"><TeamInvitationForm branches={(availableBranches ?? []) as {id:string;name:string}[]}/></Drawer></>}
       {["owner","admin"].includes(role) && Array.isArray(invitations) && invitations.length > 0 && <section className="rounded-xl border border-white/[.08] bg-[#191b1f] p-5"><h2 className="text-sm font-semibold">Recent invitations</h2><div className="mt-3 divide-y divide-white/[.06]">{invitations.map((invitation:{id:string;email:string;role:string;status:string;expires_at:string})=><div key={invitation.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs"><div><p className="text-white/75">{invitation.email}</p><p className="mt-1 text-[10px] text-white/35">{roleLabels[invitation.role] ?? invitation.role} · expires {new Date(invitation.expires_at).toLocaleDateString("en-KE",{timeZone:"Africa/Nairobi"})}</p></div><span className="text-[10px] capitalize text-white/50">{invitation.status}</span></div>)}</div></section>}
       <section className="overflow-hidden rounded-xl border border-white/[.08] bg-[#191b1f]">

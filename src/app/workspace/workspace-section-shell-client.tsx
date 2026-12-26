@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/auth/actions";
-import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X, CreditCard, LifeBuoy, Bell } from "lucide-react";
+import { Activity, Boxes, BriefcaseBusiness, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, Menu, Users, Wrench, X, CreditCard, LifeBuoy, Bell, Settings } from "lucide-react";
 
 const links = [
   { href: "/workspace", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -16,15 +16,17 @@ const links = [
   { href: "/workspace/customers", label: "Customers", icon: Users },
   { href: "/workspace/team", label: "Team", icon: BriefcaseBusiness },
   { href: "/workspace/branches", label: "Branches", icon: Building2 },
+  { href: "/workspace/configuration", label: "Workspace configuration", icon: Settings },
   { href: "/workspace/finance", label: "Finance", icon: Activity },
   { href: "/workspace/subscription", label: "Packages & billing", icon: CreditCard },
   { href: "/workspace/support", label: "Support", icon: LifeBuoy },
 ];
 
-export default function WorkspaceSectionShellClient({ children, enabledModules, unreadCount }: { children: React.ReactNode; enabledModules: string[]; unreadCount: number }) {
+export default function WorkspaceSectionShellClient({ children, enabledModules, unreadCount, canConfigure }: { children: React.ReactNode; enabledModules: string[]; unreadCount: number; canConfigure: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const visibleLinks = links.filter(({ href }) => {
+    if (href === "/workspace/configuration") return canConfigure;
     if (href === "/workspace/repairs") return enabledModules.includes("repairs");
     if (["/workspace/sales", "/workspace/inventory", "/workspace/purchases"].includes(href)) return enabledModules.includes("retail") || enabledModules.includes("electronics");
     return true;

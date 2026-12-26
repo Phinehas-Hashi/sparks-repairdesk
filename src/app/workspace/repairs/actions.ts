@@ -4,6 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
+
+/** Accept common Kenyan mobile formats without rewriting existing customer identifiers. */
+function isValidKenyanMobile(value: string) {
+  const trimmed = value.trim();
+  if (!/^[+0-9\s().-]+$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, "");
+  return /^(?:0[17]\d{8}|254[17]\d{8})$/.test(digits);
+}
 
 export async function createRepairTicket(formData: FormData) {
   const supabase = await createClient();
@@ -28,7 +37,7 @@ export async function createRepairTicket(formData: FormData) {
   const condition = String(formData.get("device_condition") ?? "").trim();
   const accessories = String(formData.get("accessories") ?? "").trim();
 
-  if (!branchId || customerName.length < 2 || customerPhone.length < 7 || deviceType.length < 2 || fault.length < 3) {
+  if (!branchId || customerName.length < 2 || !isValidKenyanMobile(customerPhone) || deviceType.length < 2 || fault.length < 3) {
     redirect("/workspace/repairs?error=validation");
   }
 
@@ -61,11 +70,45 @@ export async function createRepairTicket(formData: FormData) {
 
 export async function updateRepairTicket(formData: FormData) {
   const supabase = await createClient();
-  const { userId, tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
+  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase, ["repairs"]);
 
   const ticketId = String(formData.get("ticket_id") ?? "");
   const action = String(formData.get("action") ?? "");
-  if (!ticketId) redirect("/workspace/repairs?error=access");
+  if (!/^[0-9a-f-]{36}$/i.test(ticketId)) redirect("/workspace/repairs?error=access");
+
+  // Server actions are callable without rendering the detail page. Re-check the
+  // ticket's branch and the caller's membership before accepting any mutation.
+  const { data: currentTicket, error: ticketError } = await supabase.from("repair_tickets")
+    .select("id,branch_id,assigned_to,status").eq("id", ticketId).eq("tenant_id", tenantId).maybeSingle();
+  if (ticketError || !currentTicket) redirect("/workspace/repairs?error=access");
+
+  if (!["owner", "admin"].includes(role)) {
+    const { data: membership, error: membershipError } = await supabase.from("branch_memberships")
+      .select("user_id").eq("tenant_id", tenantId).eq("branch_id", currentTicket.branch_id)
+      .eq("user_id", userId).maybeSingle();
+    if (membershipError || !membership) redirect(`/workspace/repairs/${ticketId}?error=access`);
+  }
+
+  const isAssignedTechnician = role === "technician" && currentTicket.assigned_to === userId;
+  const actionCapability: Record<string, boolean> = {
+    assign: hasWorkspaceCapability(role, "repair.assign"),
+    begin_diagnosis: hasWorkspaceCapability(role, "repair.work"),
+    save_diagnosis: isAssignedTechnician,
+    submit_estimate: hasWorkspaceCapability(role, "repair.customer_approval"),
+    approve_start: hasWorkspaceCapability(role, "repair.customer_approval"),
+    decline: hasWorkspaceCapability(role, "repair.customer_approval"),
+    parts_received: hasWorkspaceCapability(role, "repair.work"),
+    submit_qc: hasWorkspaceCapability(role, "repair.work"),
+    qc_pass: hasWorkspaceCapability(role, "repair.work"),
+    qc_fail: hasWorkspaceCapability(role, "repair.work"),
+    collect: hasWorkspaceCapability(role, "repair.collect"),
+    cancel: hasWorkspaceCapability(role, "repair.close"),
+    unrepairable: hasWorkspaceCapability(role, "repair.assign"),
+    set_warranty: hasWorkspaceCapability(role, "repair.assign"),
+  };
+  if (!actionCapability[action] || (["begin_diagnosis", "parts_received", "submit_qc", "qc_pass", "qc_fail"].includes(action) && role === "technician" && !isAssignedTechnician)) {
+    redirect(`/workspace/repairs/${ticketId}?error=access`);
+  }
 
   const patch: Record<string, string | number | boolean | null> = {};
   const diagnosis = String(formData.get("diagnosis") ?? "").trim();

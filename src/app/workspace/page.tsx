@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/firebase/workspace-context";
+import { getWorkspaceBranches } from "@/lib/firebase/workspace-branches";
 import WorkspaceDashboard from "./workspace-dashboard";
 
 type SearchParams = Promise<{ branch?: string }>;
@@ -10,7 +11,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   const params = await searchParams;
   const supabase = await createClient();
   const workspace = await getWorkspaceContext(supabase);
-  const { firebaseUser, userId, tenantId } = workspace;
+  const { firebaseUser, userId, tenantId, role } = workspace;
   const moduleCodes = ["repairs", "retail", "electronics"] as const;
   const moduleChecks = await Promise.all(moduleCodes.map((moduleCode) =>
     supabase.rpc("tenant_has_module", { p_tenant_id: tenantId, p_module_code: moduleCode })
@@ -21,15 +22,14 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
     .select("id", { count: "exact", head: true }).eq("tenant_id", tenantId)
     .eq("recipient_user_id", userId).is("read_at", null).is("archived_at", null);
 
-  const [{ data: tenant }, { data: profile }, { data: branchRows }, customerCountResult, staffCountResult] = await Promise.all([
+  const branches = await getWorkspaceBranches(supabase,tenantId,userId,role);
+  const [{ data: tenant }, { data: profile }, customerCountResult, staffCountResult] = await Promise.all([
     supabase.from("tenants").select("name").eq("id", tenantId).maybeSingle(),
     supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
-    supabase.from("branches").select("id,name,is_main").eq("tenant_id", tenantId).eq("is_active", true).order("is_main", { ascending: false }),
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
     supabase.from("tenant_members").select("user_id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "active"),
   ]);
 
-  const branches = (branchRows ?? []) as { id: string; name: string; is_main: boolean }[];
   const selectedBranch = params.branch && params.branch !== "all" && branches.some((branch) => branch.id === params.branch)
     ? params.branch
     : "all";

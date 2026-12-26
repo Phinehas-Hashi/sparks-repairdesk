@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, Plus, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceIdentity } from "@/lib/firebase/workspace-identity";
+import { getWorkspaceBranches } from "@/lib/firebase/workspace-branches";
 import { createRepairTicket } from "./actions";
 import Drawer from "@/components/drawer";
 import RepairQueue from "./repair-queue";
@@ -45,10 +46,10 @@ function moneyDate(value: string) {
 export default async function RepairsPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const { tenantId } = await getWorkspaceIdentity(supabase, ["repairs"]);
+  const { userId, tenantId, role } = await getWorkspaceIdentity(supabase, ["repairs"]);
+  const branches = await getWorkspaceBranches(supabase,tenantId,userId,role);
 
-  const [{ data: branches }, { data: ticketData, error: ticketError }, { data: customerData }] = await Promise.all([
-    supabase.from("branches").select("id,name,is_main").eq("tenant_id", tenantId).eq("is_active", true).order("is_main", { ascending: false }),
+  const [{ data: ticketData, error: ticketError }, { data: customerData }] = await Promise.all([
     supabase.from("repair_tickets")
       .select("id,ticket_number,device_type,brand,model,reported_fault,status,created_at,customers(full_name,phone),branches(name)")
       .eq("tenant_id", tenantId)
@@ -74,7 +75,7 @@ export default async function RepairsPage({ searchParams }: { searchParams: Sear
           <label className="text-xs text-white/55">Branch<select name="branch_id" required className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white">{branches.map((branch)=><option key={branch.id} value={branch.id}>{branch.name}{branch.is_main ? " · Main" : ""}</option>)}</select></label>
           <label className="text-xs text-white/55 sm:col-span-2">Select an existing customer (optional)<select name="customer_id" defaultValue="" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white"><option value="">New customer — enter details below</option>{customers.map((customer)=><option key={customer.id} value={customer.id}>{customer.full_name} · {customer.phone}</option>)}</select><span className="mt-1 block text-[10px] text-white/35">Choose a saved profile, or leave this blank to create a customer from the details below.</span></label>
           <label className="text-xs text-white/55">Customer name<input name="customer_name" maxLength={120} placeholder="Customer full name" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
-          <label className="text-xs text-white/55">Customer phone<input name="customer_phone" maxLength={24} type="tel" placeholder="07xx xxx xxx" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
+          <label className="text-xs text-white/55">Customer phone<input name="customer_phone" maxLength={24} type="tel" inputMode="tel" autoComplete="tel" pattern="[+0-9 ()().-]{9,24}" title="Enter a valid Kenyan mobile number, for example 0712 345 678 or +254 712 345 678." placeholder="07xx xxx xxx" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/><span className="mt-1 block text-[10px] text-white/35">Kenyan mobile format: 07xx xxx xxx, 01xx xxx xxx or +254.</span></label>
           <label className="text-xs text-white/55">Device type<input name="device_type" required minLength={2} maxLength={80} placeholder="Smartphone" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
           <label className="text-xs text-white/55">Brand<input name="brand" maxLength={80} placeholder="Samsung, Tecno, Apple..." className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
           <label className="text-xs text-white/55">Model<input name="model" maxLength={100} placeholder="Galaxy A14" className="mt-2 w-full rounded-lg border border-white/10 bg-[#111214] px-3 py-3 text-sm text-white placeholder:text-white/25"/></label>
