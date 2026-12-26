@@ -36,7 +36,7 @@ This plan records the agreed scope and separates existing capabilities from rema
 - Repair intake creates customer + ticket + initial event through a database RPC.
 - Ticket detail includes diagnosis, estimates, customer approval evidence, technician assignment, workflow history, quality checks, collection and warranty duration.
 - Database migration/test coverage already exists for repair ticket creation, role restrictions, branch access and legal status transitions.
-- Token-based public tracking implementation exists with consent attestation, 30-day expiry, revocation, branch/tenant checks, privacy-safe projection and IP/token rate limits. It remains a bearer-link-only flow: OTP/second-factor verification is still outstanding, and public activation remains disabled.
+- Token-based public tracking implementation exists with consent attestation, 30-day expiry, revocation, branch/tenant checks, privacy-safe projection and IP/token rate limits. A separate six-digit customer PIN is now required on every lookup; only its hash is stored and wrong PINs reveal no ticket data. The staff panel instructs separate-channel delivery (in person/printed receipt); automated email/SMS delivery is not configured. Public activation remains disabled pending CI and live end-to-end verification.
 
 ### Remaining delivery work
 1. **Repair intake hardening:** validate/normalize Kenyan phone numbers, improve device/accessory/condition capture, prevent sensitive device unlock credentials from being requested, and add duplicate/customer lookup safeguards.
@@ -45,7 +45,7 @@ This plan records the agreed scope and separates existing capabilities from rema
 4. **Payments and balances:** an append-only repair payment ledger now supports partial/final cash, M-Pesa, card and bank-transfer records, balance calculation, duplicate-reference prevention and receipt display. Reconciliation with the existing finance ledger and automated M-Pesa verification remain outstanding.
 5. **Warranty claims:** claim intake, active-warranty eligibility, manager approval/rejection, in-progress/resolved transitions and reviewer timestamps are implemented. Repair/replacement outcome detail and dedicated claim history audit events remain outstanding.
 6. **Customer communications:** the existing tenant/branch-scoped in-app notification inbox now also receives repair payment and warranty claim events. External email/SMS delivery, consent preferences and provider failure states remain outstanding.
-7. **Customer tracking:** implement an additional customer verification factor (OTP) before revealing ticket status, rate-limit attempts, and expose only an allowlisted projection. The current bearer-token flow has rate limits and an allowlisted projection but no OTP; keep public activation disabled until OTP, production prerequisites and live end-to-end verification pass.
+7. **Customer tracking:** require a separate six-digit customer PIN in addition to the bearer link before revealing ticket status, rate-limit wrong attempts, and expose only an allowlisted projection. PIN hashing, per-IP/per-token throttling, and a separate-channel staff delivery instruction are implemented on this branch. Automated OTP delivery is not configured; keep public activation disabled until CI, production prerequisites and live end-to-end verification pass.
 8. **End-to-end acceptance:** exercise intake through collection, declined/cancelled/unrepairable paths, parts and payment flows, warranty claims, tracking abuse cases and cross-tenant/branch attacks.
 
 ### Milestone 04 acceptance
