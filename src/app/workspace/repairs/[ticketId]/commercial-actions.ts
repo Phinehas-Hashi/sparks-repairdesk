@@ -18,7 +18,7 @@ export async function recordRepairPayment(formData: FormData) {
   const reference = String(formData.get("reference") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !Number.isFinite(amount) || amount <= 0 ||
-    !["cash","mpesa","card","bank_transfer"].includes(method) || reference.length > 120 || notes.length > 1000) {
+    !["cash","card","bank_transfer"].includes(method) || reference.length > 120 || notes.length > 1000) {
     redirect(`/workspace/repairs/${ticketId}?error=payment`);
   }
   const { error } = await supabase.rpc("record_repair_payment", {
