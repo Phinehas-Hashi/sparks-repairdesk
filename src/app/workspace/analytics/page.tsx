@@ -15,7 +15,8 @@ export default async function RetailAnalyticsPage({searchParams}:{searchParams:P
  const branches=await getWorkspaceBranches(supabase,tenantId,userId,role);
  const days=[7,30,90].includes(Number(params.days))?Number(params.days):30;
  const selected=params.branch&&branches.some(b=>b.id===params.branch)?params.branch:"all";
- const {data:cutoffDate,error:cutoffError}=await supabase.rpc("retail_analytics_start_date",{p_days:days});\n const cutoff=String(cutoffDate??"1970-01-01");const from=cutoff+"T00:00:00+03:00";
+ const {data:cutoffDate,error:cutoffError}=await supabase.rpc("retail_analytics_start_date",{p_days:days});
+ const cutoff=String(cutoffDate??"1970-01-01");const from=cutoff+"T00:00:00+03:00";
  let query=supabase.from("retail_branch_daily_summary").select("branch_id,sale_date,transaction_count,gross_sales,amount_collected,discounts,cost_of_goods_sold,gross_margin").eq("tenant_id",tenantId).gte("sale_date",cutoff).order("sale_date",{ascending:false});
  if(selected!=="all")query=query.eq("branch_id",selected);
  const [{data:daily,error},{data:sales}] = await Promise.all([
