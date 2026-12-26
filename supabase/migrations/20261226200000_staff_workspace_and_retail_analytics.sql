@@ -73,9 +73,36 @@ for select to authenticated using (
   or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
      and (select private.can_access_branch(tenant_id,branch_id))
 );
+drop policy if exists "Managers can update branch tasks" on public.staff_tasks;
+create policy "Managers can update branch tasks" on public.staff_tasks
+for update to authenticated using (
+  (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
+  and (select private.can_access_branch(tenant_id,branch_id))
+) with check (
+  (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
+  and (select private.can_access_branch(tenant_id,branch_id))
+);
+drop policy if exists "Assignees can update own task status" on public.staff_tasks;
+create policy "Assignees can update own task status" on public.staff_tasks
+for update to authenticated using (
+  assigned_to=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
+) with check (
+  assigned_to=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
+);
 drop policy if exists "Staff can read own attendance" on public.staff_attendance;
 create policy "Staff can read own attendance" on public.staff_attendance
 for select to authenticated using (
+  user_id=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
+  or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
+     and (select private.can_access_branch(tenant_id,branch_id))
+);
+drop policy if exists "Staff can close own attendance" on public.staff_attendance;
+create policy "Staff can close own attendance" on public.staff_attendance
+for update to authenticated using (
+  user_id=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
+  or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
+     and (select private.can_access_branch(tenant_id,branch_id))
+) with check (
   user_id=(select auth.uid()) and (select private.can_access_branch(tenant_id,branch_id))
   or (select private.has_tenant_role(tenant_id,array['owner','admin','branch_manager']))
      and (select private.can_access_branch(tenant_id,branch_id))
@@ -88,6 +115,13 @@ for select to authenticated using (
   or actor_user_id=(select auth.uid()) and (branch_id is null or (select private.can_access_branch(tenant_id,branch_id)))
 );
 
+drop policy if exists "Members can append workspace activity" on public.workspace_activity_events;
+create policy "Members can append workspace activity" on public.workspace_activity_events
+for insert to authenticated with check (
+  actor_user_id=(select auth.uid())
+  and (select private.is_tenant_member(tenant_id))
+  and (branch_id is null or (select private.can_access_branch(tenant_id,branch_id)))
+);
 grant select on public.staff_tasks,public.staff_attendance,public.workspace_activity_events to authenticated;
 revoke insert,update,delete on public.staff_tasks,public.staff_attendance,public.workspace_activity_events from anon,authenticated;
 
@@ -180,14 +214,20 @@ end; $$;
 
 create or replace view public.retail_branch_daily_summary
 with (security_invoker=true) as
+with sale_costs as (
+  select tenant_id,sale_id,
+         coalesce(sum(quantity*unit_cost),0)::numeric(14,2) as cost_of_goods_sold,
+         coalesce(sum(line_total-quantity*unit_cost),0)::numeric(14,2) as gross_margin
+  from public.sale_items group by tenant_id,sale_id
+)
 select s.tenant_id,s.branch_id,(s.created_at at time zone 'Africa/Nairobi')::date as sale_date,
        count(*) filter (where s.status<>'refunded') as transaction_count,
        coalesce(sum(s.total_amount) filter (where s.status<>'refunded'),0)::numeric(14,2) as gross_sales,
        coalesce(sum(s.amount_paid),0)::numeric(14,2) as amount_collected,
        coalesce(sum(s.discount_amount),0)::numeric(14,2) as discounts,
-       coalesce(sum((si.quantity*si.unit_cost)),0)::numeric(14,2) as cost_of_goods_sold,
-       coalesce(sum(si.line_total-si.quantity*si.unit_cost),0)::numeric(14,2) as gross_margin
-from public.sales s left join public.sale_items si on si.tenant_id=s.tenant_id and si.sale_id=s.id
+       coalesce(sum(sc.cost_of_goods_sold),0)::numeric(14,2) as cost_of_goods_sold,
+       coalesce(sum(sc.gross_margin),0)::numeric(14,2) as gross_margin
+from public.sales s left join sale_costs sc on sc.tenant_id=s.tenant_id and sc.sale_id=s.id
 group by s.tenant_id,s.branch_id,(s.created_at at time zone 'Africa/Nairobi')::date;
 grant select on public.retail_branch_daily_summary to authenticated;
 
