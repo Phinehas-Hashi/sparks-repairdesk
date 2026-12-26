@@ -9,10 +9,10 @@ import { hasWorkspaceCapability } from "@/lib/firebase/workspace-permissions";
 import { reconcileXdigitexPayment } from "@/lib/payments/xdigitex";
 
 function normalizeKenyanPhone(input: string) {
-  const digits = input.replace(/[\\s()-]/g, "");
-  if (/^0[17]\\d{8}$/.test(digits)) return `+254${digits.slice(1)}`;
-  if (/^254[17]\\d{8}$/.test(digits)) return `+${digits}`;
-  if (/^\\+254[17]\\d{8}$/.test(digits)) return digits;
+  const digits = input.replace(/[\s()-]/g, "");
+  if (/^0[17]\d{8}$/.test(digits)) return `+254${digits.slice(1)}`;
+  if (/^254[17]\d{8}$/.test(digits)) return `+${digits}`;
+  if (/^\+254[17]\d{8}$/.test(digits)) return digits;
   return null;
 }
 
@@ -27,7 +27,7 @@ function adminClient() {
 
 function appBaseUrl() {
   const configured = process.env.NEXT_PUBLIC_APP_URL;
-  if (configured) return configured.replace(/\\/$/, "");
+  if (configured) return configured.replace(/\/$/, "");
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
   if (host) return `https://${host}`;
   throw new Error("The application URL is not configured.");
