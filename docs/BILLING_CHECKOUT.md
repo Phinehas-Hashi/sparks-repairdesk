@@ -22,17 +22,22 @@ Growth is highlighted as the recommended package in the customer workspace. The 
 
 Recurring add-ons are invoiced in the subscription currency for the selected billing period and attached to the subscription. When a monthly add-on is purchased by an annual subscriber, the charge is ten monthly instalments, matching the two-month annual discount. One-time services are invoiced once and are not attached as recurring subscription items. Automatic renewal invoice generation and automatic Xdigitex debits are not enabled; future renewal collection must be initiated and reconciled separately.
 
-## Checkout and reconciliation
+## Checkout and automatic verification
 
 1. A tenant owner/admin chooses a published package or add-on and creates an invoice.
 2. The invoice is itemised and remains open until payment is verified.
 3. The customer pays the exact invoice total through the shared Xdigitex paylink and retains the Xdigitex transaction receipt.
-4. The customer submits the transaction reference against the invoice.
-5. A platform founder independently checks the Xdigitex merchant transaction history, reference, successful status, currency and exact amount.
-6. Founder reconciliation records the payment, marks the invoice paid and activates the requested package or attaches recurring add-ons. One-time add-ons remain one-time invoice items.
-7. Reconciliation is idempotent. A repeated callback/action cannot duplicate a payment or subscription item.
+4. The customer submits the provider transaction reference against the invoice. This links the provider transaction to the existing local invoice; it does not mark the invoice paid.
+5. Spark Fix immediately requests the transaction status from Xdigitex using the server-side API key. The webhook endpoint uses the same server-to-server lookup when Xdigitex notifies the application.
+6. The backend checks the returned reference, successful status, exact invoice amount and KES currency. It then calls a service-role-only database finalizer.
+7. The finalizer atomically records the payment, marks the invoice paid and activates the selected subscription or attaches recurring add-ons. One-time services remain one-time invoice items.
+8. Pending transactions remain open. A repeated notification or status check is idempotent and cannot duplicate a payment or add-on activation. Failed/expired transactions remain unpaid and can be retried.
 
-A browser return, screenshot or customer-submitted reference is not proof of payment. There is no claim of automatic Xdigitex payment verification.
+A browser return, screenshot or customer-submitted reference is not proof of payment. The provider's status API is the source of truth. Founder reconciliation remains available as an operational fallback for exceptions.
+
+The current shared paylink flow still requires the customer to submit the Xdigitex transaction reference so Spark Fix can associate the provider payment with the correct invoice. Fully removing that step requires Xdigitex to support passing a unique invoice reference/metadata into the hosted checkout and returning it in its webhook or transaction lookup response. Webhook registration and payload/signature details must be confirmed in the Xdigitex merchant dashboard/specification before claiming unattended end-to-end matching.
+
+Automatic recurring debits and renewal collection are not enabled; a future renewal invoice still requires a new customer payment.
 
 ## Data and access safeguards
 
