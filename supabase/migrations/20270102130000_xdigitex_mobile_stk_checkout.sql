@@ -32,6 +32,14 @@ begin
     raise exception 'Xdigitex mobile money requires at least KSh 10' using errcode='22023';
   end if;
 
+  if exists(
+    select 1 from public.platform_payment_attempts
+    where invoice_id=i.id and provider='xdigitex_paylink'
+      and status in ('created','pending') and provider_reference is not null
+  ) then
+    raise exception 'An Xdigitex payment is already awaiting confirmation' using errcode='55000';
+  end if;
+
   select * into a
   from public.platform_payment_attempts
   where invoice_id=i.id and provider='xdigitex_paylink'
