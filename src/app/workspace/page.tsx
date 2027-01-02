@@ -13,22 +13,35 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Se
   const workspace = await getWorkspaceContext(supabase);
   const { firebaseUser, userId, tenantId, role } = workspace;
   const moduleCodes = ["repairs", "retail", "electronics"] as const;
-  const moduleChecks = await Promise.all(moduleCodes.map((moduleCode) =>
-    supabase.rpc("tenant_has_module", { p_tenant_id: tenantId, p_module_code: moduleCode })
-  ));
-  if (moduleChecks.some((result) => result.error)) throw new Error("Unable to verify workspace modules.");
-  const enabledModules = moduleCodes.filter((_, index) => moduleChecks[index].data === true);
-  const { count: unreadNotificationCount } = await supabase.from("business_notifications")
-    .select("id", { count: "exact", head: true }).eq("tenant_id", tenantId)
-    .eq("recipient_user_id", userId).is("read_at", null).is("archived_at", null);
-
-  const branches = await getWorkspaceBranches(supabase,tenantId,userId,role);
-  const [{ data: tenant }, { data: profile }, customerCountResult, staffCountResult] = await Promise.all([
+  // These reads are independent once the verified workspace context is known.
+  // Run them together so the dashboard waits for one network round-trip window,
+  // rather than serially waiting for modules, notifications, branches and counts.
+  const [
+    moduleChecks,
+    notificationResult,
+    branches,
+    tenantResult,
+    profileResult,
+    customerCountResult,
+    staffCountResult,
+  ] = await Promise.all([
+    Promise.all(moduleCodes.map((moduleCode) =>
+      supabase.rpc("tenant_has_module", { p_tenant_id: tenantId, p_module_code: moduleCode })
+    )),
+    supabase.from("business_notifications")
+      .select("id", { count: "exact", head: true }).eq("tenant_id", tenantId)
+      .eq("recipient_user_id", userId).is("read_at", null).is("archived_at", null),
+    getWorkspaceBranches(supabase, tenantId, userId, role),
     supabase.from("tenants").select("name").eq("id", tenantId).maybeSingle(),
     supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     supabase.from("customers").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId),
     supabase.from("tenant_members").select("user_id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "active"),
   ]);
+  if (moduleChecks.some((result) => result.error)) throw new Error("Unable to verify workspace modules.");
+  const enabledModules = moduleCodes.filter((_, index) => moduleChecks[index].data === true);
+  const unreadNotificationCount = notificationResult.count ?? 0;
+  const tenant = tenantResult.data;
+  const profile = profileResult.data;
 
   const selectedBranch = params.branch && params.branch !== "all" && branches.some((branch) => branch.id === params.branch)
     ? params.branch
