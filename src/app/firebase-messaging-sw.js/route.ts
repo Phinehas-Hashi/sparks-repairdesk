@@ -24,11 +24,9 @@ importScripts("https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging-comp
 firebase.initializeApp(${JSON.stringify(config)});
 const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "Spark Fix update";
+  const title = payload.data?.title || "Spark Fix update";
   const options = {
-    body: payload.notification?.body || "You have a new business notification.",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    body: payload.data?.body || "You have a new business notification.",
     data: { url: payload.data?.url || "/workspace/notifications" },
     tag: payload.data?.notificationId || "sparkfix-notification",
   };
