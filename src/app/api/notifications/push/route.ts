@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 function validToken(value: unknown): value is string {
   return typeof value === "string" && value.length >= 100 && value.length <= 4096
-    && /^[\\x21-\\x7E]+$/.test(value);
+    && /^[\x21-\x7E]+$/.test(value);
 }
 
 export async function POST(request: NextRequest) {
