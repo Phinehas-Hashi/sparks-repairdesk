@@ -24,20 +24,20 @@ Recurring add-ons are invoiced in the subscription currency for the selected bil
 
 ## Checkout and automatic verification
 
-1. A tenant owner/admin chooses a published package or add-on and creates an invoice.
-2. The invoice is itemised and remains open until payment is verified.
-3. The customer pays the exact invoice total through the shared Xdigitex paylink and retains the Xdigitex transaction receipt.
-4. The customer submits the provider transaction reference against the invoice. This links the provider transaction to the existing local invoice; it does not mark the invoice paid.
-5. Spark Fix immediately requests the transaction status from Xdigitex using the server-side API key. The webhook endpoint uses the same server-to-server lookup when Xdigitex notifies the application.
-6. The backend checks the returned reference, successful status, exact invoice amount and KES currency. It then calls a service-role-only database finalizer.
+1. A tenant owner/admin chooses a published package or add-on and enters the Kenyan M-Pesa phone number that should receive the payment prompt.
+2. Spark Fix creates an itemised invoice and a server-side payment attempt. The customer cannot set the amount, currency or invoice identity.
+3. Spark Fix sends a `POST /payments/initiate` request to Xdigitex using `gateway: "mobile"`, the exact invoice amount in KES, the international-format phone number, a description containing the invoice number, and the Spark Fix webhook URL.
+4. Xdigitex returns its transaction reference and sends an M-Pesa STK push. Spark Fix immediately stores the provider reference against the exact local payment attempt before showing the success message.
+5. Xdigitex POSTs a `payment.completed` or `payment.failed` event to `/api/webhooks/xdigitex`. The webhook payload is treated only as a notification; Spark Fix independently calls `GET /payments/{reference}/status` with the server-side API key.
+6. The backend checks the returned reference, completed status, exact invoice amount and KES currency. It then calls a service-role-only database finalizer.
 7. The finalizer atomically records the payment, marks the invoice paid and activates the selected subscription or attaches recurring add-ons. One-time services remain one-time invoice items.
-8. Pending transactions remain open. A repeated notification or status check is idempotent and cannot duplicate a payment or add-on activation. Failed/expired transactions remain unpaid and can be retried.
+8. Pending transactions remain open. Repeated notifications or status checks are idempotent and cannot duplicate a payment or add-on activation. Failed transactions remain unpaid and can be retried by sending a new STK push.
 
-A browser return, screenshot or customer-submitted reference is not proof of payment. The provider's status API is the source of truth. Founder reconciliation remains available as an operational fallback for exceptions.
+A browser redirect, STK prompt acceptance, screenshot or customer-submitted reference is never treated as proof of payment. The provider's status API is the source of truth. Founder reconciliation remains available as an operational fallback for exceptions.
 
-The current shared paylink flow still requires the customer to submit the Xdigitex transaction reference so Spark Fix can associate the provider payment with the correct invoice. Fully removing that step requires Xdigitex to support passing a unique invoice reference/metadata into the hosted checkout and returning it in its webhook or transaction lookup response. Webhook registration and payload/signature details must be confirmed in the Xdigitex merchant dashboard/specification before claiming unattended end-to-end matching.
+Xdigitex's Kenya mobile-money documentation lists a minimum payment amount of KSh 10. The current published Spark Fix subscription prices are higher than that. No KSh 1 live payment test is supported by the documented minimum. The integration uses the `XDITIGEX_API_KEY` server environment variable and the documented `X-API-Key` request header.
 
-Automatic recurring debits and renewal collection are not enabled; a future renewal invoice still requires a new customer payment.
+Automatic recurring debits and renewal collection are not enabled; a future renewal invoice still requires a new customer-initiated M-Pesa STK payment.
 
 ## Data and access safeguards
 
