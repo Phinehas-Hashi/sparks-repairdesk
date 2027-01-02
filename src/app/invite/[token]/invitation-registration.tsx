@@ -66,10 +66,7 @@ export default function InvitationRegistration({ token }: { token: string }) {
       const auth = getFirebaseAuth();
       const credential = await createUserWithEmailAndPassword(auth, invitation.email, password);
       await updateProfile(credential.user, { displayName: name.trim() });
-      await sendEmailVerification(credential.user, {
-        url: `${window.location.origin}${invitePath}?verified=1`,
-        handleCodeInApp: false,
-      });
+      await sendEmailVerification(credential.user);
       setStage("verify");
     } catch (cause) {
       const code = (cause as { code?: string })?.code;
