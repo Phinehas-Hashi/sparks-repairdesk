@@ -46,9 +46,11 @@ export async function POST(request: NextRequest) {
     const messaging = getFirebaseAdminMessaging();
     const result = await messaging.sendEachForMulticast({
       tokens: devices.map((device) => device.fcm_token),
-      notification: { title: notification.title, body: notification.message },
+      
       data: {
         notificationId: notification.id,
+        title: notification.title,
+        body: notification.message,
         category: notification.category,
         severity: notification.severity,
         url: notification.action_url?.startsWith("/workspace/") ? notification.action_url : "/workspace/notifications",
