@@ -68,7 +68,7 @@ export async function reconcileXdigitexPayment(reference: string) {
     ? await supabase.from("repair_payment_intents").update({ status, updated_at: now })
         .eq("provider", "xdigitex").eq("provider_reference", reference)
         .in("status", ["initiating", "pending", "processing"])
-    : await supabase.from("platform_payment_attempts").update({ status, updated_at: now })
+    : await supabase.from("platform_payment_attempts").update({ status: status === "processing" ? "pending" : status, updated_at: now })
         .eq("provider", "xdigitex_paylink").eq("provider_reference", reference)
         .in("status", ["created", "pending", "processing"]);
   if (update.error) throw new Error("Unable to update payment status.");
