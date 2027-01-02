@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getWorkspaceContext } from "@/lib/firebase/workspace-context";
 
 export const runtime = "nodejs";
 
 function validToken(value: unknown): value is string {
   return typeof value === "string" && value.length >= 100 && value.length <= 4096
-    && /^[A-Za-z0-9_:-]+$/.test(value);
+    && /^[\\x21-\\x7E]+$/.test(value);
 }
 
 export async function POST(request: NextRequest) {
@@ -17,7 +18,8 @@ export async function POST(request: NextRequest) {
     }
     const supabase = await createClient();
     const { userId } = await getWorkspaceContext(supabase);
-    const { error } = await supabase.from("business_notification_push_tokens").upsert({
+    const admin = createAdminClient();
+    const { error } = await admin.from("business_notification_push_tokens").upsert({
       user_id: userId,
       fcm_token: body.token,
       updated_at: new Date().toISOString(),
@@ -40,7 +42,8 @@ export async function DELETE(request: NextRequest) {
     }
     const supabase = await createClient();
     const { userId } = await getWorkspaceContext(supabase);
-    const { error } = await supabase.from("business_notification_push_tokens")
+    const admin = createAdminClient();
+    const { error } = await admin.from("business_notification_push_tokens")
       .delete().eq("user_id", userId).eq("fcm_token", body.token);
     if (error) return NextResponse.json({ error: "Could not disable device notifications." }, { status: 503 });
     return NextResponse.json({ ok: true });
