@@ -27,7 +27,7 @@ export async function startSubscriptionCheckout(formData: FormData) {
   const result = await initiateXdigitexInvoicePayment({ invoiceId, tenantId, phone });
   try { await reconcileXdigitexPayment(result.reference); } catch { /* The webhook or a later retry will reconcile it. */ }
   revalidatePath("/workspace/subscription");
-  redirect("/workspace/subscription?payment=prompt");
+  redirect(`/workspace/subscription?payment=prompt&invoiceId=${invoiceId}`);
 }
 
 export async function startAddonCheckout(formData: FormData) {
