@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { getMessaging } from "firebase-admin/messaging";
-import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
+import { getFirebaseAdminMessaging } from "@/lib/firebase/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -44,7 +43,7 @@ export async function POST(request: NextRequest) {
     if (deviceError) throw new Error("Could not load registered notification devices.");
     if (!devices?.length) return NextResponse.json({ ok: true, sent: 0 });
 
-    const messaging = getMessaging(getFirebaseAdminAuth().app);
+    const messaging = getFirebaseAdminMessaging();
     const result = await messaging.sendEachForMulticast({
       tokens: devices.map((device) => device.fcm_token),
       notification: { title: notification.title, body: notification.message },
