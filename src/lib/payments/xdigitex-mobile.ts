@@ -11,16 +11,16 @@ function adminClient() {
 }
 
 function normalizePhone(value: string) {
-  const digits = value.trim().replace(/[\\s()-]/g, "");
-  if (/^0[17]\\d{8}$/.test(digits)) return `+254${digits.slice(1)}`;
-  if (/^254[17]\\d{8}$/.test(digits)) return `+${digits}`;
-  if (/^\\+254[17]\\d{8}$/.test(digits)) return digits;
+  const digits = value.trim().replace(/[\s()-]/g, "");
+  if (/^0[17]\d{8}$/.test(digits)) return `+254${digits.slice(1)}`;
+  if (/^254[17]\d{8}$/.test(digits)) return `+${digits}`;
+  if (/^\+254[17]\d{8}$/.test(digits)) return digits;
   throw new Error("Enter a valid Kenyan M-Pesa number, e.g. 0712345678 or +254712345678.");
 }
 
 function appUrl() {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (configured) return configured.replace(/\\/$/, "");
+  if (configured) return configured.replace(/\/$/, "");
   const vercel = process.env.VERCEL_URL?.trim();
   if (vercel) return `https://${vercel}`;
   if (process.env.NODE_ENV === "development") return "http://localhost:3000";
