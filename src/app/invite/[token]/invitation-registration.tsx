@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, reload, sendEmailVerification, updateProfile } from "firebase/auth";
@@ -44,7 +44,7 @@ export default function InvitationRegistration({ token }: { token: string }) {
     return () => { active = false; };
   }, [token]);
 
-  async function register(event: React.FormEvent<HTMLFormElement>) {
+  async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     if (!invitation) return;
@@ -90,6 +90,7 @@ export default function InvitationRegistration({ token }: { token: string }) {
   async function verifyAndJoin() {
     setBusy(true);
     setError("");
+    let readyToAccept = false;
     try {
       const auth = getFirebaseAuth();
       const user = auth.currentUser;
@@ -115,15 +116,18 @@ export default function InvitationRegistration({ token }: { token: string }) {
       }
       const payload = await response.json() as { error?: string };
       if (!response.ok) throw new Error(payload.error ?? "We could not establish your secure session.");
-
-      const formData = new FormData();
-      formData.set("token", token);
-      await acceptInvitation(formData);
-      router.refresh();
+      readyToAccept = true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We could not complete your invitation.");
     } finally {
       setBusy(false);
+    }
+
+    if (readyToAccept) {
+      const formData = new FormData();
+      formData.set("token", token);
+      await acceptInvitation(formData);
+      router.refresh();
     }
   }
 
