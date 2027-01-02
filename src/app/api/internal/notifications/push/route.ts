@@ -46,7 +46,6 @@ export async function POST(request: NextRequest) {
     const messaging = getFirebaseAdminMessaging();
     const result = await messaging.sendEachForMulticast({
       tokens: devices.map((device) => device.fcm_token),
-      
       data: {
         notificationId: notification.id,
         title: notification.title,
@@ -55,7 +54,10 @@ export async function POST(request: NextRequest) {
         severity: notification.severity,
         url: notification.action_url?.startsWith("/workspace/") ? notification.action_url : "/workspace/notifications",
       },
-      webpush: { fcmOptions: { link: process.env.NEXT_PUBLIC_APP_URL || "https://sparkfix.dpdns.org/workspace/notifications" } },
+      webpush: { fcmOptions: { link: new URL(
+        notification.action_url?.startsWith("/workspace/") ? notification.action_url : "/workspace/notifications",
+        process.env.NEXT_PUBLIC_APP_URL || "https://sparkfix.dpdns.org",
+      ).toString() } },
     });
 
     const invalidTokens = result.responses.flatMap((response, index) =>
