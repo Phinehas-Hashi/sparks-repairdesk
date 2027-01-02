@@ -3,6 +3,8 @@ import {revalidatePath} from "next/cache";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {getWorkspaceIdentity} from "@/lib/firebase/workspace-identity";
+import {reconcileXdigitexPayment} from "@/lib/payments/xdigitex";
+
 export async function startSubscriptionCheckout(formData:FormData){
  const db=await createClient(); const {tenantId,role}=await getWorkspaceIdentity(db);
  if(!["owner","admin"].includes(role)) throw new Error("Business owner access required.");
@@ -12,13 +14,20 @@ export async function startSubscriptionCheckout(formData:FormData){
  if(error) throw new Error(error.message); if(!(data as {invoice_id?:string}|null)?.invoice_id) throw new Error("The subscription invoice could not be created.");
  revalidatePath("/workspace/subscription"); redirect("/workspace/subscription?invoice=created");
 }
+
 export async function submitXdigitexReference(formData:FormData){
  const db=await createClient(); const {tenantId,role}=await getWorkspaceIdentity(db);
  if(!["owner","admin"].includes(role)) throw new Error("Business owner access required.");
  const invoiceId=String(formData.get("invoice_id")??""); const reference=String(formData.get("provider_reference")??"").trim();
  if(!/^[0-9a-f-]{36}$/i.test(invoiceId)||!reference||reference.length>120) throw new Error("Enter the invoice and Xdigitex transaction reference.");
  const {error}=await db.rpc("tenant_submit_xdigitex_reference",{p_tenant_id:tenantId,p_invoice_id:invoiceId,p_provider_reference:reference});
- if(error) throw new Error(error.message); revalidatePath("/workspace/subscription"); redirect("/workspace/subscription?reference=1");
+ if(error) throw new Error(error.message);
+
+ // The customer-submitted reference only links the transaction to the invoice.
+ // Payment/activation still requires an independent server-to-server Xdigitex lookup.
+ try { await reconcileXdigitexPayment(reference); } catch { /* Keep the reference saved; webhook or a later retry can verify it. */ }
+ revalidatePath("/workspace/subscription");
+ redirect("/workspace/subscription?reference=1");
 }
 
 export async function startAddonCheckout(formData:FormData){
