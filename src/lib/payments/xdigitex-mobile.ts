@@ -23,6 +23,7 @@ function appUrl() {
   if (configured) return configured.replace(/\\/$/, "");
   const vercel = process.env.VERCEL_URL?.trim();
   if (vercel) return `https://${vercel}`;
+  if (process.env.NODE_ENV === "development") return "http://localhost:3000";
   throw new Error("The application URL is not configured for payment callbacks.");
 }
 
@@ -82,10 +83,12 @@ export async function initiateXdigitexInvoicePayment(input: {
     throw new Error("Payment attempt does not match the invoice.");
   }
 
+  const key = process.env.XDITIGEX_API_KEY;
+  if (!key) throw new Error("Xdigitex payment integration is not configured.");
   const response = await fetch(`${API_BASE}/payments/initiate`, {
     method: "POST",
     headers: {
-      "X-API-Key": process.env.XDITIGEX_API_KEY ?? "",
+      "X-API-Key": key,
       "Content-Type": "application/json",
       Accept: "application/json",
     },
