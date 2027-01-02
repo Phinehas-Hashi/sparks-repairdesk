@@ -113,7 +113,7 @@ export default function PushNotificationControl() {
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-white">Browser push alerts</p>
-          <p className="mt-1 text-xs leading-5 text-white/50">Receive important business updates on this device, even when Spark Fix isn't open.</p>
+          <p className="mt-1 text-xs leading-5 text-white/50">Receive important business updates on this device, even when Spark Fix is not open.</p>
           <p className="mt-2 text-[10px] text-white/35">
             {status === "enabled" ? "Enabled on this device" : status === "unsupported" ? "Not supported by this browser" : status === "checking" ? "Checking this device…" : status === "loading" ? "Updating settings…" : "Optional · You control browser permission"}
           </p>
