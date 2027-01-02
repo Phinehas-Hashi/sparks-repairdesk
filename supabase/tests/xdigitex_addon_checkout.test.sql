@@ -112,16 +112,20 @@ select is((select count(*)::integer from public.platform_founder_xdigitex_reconc
   'founder reconciliation queue includes add-on invoices');
 select is((select count(*)::integer from public.platform_payment_attempts where invoice_id=current_setting('test.monthly_addon_invoice')::uuid and status='pending'),1,
   'add-on invoice creates one pending Xdigitex payment attempt');
-select ok(public.platform_founder_reconcile_xdigitex_payment(
-  current_setting('test.monthly_addon_invoice')::uuid,'XDG-ADDON-MONTH-001',1000,'verified test payment'
-),'founder can reconcile an add-on invoice');
+reset role;
+select is(public.finalize_xdigitex_platform_invoice(
+  'XDG-ADDON-MONTH-001','completed',1000,'KES'
+),'completed','provider-verified add-on invoice finalizes automatically');
+set local role authenticated;
 select is((select status from public.platform_invoices where id=current_setting('test.monthly_addon_invoice')::uuid),'paid',
   'reconciled add-on invoice becomes paid');
 select is((select count(*)::integer from public.tenant_subscription_items where source_invoice_item_id in (select id from public.platform_invoice_items where invoice_id=current_setting('test.monthly_addon_invoice')::uuid)),1,
   'paid recurring add-on is attached to the tenant subscription');
-select ok(public.platform_founder_reconcile_xdigitex_payment(
-  current_setting('test.monthly_addon_invoice')::uuid,'XDG-ADDON-MONTH-001',1000,'repeat delivery'
-),'repeated reconciliation is idempotent');
+reset role;
+select is(public.finalize_xdigitex_platform_invoice(
+  'XDG-ADDON-MONTH-001','completed',1000,'KES'
+),'completed','repeated provider verification is idempotent');
+set local role authenticated;
 select is((select count(*)::integer from public.tenant_subscription_items where source_invoice_item_id in (select id from public.platform_invoice_items where invoice_id=current_setting('test.monthly_addon_invoice')::uuid)),1,
   'repeated reconciliation does not duplicate the subscription add-on');
 reset role;
