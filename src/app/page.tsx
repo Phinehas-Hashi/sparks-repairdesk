@@ -55,6 +55,7 @@ export default function Home() {
               <a href="#platform" className="transition hover:text-white">Platform</a>
               <a href="#workflow" className="transition hover:text-white">How it works</a>
               <a href="#trust" className="transition hover:text-white">Why SparkFix</a>
+              <Link href="/contact" className="transition hover:text-white">Contact</Link>
             </nav>
             <div className="flex items-center gap-2">
               <Link href="/login" className="hidden rounded-lg px-4 py-2.5 text-sm text-white/65 transition hover:bg-white/[.06] hover:text-white sm:inline-flex">Sign in</Link>
@@ -173,7 +174,7 @@ export default function Home() {
         <footer className="border-t border-white/[.07]">
           <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-xs text-white/35 sm:px-8 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-3"><BrandMark/><div><p className="font-black tracking-[.13em] text-white/75">SPARK<span className="text-[#f2b84b]">FIX</span></p><p className="mt-1">Powered by Spark Stack International.</p></div></div>
-            <div className="flex gap-5"><Link href="/login" className="transition hover:text-white">Sign in</Link><Link href="/register" className="transition hover:text-white">Create account</Link></div>
+            <div className="flex flex-wrap gap-5"><Link href="/login" className="transition hover:text-white">Sign in</Link><Link href="/register" className="transition hover:text-white">Create account</Link><Link href="/contact" className="transition hover:text-white">Contact us</Link></div>
             <p>© {new Date().getFullYear()} Spark Stack International Tech Firm</p>
           </div>
         </footer>
