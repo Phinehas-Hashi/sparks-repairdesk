@@ -1,6 +1,7 @@
 import "server-only";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { getMessaging } from "firebase-admin/messaging";
 
 function getAdminApp() {
   const existing = getApps()[0];
@@ -18,4 +19,8 @@ function getAdminApp() {
 
 export function getFirebaseAdminAuth() {
   return getAuth(getAdminApp());
+}
+
+export function getFirebaseAdminMessaging() {
+  return getMessaging(getAdminApp());
 }
