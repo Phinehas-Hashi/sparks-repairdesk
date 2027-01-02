@@ -8,6 +8,15 @@ import { useRouter } from "next/navigation";
 
 type PushState = "checking" | "disabled" | "enabled" | "loading" | "unsupported" | "error";
 
+async function getActiveMessagingRegistration(): Promise<ServiceWorkerRegistration> {
+  await navigator.serviceWorker.register("/firebase-messaging-sw.js", { scope: "/" });
+  const registration = await navigator.serviceWorker.ready;
+  if (!registration.active) {
+    throw new Error("Spark Fix's notification worker has not activated yet. Please wait a moment and try again.");
+  }
+  return registration;
+}
+
 export default function PushNotificationControl() {
   const router = useRouter();
   const [status, setStatus] = useState<PushState>("checking");
@@ -31,7 +40,7 @@ export default function PushNotificationControl() {
           if (active) { setStatus("error"); setMessage("Push notifications need a Firebase Web Push key to be configured."); }
           return;
         }
-        const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+        const registration = await getActiveMessagingRegistration();
         const messaging = getMessaging(getFirebaseApp());
         const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
         if (token) {
@@ -61,7 +70,7 @@ export default function PushNotificationControl() {
       if (!vapidKey) throw new Error("Firebase Web Push key has not been configured yet.");
       const permission = await Notification.requestPermission();
       if (permission !== "granted") throw new Error("Notification permission was not granted in your browser.");
-      const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+      const registration = await getActiveMessagingRegistration();
       const messaging = getMessaging(getFirebaseApp());
       const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
       if (!token) throw new Error("The browser did not provide a push token. Please try again.");
@@ -84,9 +93,11 @@ export default function PushNotificationControl() {
     setMessage("");
     try {
       if (await isSupported()) {
+        const registration = await getActiveMessagingRegistration();
         const messaging = getMessaging(getFirebaseApp());
         const token = await getToken(messaging, {
           vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+          serviceWorkerRegistration: registration,
         });
         if (token) {
           await fetch("/api/notifications/push", {
