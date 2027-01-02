@@ -11,24 +11,31 @@ export async function getWorkspaceBranches(
   userId: string,
   role: string,
 ): Promise<WorkspaceBranch[]> {
-  const { data: branches, error: branchError } = await supabase
+  const branchRequest = supabase
     .from("branches")
     .select("id,name,is_main")
     .eq("tenant_id", tenantId)
     .eq("is_active", true)
     .order("is_main", { ascending: false })
     .order("name");
-  if (branchError) throw new Error("Unable to load active business branches.");
 
-  if (role === "owner" || role === "admin") return branches ?? [];
+  if (role === "owner" || role === "admin") {
+    const { data: branches, error } = await branchRequest;
+    if (error) throw new Error("Unable to load active business branches.");
+    return branches ?? [];
+  }
 
-  const { data: memberships, error: membershipError } = await supabase
-    .from("branch_memberships")
-    .select("branch_id")
-    .eq("tenant_id", tenantId)
-    .eq("user_id", userId);
-  if (membershipError) throw new Error("Unable to verify assigned business branches.");
+  // Branch assignments and the active branch list are independent reads.
+  const [branchResult, membershipResult] = await Promise.all([
+    branchRequest,
+    supabase.from("branch_memberships")
+      .select("branch_id")
+      .eq("tenant_id", tenantId)
+      .eq("user_id", userId),
+  ]);
+  if (branchResult.error) throw new Error("Unable to load active business branches.");
+  if (membershipResult.error) throw new Error("Unable to verify assigned business branches.");
 
-  const assigned = new Set((memberships ?? []).map((membership) => membership.branch_id));
-  return (branches ?? []).filter((branch) => assigned.has(branch.id));
+  const assigned = new Set((membershipResult.data ?? []).map((membership) => membership.branch_id));
+  return (branchResult.data ?? []).filter((branch) => assigned.has(branch.id));
 }
