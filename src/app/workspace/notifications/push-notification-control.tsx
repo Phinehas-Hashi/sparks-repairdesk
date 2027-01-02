@@ -120,7 +120,7 @@ export default function PushNotificationControl() {
         </div>
       </div>
       {status === "enabled"
-        ? <button type="button" onClick={() => void disable()} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-xs text-white/70 hover:border-white/20" disabled={status === "loading"}><BellOff size={14}/>Disable on this device</button>
+        ? <button type="button" onClick={() => void disable()} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-xs text-white/70 hover:border-white/20" disabled={false}><BellOff size={14}/>Disable on this device</button>
         : <button type="button" onClick={() => void enable()} disabled={status === "loading" || status === "checking" || status === "unsupported"} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#d8ad58] px-4 py-2.5 text-xs font-semibold text-[#17130c] transition hover:bg-[#f0cb7b] disabled:cursor-not-allowed disabled:opacity-50">
             {status === "loading" || status === "checking" ? <LoaderCircle size={14} className="animate-spin"/> : <BellRing size={14}/>}
             Enable alerts
