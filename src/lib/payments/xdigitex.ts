@@ -18,6 +18,11 @@ function apiKey() {
   return key;
 }
 
+/**
+ * A webhook or an authenticated customer status refresh only supplies a reference.
+ * The provider's status endpoint remains the source of truth; callback payloads
+ * never directly mark invoices or repairs as paid.
+ */
 export async function reconcileXdigitexPayment(reference: string) {
   if (!reference || reference.length > 180) throw new Error("Invalid payment reference.");
   const response = await fetch(`${API_BASE}/payments/${encodeURIComponent(reference)}/status`, {
@@ -36,22 +41,36 @@ export async function reconcileXdigitexPayment(reference: string) {
 
   if (providerReference !== reference) throw new Error("Provider reference mismatch.");
   const supabase = adminClient();
-  if (status === "completed" || status === "failed" || status === "cancelled" || status === "expired") {
-    const { data: paymentId, error } = await supabase.rpc("finalize_xdigitex_repair_payment", {
+
+  const [{ data: repairIntent, error: repairLookupError }, { data: platformAttempt, error: platformLookupError }] = await Promise.all([
+    supabase.from("repair_payment_intents").select("id").eq("provider", "xdigitex").eq("provider_reference", reference).maybeSingle(),
+    supabase.from("platform_payment_attempts").select("id").eq("provider", "xdigitex_paylink").eq("provider_reference", reference).maybeSingle(),
+  ]);
+  if (repairLookupError || platformLookupError) throw new Error("Unable to locate the local payment record.");
+  if (repairIntent && platformAttempt) throw new Error("Payment reference is ambiguous across payment types.");
+  if (!repairIntent && !platformAttempt) throw new Error("No Spark Fix payment is linked to this Xdigitex reference.");
+
+  if (["completed", "failed", "cancelled", "expired"].includes(status)) {
+    const rpc = repairIntent ? "finalize_xdigitex_repair_payment" : "finalize_xdigitex_platform_invoice";
+    const { data: result, error } = await supabase.rpc(rpc, {
       p_reference: reference,
       p_status: status,
       p_amount: Number.isFinite(amount) ? amount : null,
       p_currency: currency,
     });
     if (error) throw new Error("Verified payment could not be finalized.");
-    return { status, paymentId: paymentId as string | null };
+    return { status, result };
   }
 
   if (!["pending", "processing"].includes(status)) throw new Error("Unrecognized provider payment status.");
-  const { error } = await supabase.from("repair_payment_intents")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("provider", "xdigitex").eq("provider_reference", reference)
-    .in("status", ["initiating", "pending", "processing"]);
-  if (error) throw new Error("Unable to update payment status.");
-  return { status, paymentId: null };
+  const now = new Date().toISOString();
+  const update = repairIntent
+    ? await supabase.from("repair_payment_intents").update({ status, updated_at: now })
+        .eq("provider", "xdigitex").eq("provider_reference", reference)
+        .in("status", ["initiating", "pending", "processing"])
+    : await supabase.from("platform_payment_attempts").update({ status, updated_at: now })
+        .eq("provider", "xdigitex_paylink").eq("provider_reference", reference)
+        .in("status", ["created", "pending", "processing"]);
+  if (update.error) throw new Error("Unable to update payment status.");
+  return { status, result: null };
 }
