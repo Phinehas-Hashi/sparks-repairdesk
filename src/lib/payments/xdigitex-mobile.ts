@@ -53,32 +53,19 @@ export async function initiateXdigitexInvoicePayment(input: {
     throw new Error("Xdigitex mobile money requires a KES payment of at least KSh 10.");
   }
 
-  const { data: attempts, error: attemptsError } = await supabase
+  const { data: attemptId, error: reserveError } = await supabase.rpc("reserve_xdigitex_mobile_attempt", {
+    p_tenant_id: input.tenantId,
+    p_invoice_id: input.invoiceId,
+  });
+  if (reserveError || typeof attemptId !== "string") throw new Error("Unable to reserve a payment attempt.");
+  const { data: attempt, error: attemptError } = await supabase
     .from("platform_payment_attempts")
     .select("id,provider_reference,status,amount,currency")
+    .eq("id", attemptId)
     .eq("invoice_id", input.invoiceId)
-    .eq("provider", "xdigitex_paylink")
-    .in("status", ["created", "pending", "processing"])
-    .order("created_at", { ascending: false })
-    .limit(1);
-  if (attemptsError) throw new Error("Unable to prepare the payment attempt.");
-  let attempt = attempts?.[0];
-  if (!attempt || attempt.provider_reference) {
-    const { data: created, error: createError } = await supabase
-      .from("platform_payment_attempts")
-      .insert({
-        invoice_id: input.invoiceId,
-        provider: "xdigitex_paylink",
-        idempotency_key: `xdigitex-mobile:${input.invoiceId}:${crypto.randomUUID()}`,
-        amount,
-        currency,
-        status: "created",
-      })
-      .select("id,provider_reference,status,amount,currency")
-      .single();
-    if (createError || !created) throw new Error("Unable to create a new payment attempt.");
-    attempt = created;
-  }
+    .maybeSingle();
+  if (attemptError || !attempt) throw new Error("Unable to load the reserved payment attempt.");
+  if (attempt.provider_reference) throw new Error("A payment prompt is already associated with this invoice. Check the existing payment before retrying.");
   if (Number(attempt.amount) !== amount || String(attempt.currency).trim().toUpperCase() !== currency) {
     throw new Error("Payment attempt does not match the invoice.");
   }
